@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, CLINIC_ADDRESS, TIME_ZONE,
   toArgDate, eventBounds, isValidGestionKey, telefonoParaWhatsApp,

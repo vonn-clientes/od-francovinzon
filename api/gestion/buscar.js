@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, BLOCK_MARKER, FERIADO_ATENDIDO_MARKER,
   eventBounds, extraerTelefono, extraerTelefonoVerificado, extraerDni, normalizarTexto,

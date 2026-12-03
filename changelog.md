@@ -1,3 +1,8 @@
+## 2026-12-03 — Caída de fichas por clave de Supabase
+- Supabase empezó a rechazar las claves sb_secret_ (401 PGRST303) a las 14:25; se volvió a la clave legacy service_role.
+- Nuevo: clave de respaldo automática (lib/guardiaSupabase.js) y avisos a Gestión24 + Telegram (lib/avisoVonn.js, también desde lib/alertas.js).
+- Se revirtió el PR #121 (sacar el Bearer con sb_ no resolvía nada).
+
 # Changelog
 
 ## 2026-11-26 — /pacientes: el cuadro de confirmar "Borrar foto" quedaba tapado por el visor

@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 import { getCalendarClient, isValidGestionKey, telefonoParaWhatsApp, extraerDni } from '../../lib/googleCalendar.js';
 import { avisarFallo } from '../../lib/alertas.js';
 import { upsertPacienteConsolidado } from '../../lib/pacientesConsolidados.js';

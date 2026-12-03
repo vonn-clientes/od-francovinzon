@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 import {
   getCalendarClient, TIME_ZONE, toArgDate, eventBounds, isValidGestionKey, escribirConfirmado,
   escribirConfirmacionSolicitada, asegurarCodigoCorto, formatArgDay, formatArgTime, extraerTelefono, extraerDni,

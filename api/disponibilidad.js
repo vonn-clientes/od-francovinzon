@@ -1,3 +1,4 @@
+import '../lib/guardiaSupabase.js';
 import { getCalendarClient, getDisponibilidadMes, getHorariosLibresDia, toArgDate } from '../lib/googleCalendar.js';
 import { avisarFallo } from '../lib/alertas.js';
 import { getConfig, obtenerHorariosConfig, obtenerReservaOnlinePausada } from '../lib/adminConfig.js';

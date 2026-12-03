@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
 // CLAUDE.md). Lecturas van por GET con `modo`, escrituras por POST con `accion` —

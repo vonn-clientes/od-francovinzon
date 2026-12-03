@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 import {
   getCalendarClient, CALENDAR_ID, BLOCK_MARKER, FERIADO_ATENDIDO_MARKER, TIME_ZONE, pad2, toArgDate, isValidGestionKey,
 } from '../../lib/googleCalendar.js';

@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 // Endpoint propio (no fusionado en agregar-telefono.js) para no arriesgar la lógica ya
 // delicada de esa regex (línea "Teléfono verificado" acoplada) al retocarla bajo apuro —
 // hay margen de sobra en el límite de 12 funciones (ver CLAUDE.md), así que un archivo

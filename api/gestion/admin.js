@@ -666,7 +666,7 @@ async function postAccesos(req, res) {
 
   try {
     const listResp = await fetch(`https://api.vercel.com/v10/projects/${projectId}/env`, {
-      headers: { ...(String(token || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${token}` }) },
+      headers: { Authorization: `Bearer ${token}` },
     });
     const listData = await listResp.json();
     if (!listResp.ok) throw new Error(listData?.error?.message || 'No se pudo leer las variables de entorno.');
@@ -679,7 +679,7 @@ async function postAccesos(req, res) {
     for (const env of existentes) {
       const updResp = await fetch(`https://api.vercel.com/v9/projects/${projectId}/env/${env.id}`, {
         method: 'PATCH',
-        headers: { ...(String(token || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ value: nuevaClave.trim() }),
       });
       if (!updResp.ok) {
@@ -714,7 +714,7 @@ async function intentarRedeploy(token, projectId) {
   try {
     const listResp = await fetch(
       `https://api.vercel.com/v7/deployments?projectId=${projectId}&target=production&state=READY&limit=1`,
-      { headers: { ...(String(token || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${token}` }) } }
+      { headers: { Authorization: `Bearer ${token}` } }
     );
     const listData = await listResp.json();
     if (!listResp.ok) throw new Error(listData?.error?.message || 'No se pudo buscar el último deploy.');
@@ -723,7 +723,7 @@ async function intentarRedeploy(token, projectId) {
 
     const redeployResp = await fetch('https://api.vercel.com/v13/deployments', {
       method: 'POST',
-      headers: { ...(String(token || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: ultimo.name, project: projectId, deploymentId: ultimo.uid, target: 'production' }),
     });
     const redeployData = await redeployResp.json();

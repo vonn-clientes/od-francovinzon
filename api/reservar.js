@@ -1,3 +1,4 @@
+import '../lib/guardiaSupabase.js';
 import { formatearDniConPuntos } from '../lib/dni.js';
 import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, SLOT_MINUTES, TIME_ZONE,

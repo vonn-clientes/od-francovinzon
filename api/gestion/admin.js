@@ -1,3 +1,4 @@
+import '../../lib/guardiaSupabase.js';
 // Panel /admin — TODAS las secciones en un solo archivo a propósito, mismo motivo que
 // api/gestion/pacientes.js: no pasarse del límite de 12 funciones serverless del plan
 // Hobby (ver CLAUDE.md). Lecturas por GET con `recurso` (+ `modo` cuando hace falta),

@@ -1,3 +1,4 @@
+import '../lib/guardiaSupabase.js';
 // Asistente virtual del consultorio (chat con Grok de xAI).
 // Una sola función: recibe el historial corto de la conversación y devuelve { reply }.
 // La clave vive SOLO en la variable de entorno XAI_API_KEY de Vercel (nunca en el repo ni en el navegador).

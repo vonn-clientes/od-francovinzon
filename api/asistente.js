@@ -30,7 +30,7 @@ async function resolverModelo(p) {
   if (cacheModelo.has(p.base)) return cacheModelo.get(p.base);
   let m = p.auto[0];
   try {
-    const r = await fetch(p.base + '/models', { headers: { Authorization: `Bearer ${p.key}` }, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(p.base + '/models', { headers: { ...(String(p.key || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${p.key}` }) }, signal: AbortSignal.timeout(10000) });
     if (r.ok) {
       const ids = ((await r.json()).data || []).map((x) => x.id).filter((id) => id && !/whisper|guard|tts|embed|orpheus|playai|image|imagine|transcri/i.test(id));
       m = p.auto.find((x) => ids.includes(x)) || ids[0] || m;
@@ -47,7 +47,7 @@ async function preguntar(p, mensajes, ms = 20000) {
     const r = await fetch(p.base + '/chat/completions', {
       method: 'POST',
       signal: AbortSignal.timeout(ms),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
+      headers: { 'Content-Type': 'application/json', ...(String(p.key || "").startsWith("sb_") ? {} : { Authorization: `Bearer ${p.key}` }) },
       body: JSON.stringify({ model, temperature: 0.6, max_tokens: 900, ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}), messages: mensajes }),
     });
     if (!r.ok) return { model, error: String(r.status), detalle: (await r.text()).slice(0, 220).replace(/(key|token)[^"]*/gi, '[…]') };

@@ -192,8 +192,8 @@ test('desglose por motivo con las categorías de "Listas desplegables", solo can
 });
 
 test('resolver casos dudosos: se guarda y los totales se recalculan; se puede deshacer', async () => {
-  const id = (await post({ accion: 'iniciar', nombre: 'Casos', inicio: '2026-11-01', fin: '2026-11-05' })).data.campana.id;
-  await post({ accion: 'finalizar', id, fin: '2026-11-05' });
+  // Campaña abierta: al finalizar, los totales se congelan (sin listas de personas) y ya no se recalculan.
+  const id = (await post({ accion: 'iniciar', nombre: 'Casos', inicio: '2026-11-01' })).data.campana.id;
   const antes = (await getC({ id, detalle: '1' })).data.campanas[0].metricas;
   assert.equal(antes.dudosos.length, 1);
   assert.equal(antes.dudosos[0].nombre, 'Prueba Falsa'); // con detalle=1 se puede identificar para decidir

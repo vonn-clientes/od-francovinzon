@@ -228,7 +228,7 @@
   .ahora-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bloqueo); flex-shrink: 0; }
   .ahora-line::after { content: ''; flex: 1; height: 1px; background: var(--bloqueo); opacity: .3; }
 
-  .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
   .action-btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--navy); background: var(--white); color: var(--navy); font-size: 13px; font-weight: 600; }
   .action-btn.primary { background: var(--navy); color: var(--white); }
   .action-btn.gold { border-color: var(--gold); color: var(--gold); }

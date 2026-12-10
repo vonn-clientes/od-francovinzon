@@ -1,0 +1,1 @@
+export function puedeEntrar(rol, pantalla) { const permisos = { admin: ['agenda', 'caja', 'pacientes'], secretaria: ['agenda', 'pacientes'], paciente: [] }; return (permisos[rol] || []).includes(pantalla) && rol === 'admin'; }

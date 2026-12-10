@@ -1,0 +1,3 @@
+.acciones { display: flex; gap: 0; }
+.acciones button { width: 70%; margin-left: -20px; }
+.otra { display: flex; }

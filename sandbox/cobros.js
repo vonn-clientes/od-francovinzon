@@ -1,1 +1,1 @@
-export function formatearMonto(n) { return '$' + Math.round(n); }
+export function formatearMonto(n) { return '$' + Number(n).toFixed(2); }

@@ -1,1 +1,1 @@
-export function dniValido(d) { return String(d).length >= 7; }
+export function dniValido(d) { return /^\d{7,}$/.test(String(d).trim().replace(/[.\s]/g, '')); }

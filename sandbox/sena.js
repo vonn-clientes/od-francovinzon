@@ -1,1 +1,1 @@
-export function formatearSena(n) { return '$' + Math.round(n); }
+export function formatearSena(n) { return '$' + Number(n).toFixed(2); }

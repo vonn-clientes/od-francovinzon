@@ -1793,8 +1793,8 @@
       const r = await fetch(`/api/gestion/pacientes?modo=listar&key=${encodeURIComponent(adminKey)}`);
       if (r.status === 401) { onUnauthorized(); return; }
       const todos = await r.json();
-      const qn = q.toLowerCase();
-      const filtrados = todos.filter((p) => `${p.nombre} ${p.apellido}`.toLowerCase().includes(qn)).slice(0, 25);
+      const qn = normSf(q);
+      const filtrados = todos.filter((p) => normSf(`${p.nombre} ${p.apellido}`).includes(qn)).slice(0, 25);
       document.getElementById('p-resultados').innerHTML = filtrados.map((p) => `
         <div class="patient-row">
           <div><div class="nombre">${p.nombre} ${p.apellido}</div><div class="dni">DNI ${p.dni || '—'}</div></div>

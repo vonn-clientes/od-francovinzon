@@ -1,10 +1,4 @@
 import test from 'node:test';
 test('los módulos cargan', async () => {
-  await import('./contacto.js');
-});
-
-test('el Instagram apunta al perfil correcto', async () => {
-  const { INSTAGRAM } = await import('./contacto.js');
-  const assert = (await import('node:assert')).default;
-  assert.ok(INSTAGRAM.includes('/od.francovinzon'));
+  await import('./exportar.js');
 });

@@ -1,1 +1,1 @@
-export const BIENVENIDA = 'Bienvenido al sistma de turnos';
+export const BIENVENIDA = 'Bienvenido al sistema de turnos';

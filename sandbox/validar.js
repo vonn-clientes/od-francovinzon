@@ -1,1 +1,4 @@
-export function emailValido(e) { return String(e).includes('@'); }
+export function normalizarEmail(e) { return String(e == null ? '' : e).trim(); }
+export function emailValido(e) {
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(normalizarEmail(e));
+}

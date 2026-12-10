@@ -3670,10 +3670,44 @@ document.addEventListener('input', (ev) => {
   const el = ev.target;
   if (!el.matches || !el.matches('input[data-campo="dni"], input[id*="dni" i]')) return;
   const v = el.value;
-  if (/[^\d.\s]/.test(v)) return; // letras u otros símbolos: no se toca
+  if (/[^\d.\s]/.test(v)) { // valor con letras/símbolos (p. ej. ya guardado): no se toca, solo se avisa
+    el.style.outline = '2px solid #d33';
+    return;
+  }
+  el.style.outline = '';
   const d = v.replace(/\D/g, '');
   const f = d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   if (f !== v) el.value = f;
+});
+// En DNI numérico no deja ingresar letras; si el valor ya tiene letras (documento alfanumérico) se permite editar.
+const _dniSel = 'input[data-campo="dni"], input[id*="dni" i]';
+const _dniAviso = (el, msg) => {
+  el.style.outline = '2px solid #d33';
+  let a = el.nextElementSibling;
+  if (!a || !a.hasAttribute('data-dni-aviso')) {
+    a = document.createElement('div');
+    a.setAttribute('data-dni-aviso', '');
+    a.style.cssText = 'color:#d33;font-size:12px;margin-top:2px';
+    el.insertAdjacentElement('afterend', a);
+  }
+  a.textContent = msg;
+  clearTimeout(el._dniT);
+  el._dniT = setTimeout(() => { el.style.outline = ''; a.remove(); }, 4000);
+};
+document.addEventListener('beforeinput', (ev) => {
+  const el = ev.target;
+  if (!el.matches || !el.matches(_dniSel)) return;
+  if (/[^\d.\s]/.test(el.value)) return; // ya tiene letras: se deja editar
+  if (ev.inputType === 'insertText' && ev.data && /[^\d.\s]/.test(ev.data)) ev.preventDefault();
+});
+document.addEventListener('paste', (ev) => {
+  const el = ev.target;
+  if (!el.matches || !el.matches(_dniSel)) return;
+  if (/[^\d.\s]/.test(el.value)) return; // ya tiene letras: se deja editar
+  const t = (ev.clipboardData && ev.clipboardData.getData('text')) || '';
+  if (!/[^\d.\s]/.test(t)) return;
+  ev.preventDefault(); // se rechaza el pegado completo, sin recortar a dígitos
+  _dniAviso(el, 'El DNI solo admite números. No se pegó el texto.');
 });
 </script>
 <script src="https://www.vonn.com.ar/reportar-error.js" data-cliente="consultorio" defer></script>

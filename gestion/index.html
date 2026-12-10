@@ -652,7 +652,7 @@
       <div class="mc-month-label" id="mc-month-label"></div>
       <button class="nav-btn" id="mc-next" aria-label="Mes siguiente">›</button>
     </div>
-    <div class="mc-weekdays"><span>D</span><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span></div>
+    <div class="mc-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
     <div id="mc-days"></div>
 
     <div id="mc-slots-wrap" class="hidden">
@@ -1505,7 +1505,7 @@
   function getWeekDates(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
     const dow = new Date(y, m - 1, d).getDay();
-    const sundayUTC = Date.UTC(y, m - 1, d - dow);
+    const sundayUTC = Date.UTC(y, m - 1, d - ((dow + 6) % 7));
     const dates = [];
     for (let i = 0; i < 7; i++) {
       const dt = new Date(sundayUTC + i * 24 * 60 * 60000);
@@ -2269,7 +2269,7 @@
   }
 
   function renderMCDays() {
-    const firstDow = new Date(mcYear, mcMonth - 1, 1).getDay();
+    const firstDow = (new Date(mcYear, mcMonth - 1, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(mcYear, mcMonth, 0).getDate();
     let html = '<div class="mc-grid">';
     for (let i = 0; i < firstDow; i++) html += '<div class="mc-cell"></div>';

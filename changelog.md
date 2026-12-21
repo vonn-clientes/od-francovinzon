@@ -862,3 +862,7 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 
 ## 2026-12-21 — Intérprete de visitas con Claude (sin pantalla todavía)
 - `lib/interpreteVisita.js` + acción `interpretar-visita` en `api/gestion/pacientes.js` (GESTION_KEY): convierte lo que cuenta el odontólogo en motivo, trabajos (tipo, piezas, caras), costo, pago, forma de pago y próximo turno. No escribe en la ficha. Saca nombre y DNI antes de mandar el texto. Requiere `ANTHROPIC_API_KEY` en Vercel; opcional `VISITA_MODELO`.
+## 2026-12-21 — /pacientes: sin Lucía, "Motivo" y ancho completo
+- Se sacó el asistente público (Lucía) de `/pacientes`: es solo para la web pública.
+- En Movimientos la columna y el campo "Tratamiento" pasan a llamarse "Motivo" (solo texto en pantalla; el dato sigue siendo `tratamiento`).
+- La página usa hasta 1760 px de ancho (antes 1240).

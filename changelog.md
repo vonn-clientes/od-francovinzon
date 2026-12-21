@@ -869,4 +869,7 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 
 ## 2026-12-21 — Chat "+" en la ficha
 - Botón "+" abajo al medio: el odontólogo cuenta la visita con sus palabras, la IA pregunta lo que falta y muestra un resumen; recién con "Confirmar y guardar" pasa a Movimientos. Si la IA falla, ofrece cargarlo a mano.
-- El movimiento guarda además `trabajos` (tipo, piezas, caras) y `proximoTurno`; `idNuevo` evita duplicados al reintentar.
+- Se guarda con la acción `visita-guardar` (solo Supabase, nunca cae a la planilla): un movimiento por forma de pago, todos con el mismo `visitaId`, que hace que reintentar o corregir reemplace en vez de duplicar.
+- El primer movimiento lleva `trabajos` (tipo, piezas, caras) y `proximoTurno`. Para leer trabajos usar siempre `trabajosVigentes()` (`lib/fichaMotor.js`): descarta anulados y motivos cambiados a mano.
+- Con dólares de por medio se muestra y se puede cambiar de qué deuda se descuenta el pago. El formulario manual suma "Próximo turno".
+- Si la IA falla se muestra el código del motivo y se avisa (`avisarFallo`), sin el texto de la visita.

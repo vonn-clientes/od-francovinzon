@@ -854,3 +854,8 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 ## 2026-11-27 — Campañas: los números se congelan al cerrar
 - Al finalizar una campaña se guarda un resumen (`resumenFinal`) con sus totales (pacientes nuevos, recurrentes, etc.); desde entonces no cambian aunque se creen fichas o se resuelvan casos después. La inversión y el costo por paciente nuevo sí se recalculan si se edita la pauta. Si se editan las fechas de una campaña cerrada, el resumen se vuelve a guardar.
 - Las campañas ya cerradas antes de este cambio no tienen resumen guardado y siguen calculándose en vivo.
+
+## 2026-12-21 — /pacientes: tratamientos con inicio y finalización
+- Panel "Tratamientos" arriba de la ficha: varios a la vez, cada uno con "En tratamiento de X hace Y", botón "Finalizar tratamiento" (pide la fecha) e historial con inicio, fin y duración. Se puede editar, reabrir y eliminar.
+- Se guarda en `tratamientos: [{ id, nombre, inicio, fin }]` (fechas `aaaa-mm-dd`, `fin` vacío = en curso) dentro de `ficha_json`; sin migración de base. Acciones `tratamiento-agregar|editar|finalizar|reabrir|eliminar` en `api/gestion/pacientes.js` + `lib/fichaMotor.js`. Solo Supabase: la planilla de Google no tiene dónde guardarlo. Fusionar fichas conserva los de ambas.
+- No toca saldos ni movimientos. El campo "Plan de tratamiento" sigue igual. Cálculo del tiempo en `assets/tratamientos.js`. Tests: `tests/tratamientos.test.js`.

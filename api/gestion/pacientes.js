@@ -1779,6 +1779,8 @@ async function guardarTratamiento(req, res) {
 async function movimientoAgregar(req, res) {
   const { id, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion } = req.body;
   const moneda = { monedaDebe, monedaHaber, aplicaA, cotizacion };
+  // Cargado desde el chat de la ficha: trabajos por pieza, próximo turno e id para no duplicar al reintentar.
+  const visita = Array.isArray(req.body.trabajos) ? { trabajos: req.body.trabajos, proximoTurno: req.body.proximoTurno, idNuevo: req.body.idNuevo } : {};
   // Fecha obligatoria para movimientos NUEVOS (ver el pedido, 2026-08-20) — elimina la
   // posibilidad de que exista una fila con datos reales pero sin fecha, que fue
   // justamente el patrón que causó el incidente de Karen Schneider. No aplica a editar
@@ -1786,7 +1788,7 @@ async function movimientoAgregar(req, res) {
   // protegidos por el fix de primeraFilaLibre() sin necesitar migración.
   if (!id || !fecha || !String(fecha).trim()) return res.status(400).json({ success: false, message: 'Falta fecha.' });
 
-  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
+  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...visita }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
 
   const sheets = getPacientesSheetsClient();
   let fila;

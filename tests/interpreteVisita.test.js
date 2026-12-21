@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { aplicarAccion } from '../lib/fichaMotor.js';
 import { interpretarVisita, piezaValida, sinIdentidad, validar } from '../lib/interpreteVisita.js';
 
 const completa = { listo: true, pregunta: '', motivo: 'Restauración estética en pieza 36', trabajos: [{ tipo: 'restauracion', piezas: [36], caras: ['oclusal'], detalle: '' }], costo: 80000, monedaCosto: 'ARS', pago: 50000, monedaPago: 'ARS', formaPago: 'Efectivo', proximoTurno: '' };
@@ -44,4 +45,17 @@ test('sin clave, clave rechazada o respuesta cortada: avisa sin romper', async (
   assert.equal((await interpretarVisita({ mensajes, env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => { n += 1; return { ok: false, status: 401 }; } })).motivo, 'http_401');
   assert.equal(n, 1);
   assert.equal((await interpretarVisita({ mensajes, env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => responde({}, { stop_reason: 'max_tokens' }) })).motivo, 'incompleto');
+});
+test('guardar la visita: conserva el texto, los trabajos y no duplica al reintentar', () => {
+  const f = { id: 'f', campos: {}, financiero: {}, movimientos: [], prestacionesObraSocial: [] }, ahora = '2026-12-21T13:00:00Z';
+  const b = { idNuevo: 'a'.repeat(32), fecha: '21/12/2026', tratamiento: 'Restauración estética en pieza 36', debe: 80000, haber: 50000, formaPago: 'Efectivo', trabajos: [{ tipo: 'restauracion', piezas: [36, 99], caras: ['oclusal'], detalle: '' }], proximoTurno: 'Limpieza' };
+  const una = aplicarAccion(f, 'movimiento-agregar', b, { ahora }).ficha, dos = aplicarAccion(una, 'movimiento-agregar', b, { ahora }).ficha;
+  assert.equal(dos.movimientos.length, 1);
+  const m = dos.movimientos[0];
+  assert.equal(m.tratamiento, 'Restauración estética en pieza 36');
+  assert.deepEqual(m.trabajos[0].piezas, [36]);
+  assert.equal(m.proximoTurno, 'Limpieza');
+  assert.equal(dos.financiero.saldo, '$30.000,00');
+  const e = aplicarAccion(dos, 'movimiento-editar', { idRegistro: m.id, fecha: m.fecha, tratamiento: 'otro texto', debe: 1, haber: 0 }, { ahora }).ficha.movimientos[0];
+  assert.equal(e.trabajos.length, 1);
 });

@@ -866,3 +866,7 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - Se sacó el asistente público (Lucía) de `/pacientes`: es solo para la web pública.
 - En Movimientos la columna y el campo "Tratamiento" pasan a llamarse "Motivo" (solo texto en pantalla; el dato sigue siendo `tratamiento`).
 - La página usa hasta 1760 px de ancho (antes 1240).
+
+## 2026-12-21 — Chat "+" en la ficha
+- Botón "+" abajo al medio: el odontólogo cuenta la visita con sus palabras, la IA pregunta lo que falta y muestra un resumen; recién con "Confirmar y guardar" pasa a Movimientos. Si la IA falla, ofrece cargarlo a mano.
+- El movimiento guarda además `trabajos` (tipo, piezas, caras) y `proximoTurno`; `idNuevo` evita duplicados al reintentar.

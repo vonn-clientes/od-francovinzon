@@ -151,6 +151,25 @@
   .estado-pill.debe { background: rgba(193,68,55,.1); color: var(--bloqueo); }
   .dias-sin-pago { color: var(--muted); font-size: 14px; margin-top: 8px; }
 
+  /* Tratamientos con inicio y fin: van arriba de todo en la ficha, en letra grande (Franco
+     usa lupa). Un renglón por tratamiento en curso; los terminados quedan en el historial. */
+  .trat-panel { padding: 16px 18px; }
+  .trat-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .trat-cabecera h2 { margin: 0; }
+  .trat-vacio { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .trat-activo { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border: 1.5px solid rgba(79,154,60,.35); border-radius: 12px; background: rgba(79,154,60,.07); }
+  .trat-info { flex: 1; min-width: 220px; }
+  .trat-frase { font-size: 18px; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
+  .trat-frase strong { color: var(--navy); }
+  .trat-desde { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .trat-acciones { display: flex; align-items: center; gap: 6px; }
+  .btn-finalizar-trat { background: var(--confirmado); color: var(--white); border: none; padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+  .trat-historial { margin-top: 16px; }
+  .trat-historial h3 { font-size: 14px; margin-bottom: 4px; }
+  .trat-historial td { overflow-wrap: anywhere; }
+  .trat-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .trat-form h3 { font-size: 15px; margin-bottom: 12px; }
+
   /* Tabla de movimientos agrandada, mismo motivo. */
   .mov-table { width: 100%; border-collapse: collapse; font-size: 15px; }
   .mov-table th { text-align: left; font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 7px 8px; border-bottom: 1.5px solid var(--line); letter-spacing: .3px; }
@@ -553,6 +572,35 @@
       <span id="ficha-load-error-text">No se pudo cargar la ficha.</span>
       <button type="button" id="ficha-retry">Reintentar</button>
     </div>
+    <div class="panel trat-panel" id="panel-tratamientos">
+      <div class="trat-cabecera">
+        <h2>Tratamientos</h2>
+        <button type="button" class="btn-add-mov" id="btn-add-trat">+ Agregar tratamiento</button>
+      </div>
+      <div id="trat-activos"></div>
+      <form class="trat-form hidden" id="trat-form" novalidate>
+        <h3 id="trat-form-titulo">Nuevo tratamiento</h3>
+        <div class="field-row">
+          <div class="field full" id="trat-nombre-wrap"><label for="trat-nombre">Tratamiento</label><input type="text" id="trat-nombre" list="lista-tratamientos" maxlength="120" autocomplete="off" placeholder="Ej.: Ortodoncia"></div>
+          <div class="field" id="trat-inicio-wrap"><label for="trat-inicio">Fecha de inicio</label><input type="date" id="trat-inicio"></div>
+          <div class="field" id="trat-fin-wrap"><label for="trat-fin">Fecha de finalización</label><input type="date" id="trat-fin"></div>
+        </div>
+        <div class="panel-actions">
+          <button type="submit" class="btn-confirm" id="trat-guardar">Guardar</button>
+          <button type="button" class="btn-cancel" id="trat-cancelar">Cancelar</button>
+        </div>
+        <div class="panel-msg error hidden" id="trat-msg" role="alert"></div>
+      </form>
+      <div class="trat-historial hidden" id="trat-historial">
+        <h3>Historial de tratamientos</h3>
+        <div class="mov-table-wrap">
+          <table class="mov-table">
+            <thead><tr><th>Tratamiento</th><th>Inicio</th><th>Finalización</th><th>Duró</th><th></th></tr></thead>
+            <tbody id="trat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
     <button class="btn-obra-social" id="btn-obra-social">🏥 Estado de prestación obra social</button>
     <button class="btn-obra-social" id="btn-fotos" style="margin-left:10px;">📷 Fotos</button>
     <button class="btn-obra-social" id="btn-recetas" style="margin-left:10px;">💊 Recetas</button>
@@ -807,6 +855,7 @@
   </div>
 </div>
 
+<script src="/assets/tratamientos.js"></script>
 <script>
   let gestionKey = sessionStorage.getItem('gestionKey') || '';
   // Fotos y recetas: mandan la clave en un header (nunca en la URL). Mientras el servidor tenga
@@ -1651,6 +1700,7 @@
   // eso el guard con la bandera formulariosListos, no con referencia directa a los const.
   function limpiarFormulariosAlNavegar() {
     if (!formulariosListos) return;
+    cerrarFormTrat();
     // Cerrar con flush hacia el dueño de cada form (misma semántica que Cancelar).
     cerrarFormMov();
     cerrarFormPres();
@@ -1685,6 +1735,9 @@
     limpiarFormulariosAlNavegar(); // el form del paciente anterior no puede seguir vivo
     cambiarVista(vistaFicha, vistaLista, vistaDuplicados, vistaFusion, vistaObraSocial);
     document.getElementById('f-titulo').textContent = 'Cargando…';
+    // Lo de arriba de la ficha no puede quedar mostrando el tratamiento del paciente anterior.
+    document.getElementById('trat-activos').innerHTML = '';
+    document.getElementById('trat-historial').classList.add('hidden');
     document.getElementById('ficha-load-error').hidden = true;
     bloquearEdicionFicha(true);
     try {
@@ -1782,9 +1835,131 @@
       diasEl.classList.add('hidden');
     }
 
+    renderTratamientos();
     renderMovimientos();
     renderPrestaciones();
   }
+
+  // ---------- Tratamientos con inicio y fin (2026-12-21) ----------
+  // Un paciente puede tener varios a la vez. Sin fecha de fin = en curso. A diferencia de
+  // movimientos, acá se guarda con botón (no autosave): finalizar es una decisión puntual.
+  let tratForm = null; // { accion, idRegistro, fichaId } del formulario abierto
+  function renderTratamientos() {
+    const { activos, finalizados } = Tratamientos.separar(fichaActual.tratamientos);
+    const hoy = todayStr();
+    const boton = (accion, id, titulo, texto, clase = '') => `<button type="button" class="icon-btn ${clase}" data-trat-accion="${accion}" data-id="${escapeHtml(id)}" title="${titulo}" aria-label="${titulo}">${texto}</button>`;
+    document.getElementById('trat-activos').innerHTML = activos.map((t) => `
+      <div class="trat-activo">
+        <div class="trat-info">
+          <div class="trat-frase">En tratamiento de <strong>${escapeHtml(t.nombre)}</strong> ${Tratamientos.haceCuanto(t.inicio, hoy)}</div>
+          <div class="trat-desde">Empezó el ${Tratamientos.fechaCorta(t.inicio)}</div>
+        </div>
+        <div class="trat-acciones">
+          <button type="button" class="btn-finalizar-trat" data-trat-accion="finalizar" data-id="${escapeHtml(t.id)}">Finalizar tratamiento</button>
+          ${boton('editar', t.id, 'Editar tratamiento', '✎')}
+          ${boton('eliminar', t.id, 'Eliminar tratamiento', '✕', 'trash')}
+        </div>
+      </div>`).join('') || '<p class="trat-vacio">Sin tratamientos en curso.</p>';
+    document.getElementById('trat-historial').classList.toggle('hidden', !finalizados.length);
+    document.getElementById('trat-tbody').innerHTML = finalizados.map((t) => `
+      <tr>
+        <td>${escapeHtml(t.nombre)}</td>
+        <td>${Tratamientos.fechaCorta(t.inicio)}</td>
+        <td>${Tratamientos.fechaCorta(t.fin)}</td>
+        <td>${t.inicio === t.fin ? 'En el día' : Tratamientos.duracion(t.inicio, t.fin) || ''}</td>
+        <td><div class="mov-actions">
+          ${boton('reabrir', t.id, 'Volver a poner en curso', '↺')}
+          ${boton('editar', t.id, 'Editar tratamiento', '✎')}
+          ${boton('eliminar', t.id, 'Eliminar tratamiento', '✕', 'trash')}
+        </div></td>
+      </tr>`).join('');
+  }
+
+  function abrirFormTrat(accion, t = null) {
+    if (!fichaActual) return;
+    // El id se genera acá para que reintentar un guardado que falló no duplique el tratamiento.
+    tratForm = { accion, idRegistro: t ? t.id : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''), fichaId: fichaActual.id };
+    const hoy = todayStr();
+    const finalizar = accion === 'finalizar';
+    document.getElementById('trat-form-titulo').textContent = finalizar ? `Finalizar ${t.nombre}` : t ? 'Editar tratamiento' : 'Nuevo tratamiento';
+    document.getElementById('trat-guardar').textContent = finalizar ? 'Confirmar finalización' : 'Guardar';
+    document.getElementById('trat-nombre-wrap').classList.toggle('hidden', finalizar);
+    document.getElementById('trat-inicio-wrap').classList.toggle('hidden', finalizar);
+    document.getElementById('trat-fin-wrap').classList.toggle('hidden', !finalizar && !(t && t.fin));
+    const nombre = document.getElementById('trat-nombre'), inicio = document.getElementById('trat-inicio'), fin = document.getElementById('trat-fin');
+    nombre.value = t ? t.nombre : '';
+    inicio.value = t ? t.inicio : hoy;
+    fin.value = (t && t.fin) || hoy;
+    inicio.max = hoy; fin.max = hoy;
+    fin.min = finalizar ? t.inicio : '';
+    document.getElementById('trat-msg').classList.add('hidden');
+    const form = document.getElementById('trat-form');
+    form.classList.remove('hidden');
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    (finalizar ? fin : nombre).focus({ preventScroll: true });
+  }
+  function cerrarFormTrat() {
+    tratForm = null;
+    document.getElementById('trat-form').classList.add('hidden');
+  }
+
+  // fichaId viaja capturado: si mientras guarda se abre otro paciente, no se toca la pantalla nueva.
+  async function guardarTrat(datos, fichaId, btn, textoBtn) {
+    setBtnLoading(btn, textoBtn);
+    try {
+      const r = await apiPost({ ...datos, id: fichaId });
+      if (!r.success) return { ok: false, mensaje: r.message || 'No se pudo guardar.' };
+      if (fichaActual && fichaActual.id === fichaId) { fichaActual.tratamientos = r.tratamientos; renderTratamientos(); }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, mensaje: 'No se pudo guardar. Revisá la conexión y reintentá.' };
+    } finally {
+      quitarBtnLoading(btn);
+      delete btn.dataset.contenidoOriginal; // el texto de Guardar cambia según la acción
+    }
+  }
+
+  document.getElementById('btn-add-trat').addEventListener('click', () => abrirFormTrat('agregar'));
+  document.getElementById('trat-cancelar').addEventListener('click', cerrarFormTrat);
+  document.getElementById('trat-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('trat-guardar');
+    if (!tratForm || btn.disabled) return;
+    const abierto = tratForm;
+    const msg = document.getElementById('trat-msg');
+    msg.classList.add('hidden');
+    const conFin = !document.getElementById('trat-fin-wrap').classList.contains('hidden');
+    const r = await guardarTrat({
+      accion: `tratamiento-${abierto.accion}`,
+      idRegistro: abierto.idRegistro,
+      nombre: document.getElementById('trat-nombre').value.trim(),
+      inicio: document.getElementById('trat-inicio').value,
+      ...(conFin ? { fin: document.getElementById('trat-fin').value } : {}),
+    }, abierto.fichaId, btn, 'Guardando…');
+    if (r.ok) {
+      toast(abierto.accion === 'finalizar' ? '✅ Tratamiento finalizado' : '✅ Tratamiento guardado');
+      if (tratForm === abierto) cerrarFormTrat();
+    } else if (tratForm === abierto) {
+      msg.textContent = r.mensaje;
+      msg.classList.remove('hidden');
+    } else toast(r.mensaje);
+  });
+  document.getElementById('panel-tratamientos').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-trat-accion]');
+    if (!btn || btn.disabled || !fichaActual) return;
+    const accion = btn.dataset.tratAccion;
+    const t = (fichaActual.tratamientos || []).find((x) => x.id === btn.dataset.id);
+    if (!t) return;
+    if (accion === 'finalizar' || accion === 'editar') return abrirFormTrat(accion, t);
+    const fichaId = fichaActual.id; // capturado antes del diálogo, igual que en anularMovimiento
+    const ok = await confirmDialog(accion === 'eliminar'
+      ? { title: 'Eliminar tratamiento', message: `Se borra "${t.nombre}" de la ficha, como si nunca se hubiera cargado. Si el tratamiento terminó, usá "Finalizar". ¿Lo borramos?`, confirmLabel: 'Eliminar', danger: true }
+      : { title: 'Volver a poner en curso', message: `"${t.nombre}" vuelve a figurar en tratamiento y se borra la fecha de finalización.`, confirmLabel: 'Poner en curso' });
+    if (!ok) return;
+    if (tratForm && tratForm.idRegistro === t.id) cerrarFormTrat();
+    const r = await guardarTrat({ accion: `tratamiento-${accion}`, idRegistro: t.id }, fichaId, btn);
+    toast(r.ok ? (accion === 'eliminar' ? '✅ Tratamiento eliminado' : '✅ Tratamiento en curso') : r.mensaje);
+  });
 
   // Orden por la fecha cargada en cada fila (no por orden de carga/edición): más vieja
   // arriba, más nueva abajo. Empates conservan el orden de la planilla; filas sin fecha

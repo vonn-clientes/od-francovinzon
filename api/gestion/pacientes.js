@@ -303,6 +303,7 @@ async function despacharPostOriginal(req, res) {
   if (a === 'asignar-turno-a-ficha') { const r = await asignarFilaAFicha(req.body.fila, req.body.fichaId); return res.status(r.ok ? 200 : 400).json({ success: r.ok, message: r.error, nombre: r.nombre }); }
   const handlers = { 'movimiento-agregar': movimientoAgregar, 'movimiento-editar': movimientoEditar, 'movimiento-anular': movimientoAnular, 'movimiento-limpiar': movimientoLimpiar, 'prestacion-agregar': prestacionAgregar, 'prestacion-editar': prestacionEditar, 'prestacion-eliminar': prestacionEliminar };
   if (handlers[a]) return handlers[a](req, res);
+  if (ACCIONES_TRATAMIENTO.has(a)) return guardarTratamiento(req, res);
   return res.status(400).json({ error: 'acción inválida' });
 }
 
@@ -1756,6 +1757,17 @@ async function fusionarPacientes(req, res) {
   await conReintentos(() => drive.files.update({ fileId: idEliminar, requestBody: { trashed: true } }));
 
   res.status(200).json({ success: true, id: idMantener });
+}
+
+// ---------- Tratamientos con inicio y fin (2026-12-21) ----------
+// Se guardan en `tratamientos` dentro de la ficha de Supabase; la planilla de Google no
+// tiene columnas para esto, así que sin Supabase primaria se avisa en vez de perder el dato.
+const ACCIONES_TRATAMIENTO = new Set(['tratamiento-agregar', 'tratamiento-editar', 'tratamiento-finalizar', 'tratamiento-reabrir', 'tratamiento-eliminar']);
+async function guardarTratamiento(req, res) {
+  const { accion, id, idRegistro, nombre, inicio, fin } = req.body;
+  if (!id || !idRegistro) return res.status(400).json({ success: false, message: 'Faltan datos del tratamiento.' });
+  if (await intentarEscrituraFicha(id, accion, { idRegistro, nombre, inicio, fin }, res, (r) => ({ success: true, tratamientos: r.ficha.tratamientos || [] }))) return;
+  return res.status(503).json({ success: false, message: 'No se pudo guardar el tratamiento. Reintentá en unos segundos.' });
 }
 
 async function movimientoAgregar(req, res) {

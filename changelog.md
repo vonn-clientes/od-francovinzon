@@ -859,3 +859,6 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - Panel "Tratamientos" arriba de la ficha: varios a la vez, cada uno con "En tratamiento de X hace Y", botón "Finalizar tratamiento" (pide la fecha) e historial con inicio, fin y duración. Se puede editar, reabrir y eliminar.
 - Se guarda en `tratamientos: [{ id, nombre, inicio, fin }]` (fechas `aaaa-mm-dd`, `fin` vacío = en curso) dentro de `ficha_json`; sin migración de base. Acciones `tratamiento-agregar|editar|finalizar|reabrir|eliminar` en `api/gestion/pacientes.js` + `lib/fichaMotor.js`. Solo Supabase: la planilla de Google no tiene dónde guardarlo. Fusionar fichas conserva los de ambas.
 - No toca saldos ni movimientos. El campo "Plan de tratamiento" sigue igual. Cálculo del tiempo en `assets/tratamientos.js`. Tests: `tests/tratamientos.test.js`.
+
+## 2026-12-21 — Intérprete de visitas con Claude (sin pantalla todavía)
+- `lib/interpreteVisita.js` + acción `interpretar-visita` en `api/gestion/pacientes.js` (GESTION_KEY): convierte lo que cuenta el odontólogo en motivo, trabajos (tipo, piezas, caras), costo, pago, forma de pago y próximo turno. No escribe en la ficha. Saca nombre y DNI antes de mandar el texto. Requiere `ANTHROPIC_API_KEY` en Vercel; opcional `VISITA_MODELO`.

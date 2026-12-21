@@ -1,4 +1,5 @@
 import '../../lib/guardiaSupabase.js';
+import { interpretarVisita } from '../../lib/interpreteVisita.js';
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
 // CLAUDE.md). Lecturas van por GET con `modo`, escrituras por POST con `accion` —
@@ -304,6 +305,11 @@ async function despacharPostOriginal(req, res) {
   const handlers = { 'movimiento-agregar': movimientoAgregar, 'movimiento-editar': movimientoEditar, 'movimiento-anular': movimientoAnular, 'movimiento-limpiar': movimientoLimpiar, 'prestacion-agregar': prestacionAgregar, 'prestacion-editar': prestacionEditar, 'prestacion-eliminar': prestacionEliminar };
   if (handlers[a]) return handlers[a](req, res);
   if (ACCIONES_TRATAMIENTO.has(a)) return guardarTratamiento(req, res);
+  if (a === 'interpretar-visita') {
+    // Solo entiende el texto y lo devuelve ordenado; no escribe en la ficha.
+    const r = await interpretarVisita({ mensajes: req.body.mensajes, paciente: req.body.paciente });
+    return res.status(r.ok ? 200 : 503).json(r.ok ? { success: true, visita: r.visita } : { success: false, motivo: r.motivo, message: 'No pude entenderlo ahora. Podés cargarlo a mano.' });
+  }
   return res.status(400).json({ error: 'acción inválida' });
 }
 

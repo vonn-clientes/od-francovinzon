@@ -859,3 +859,8 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - Panel "Tratamientos" arriba de la ficha: varios a la vez, cada uno con "En tratamiento de X hace Y", botón "Finalizar tratamiento" (pide la fecha) e historial con inicio, fin y duración. Se puede editar, reabrir y eliminar.
 - Se guarda en `tratamientos: [{ id, nombre, inicio, fin }]` (fechas `aaaa-mm-dd`, `fin` vacío = en curso) dentro de `ficha_json`; sin migración de base. Acciones `tratamiento-agregar|editar|finalizar|reabrir|eliminar` en `api/gestion/pacientes.js` + `lib/fichaMotor.js`. Solo Supabase: la planilla de Google no tiene dónde guardarlo. Fusionar fichas conserva los de ambas.
 - No toca saldos ni movimientos. El campo "Plan de tratamiento" sigue igual. Cálculo del tiempo en `assets/tratamientos.js`. Tests: `tests/tratamientos.test.js`.
+
+## 2026-12-21 — /pacientes: sin Lucía, "Motivo" y ancho completo
+- Se sacó el asistente público (Lucía) de `/pacientes`: es solo para la web pública.
+- En Movimientos la columna y el campo "Tratamiento" pasan a llamarse "Motivo" (solo texto en pantalla; el dato sigue siendo `tratamiento`).
+- La página usa hasta 1760 px de ancho (antes 1240).

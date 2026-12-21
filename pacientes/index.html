@@ -31,7 +31,7 @@
   .login-box button { width: 100%; background: var(--navy); color: var(--white); border: none; padding: 11px; border-radius: 10px; font-weight: 600; }
   .login-error { color: var(--bloqueo); font-size: 12.5px; margin-top: 10px; min-height: 16px; }
 
-  #app { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; opacity: 0; }
+  #app { max-width: 1760px; margin: 0 auto; padding: 20px 16px 60px; opacity: 0; }
   #app.fade-in { opacity: 1; transition: opacity .2s ease; }
   .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .topbar img { width: 190px; max-width: 50vw; height: auto; }
@@ -57,7 +57,7 @@
       display: block; width: 260px; flex-shrink: 0; position: sticky; top: 20px;
       background: var(--white); border-radius: 16px; padding: 20px; box-shadow: 0 1px 8px rgba(30,58,95,.06);
     }
-    .main-content { max-width: 900px; margin: 0; flex: 1; min-width: 0; }
+    .main-content { max-width: none; margin: 0; flex: 1; min-width: 0; }
   }
   .sidebar h1 { font-size: 19px; margin-bottom: 4px; }
   .sidebar-date { color: var(--muted); font-size: 12.5px; text-transform: capitalize; margin-bottom: 16px; }
@@ -79,8 +79,9 @@
      Movimientos a la derecha, en vez de todo apilado — mismo breakpoint que el sidebar. */
   .ficha-columns { display: block; }
   @media (min-width: 1000px) {
-    .ficha-columns { display: grid; grid-template-columns: 296px 1fr; gap: 20px; align-items: start; }
+    .ficha-columns { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 20px; align-items: start; }
   }
+  @media (min-width: 1500px) { .ficha-columns { grid-template-columns: 400px minmax(0, 1fr); } }
 
   .search-box { flex: 1; background: var(--white); border-radius: 14px; padding: 4px 4px 4px 14px; display: flex; align-items: center; box-shadow: 0 1px 8px rgba(30,58,95,.06); }
   .search-box input { flex: 1; border: none; background: transparent; padding: 10px 6px; }
@@ -669,7 +670,7 @@
       <div class="mov-table-wrap">
         <table class="mov-table">
           <thead>
-            <tr><th>Fecha</th><th>Tratamiento</th><th>Debe</th><th>Haber</th><th>Saldo</th><th>Forma de pago</th><th></th></tr>
+            <tr><th>Fecha</th><th>Motivo</th><th>Debe</th><th>Haber</th><th>Saldo</th><th>Forma de pago</th><th></th></tr>
           </thead>
           <tbody id="mov-tbody"></tbody>
         </table>
@@ -687,10 +688,10 @@
       </div>
       <p class="mov-fecha-hint">Para registrar algo anterior, cambiá la fecha antes de cargar el movimiento.</p>
       <div class="field-row">
-        <div class="field full"><label for="mov-tratamiento">Tratamiento / descripción</label><input type="text" id="mov-tratamiento" list="lista-tratamientos"></div>
+        <div class="field full"><label for="mov-tratamiento">Motivo</label><input type="text" id="mov-tratamiento" list="lista-tratamientos"></div>
       </div>
       <div class="field-row mov-montos">
-        <div class="field"><label for="mov-debe">Tratamiento (se suma al saldo)</label><div class="monto-moneda"><input type="number" id="mov-debe" min="0" step="0.01"><select id="mov-moneda-debe" aria-label="Moneda del tratamiento"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
+        <div class="field"><label for="mov-debe">Costo (se suma al saldo)</label><div class="monto-moneda"><input type="number" id="mov-debe" min="0" step="0.01"><select id="mov-moneda-debe" aria-label="Moneda del costo"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
         <div class="field"><label for="mov-haber">Pago recibido (reduce el saldo)</label><div class="monto-moneda"><input type="number" id="mov-haber" min="0" step="0.01"><select id="mov-moneda-haber" aria-label="Moneda del pago recibido"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
       </div>
       <div id="mov-dolar-wrap" class="dolar-box hidden">
@@ -2287,8 +2288,8 @@
   function actualizarHintTipo() {
     const formaWrap = document.getElementById('mov-forma-pago-wrap');
     const tipo = tipoInferido();
-    const etiquetas = { tratamiento: 'Tratamiento', pago: 'Pago', 'tratamiento-pago': 'Tratamiento + Pago', 'sin-monto': 'Tratamiento (sin cobro)' };
-    movTipoHint.textContent = tipo ? `Se va a guardar como: ${etiquetas[tipo]}` : 'Cargá un monto de tratamiento, de pago, o una descripción.';
+    const etiquetas = { tratamiento: 'Costo', pago: 'Pago', 'tratamiento-pago': 'Costo + Pago', 'sin-monto': 'Motivo (sin cobro)' };
+    movTipoHint.textContent = tipo ? `Se va a guardar como: ${etiquetas[tipo]}` : 'Cargá un costo, un pago o un motivo.';
     movTipoHint.className = 'mov-tipo-hint';
     formaWrap.style.display = (Number(movHaber.value) || 0) > 0 ? '' : 'none';
   }
@@ -3728,8 +3729,6 @@
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
-<link rel="stylesheet" href="/asistente.css">
-<script defer src="/asistente.js"></script>
 
 <script>
 // DNI: se escribe con o sin puntos, siempre queda "12.345.678" (solo cuentan los números).

@@ -5,6 +5,15 @@
 
 # Changelog
 
+
+## 2026-12-27 — Turnos online conversando (/turnos y Lucía)
+- `lib/motorTurnos.js`: reglas de Ayelén (franjas por tratamiento, sobreturnos con tope 2/día y 5/semana, sin 24/25/31-12, sin días cercanos vacíos, ajuste cada 4 semanas, aviso mínimo de 2 h). Puro y con pruebas.
+- `lib/charlaTurnos.js`: la conversación, una sola para /turnos (botones) y Lucía (charla libre). `lib/turnosOnline.js` la conecta con la agenda; el estado viaja cifrado.
+- `api/reservar.js`: `accion: 'charla'` reemplaza la creación directa. Nuevo `opciones-mover`; mover y cancelar desde el link hasta 1 hora antes; `?codigo=X&ics=1` para el calendario del iPhone.
+- `api/asistente.js`: Lucía saca turnos. DNI, celular y nombre NUNCA se mandan a la IA (`lib/ia.js`).
+- El interruptor de /admin → Reserva online sigue mandando: pausada, todo queda como antes.
+- Vista previa de Vercel: lee la agenda real pero no escribe nada (`esPrueba()`).
+
 ## 2026-12-27 — Movimientos en limpio, odontograma, estadísticas y carga solo con IA
 - `assets/limpieza.js`: pasa en limpio y categoriza cada movimiento escrito a mano (abreviaturas, piezas FDI, caras, próximo turno, pagos, planes). Probado contra los 1.666 movimientos reales (paridad con el análisis en Python). El texto original NO se modifica: se ve con "original".
 - Tabla de Movimientos: texto limpio + etiquetas de categoría + próximo turno.

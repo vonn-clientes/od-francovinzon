@@ -1,7 +1,8 @@
 import '../lib/guardiaSupabase.js';
 import { getCalendarClient, getDisponibilidadMes, getHorariosLibresDia, toArgDate } from '../lib/googleCalendar.js';
 import { avisarFallo } from '../lib/alertas.js';
-import { getConfig, obtenerHorariosConfig, obtenerReservaOnlinePausada } from '../lib/adminConfig.js';
+import { getConfig, obtenerHorariosConfig } from '../lib/adminConfig.js';
+import { esPrueba, turnosOnlineActivos } from '../lib/turnosOnline.js';
 import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js';
 
 // Fusiona lo que antes eran disponibilidad-mes.js + horarios-dia.js (mismo patrón de
@@ -23,8 +24,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ obrasSociales: listas.obrasSociales || [] });
     }
     if (esModoEstado) {
-      const pausada = await obtenerReservaOnlinePausada();
-      return res.status(200).json({ pausada });
+      return res.status(200).json({ pausada: !(await turnosOnlineActivos()), prueba: esPrueba() });
     }
 
     const { schedule, slotMinutes } = await obtenerHorariosConfig();

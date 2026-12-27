@@ -1,5 +1,4 @@
 import '../lib/guardiaSupabase.js';
-import { formatearDniConPuntos } from '../lib/dni.js';
 import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, SLOT_MINUTES, TIME_ZONE,
   toArgDate, eventBounds, crearTurno, formatArgDay, formatArgTime,
@@ -11,10 +10,14 @@ import { avisarFallo } from '../lib/alertas.js';
 import { rpcAdmin } from '../lib/adminSupabase.js';
 import { firmarToken, secretoAutoficha } from '../lib/autoficha.js';
 import { conReintentos } from '../lib/retry.js';
-import { obtenerHorariosConfig, logActividad, obtenerReservaOnlinePausada } from '../lib/adminConfig.js';
+import { obtenerHorariosConfig, logActividad } from '../lib/adminConfig.js';
 import { espejarTurnosBestEffort } from '../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../lib/agendaSupabase.js';
-import { aTituloCase } from '../lib/pacientesSheet.js';
+import { charlar } from '../lib/charlaTurnos.js';
+import {
+  esPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
+  turnoPorId, opcionesParaMover, sePuedeMoverA,
+} from '../lib/turnosOnline.js';
 
 // El ticket térmico imprime un QR también para sobreturnos (ver gestion/index.html),
 // así que "obtener"/"cancelar" tienen que poder apuntar a SOBRETURNOS_CALENDAR_ID —
@@ -43,65 +46,55 @@ export default async function handler(req, res) {
   // (calendarId = SOBRETURNOS_CALENDAR_ID), esto convierte el sobreturno en turno
   // común en vez de solo reprogramarlo (ver moverPropio). "obtener"/"cancelar" ya
   // aceptaban un calendarId whitelisteado para poder mostrar/cancelar sobreturnos.
+  // Vista previa: si la agenda de Supabase no está disponible, nunca se toca Google Calendar.
+  if (esPrueba() && !agendaPrimariaActiva() && ['cancelar', 'mover'].includes(accion)) return res.status(200).json({ success: false, message: 'La vista previa no puede cambiar turnos.' });
   if (accion === 'cancelar') return cancelarPropio(req, res);
   if (accion === 'mover') return moverPropio(req, res);
   if (accion === 'obtener') return obtenerPropio(req, res);
   if (accion === 'confirmar') return confirmarPropio(req, res);
   if (accion === 'buscar-email') return buscarEmailGuardado(req, res);
 
+  if (accion === 'opciones-mover') return opcionesMover(req, res);
+
+  // Los turnos nuevos se sacan SOLO conversando (accion 'charla'): es el único camino que pasa por
+  // las reglas de Ayelén. La pausa también se controla acá, no solo en la pantalla (auditoría B7).
+  if (accion !== 'charla') return res.status(400).json({ success: false, message: 'Entrá a /turnos para sacar tu turno.' });
   try {
-    // La reserva online también se apaga en el servidor, no solo escondiendo el calendario en la
-    // pantalla: sin esto, un POST directo sacaba turnos aunque estuviera pausada (auditoría B7).
-    if (await obtenerReservaOnlinePausada()) {
-      return res.status(200).json({ success: false, message: 'La reserva online está desactivada por ahora. Escribinos por WhatsApp y te damos turno.' });
-    }
-    const { date, time, nombre, apellido, telefono, dni, email, motivo, esNuevo } = req.body;
-    const { slotMinutes } = await obtenerHorariosConfig();
-    if (agendaPrimariaActiva()) {
-      if (!telefono || !telefono.trim()) return res.status(200).json({ success: false, message: 'El teléfono es obligatorio.' });
-      const tel = telefonoParaWhatsApp(telefono);
-      if (!tel) return res.status(200).json({ success: false, message: 'Ese teléfono no parece válido. Revisalo e intentá de nuevo.' });
-      const title = `${aTituloCase(nombre)} ${aTituloCase(apellido) || ''}`.trim();
-      const start = toArgDate(date, time);
-      const payload = { inicio: start.toISOString(), fin: new Date(start.getTime() + slotMinutes * 60000).toISOString(), tipo: 'turno', paciente_nombre: title,
-        dni: String(dni || '').replace(/\D/g, ''), telefono: tel, email, motivo, paciente_nuevo: !!esNuevo, telefono_verificado: true,
-        confirmado: false, confirmacion_solicitada: false, codigo_corto: generarCodigoCorto(), ubicacion: 'Ameghino 410, E3260 Concepción del Uruguay, Entre Ríos, Argentina',
-        description_original: `Teléfono: ${tel}\nTeléfono verificado: Sí\nDNI: ${formatearDniConPuntos(dni) || '-'}\nEmail: ${email || '-'}\nMotivo: ${motivo || '-'}\nPaciente nuevo: ${esNuevo ? 'Sí' : 'No'}`, calendar_id: CALENDAR_ID };
-      const data = await escribirAgendaRpc('consultorio_agenda_crear_turno', payload);
-      if (!data.ok) return res.status(200).json({ success: false, message: data.message || 'Justo se ocupó ese horario. Por favor elegí otro disponible.' });
-      await logActividad({ tipo: 'turno_creado', detalle: `${nombre} ${apellido} — ${date} ${time}`, actor: 'paciente (/turnos)' });
-      if (!data.repetido) await espejarTurnoNuevo(data.id, payload);
-      return res.status(200).json({ success: true, message: `Turno confirmado para el ${date} a las ${time} hs (hora Argentina).`, eventId: data.id, codigoCorto: payload.codigo_corto });
-    }
-    const calendar = getCalendarClient();
-    // Misma lógica de creación de turnos que usa el panel de /gestion — ver lib/googleCalendar.js.
-    const resultado = await crearTurno(calendar, { date, time, nombre, apellido, telefono, dni, email, motivo, esNuevo, slotMinutes });
-    if (resultado.success) {
-      await logActividad({ tipo: 'turno_creado', detalle: `${nombre} ${apellido} — ${date} ${time}`, actor: 'paciente (/turnos)' });
-    }
-    if (resultado.success) await espejarTurnosBestEffort();
-    res.status(200).json(resultado);
+    res.setHeader('Cache-Control', 'no-store');
+    if (!(await turnosOnlineActivos())) return res.status(200).json({ pausada: true });
+    if (frenar(ipDe(req), 'charla', 80, 10 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
+    const estado = abrirEstado(req.body.estado);
+    // Probar muchos DNI seguidos no es algo que haga un paciente.
+    if (['dni', 'tel', 'nombre'].includes(estado?.paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
+    const deps = await armarDeps();
+    const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), voz: 'guia', deps });
+    if (r.turno) r.turno.datos = linkDatos(r.estado);
+    return res.status(200).json({ ...r, estado: cerrarEstado(r.estado), vencido: Boolean(req.body.estado) && !estado });
   } catch (err) {
     console.error(err);
-    await avisarFallo({ endpoint: 'api/reservar.js', detalle: 'crear turno', error: err });
-    res.status(500).json({ success: false, message: 'Hubo un error al confirmar el turno. Probá de nuevo.' });
+    await avisarFallo({ endpoint: 'api/reservar.js', detalle: 'charla de turnos', error: err });
+    return res.status(500).json({ error: 'servicio_no_disponible' });
   }
 }
 
-async function espejarTurnoNuevo(id, turno) {
-  if (process.env.AGENDA_ESPEJAR_CALENDAR === '0') return;
+async function opcionesMover(req, res) {
   try {
-    const calendar = getCalendarClient();
-    const requestBody = { id: String(id).replace(/-/g, ''),
-      summary: turno.paciente_nombre, location: turno.ubicacion, description: `${turno.description_original}\nCódigo corto: ${turno.codigo_corto}`,
-      start: { dateTime: turno.inicio, timeZone: TIME_ZONE }, end: { dateTime: turno.fin, timeZone: TIME_ZONE },
-    };
-    let data;
-    try { ({ data } = await calendar.events.insert({ calendarId: CALENDAR_ID, requestBody })); }
-    catch (e) { if (e?.code !== 409 && e?.response?.status !== 409) throw e; ({ data } = await calendar.events.get({ calendarId: CALENDAR_ID, eventId: requestBody.id })); }
-    await escribirAgendaRpc('consultorio_agenda_guardar_calendar_id', { id, calendar_event_id: data.id });
-  } catch (e) { console.error('No se pudo espejar turno en Calendar:', e?.message || e); }
+    res.setHeader('Cache-Control', 'no-store');
+    if (!(await turnosOnlineActivos())) return res.status(200).json({ success: false, message: 'Para cambiar el turno escribinos por WhatsApp.' });
+    if (frenar(ipDe(req), 'mover', 40, 10 * 60000)) return res.status(429).json({ success: false, message: 'Probá de nuevo en unos minutos.' });
+    const turno = await turnoPorId(String(req.body.eventId || ''));
+    if (!turno) return res.status(200).json({ success: false, message: 'No encontramos ese turno.' });
+    if (!puedeCambiar(turno.inicio)) return res.status(200).json({ success: false, message: FALTA_POCO });
+    const vistas = (Array.isArray(req.body.vistas) ? req.body.vistas : []).map(Number).filter(Number.isFinite).slice(0, 60);
+    const opciones = await opcionesParaMover(turno, { franja: ['mañana', 'tarde'].includes(req.body.franja) ? req.body.franja : '', vistas });
+    return res.status(200).json({ success: true, opciones: opciones.map((o) => ({ ...o, date: formatArgDay(new Date(o.ini)), time: formatArgTime(new Date(o.ini)) })) });
+  } catch (err) {
+    console.error(err);
+    await avisarFallo({ endpoint: 'api/reservar.js', detalle: 'opciones para mover', error: err });
+    return res.status(500).json({ success: false, message: 'No pudimos ver la agenda. Probá de nuevo o escribinos por WhatsApp.' });
+  }
 }
+const FALTA_POCO = 'Falta menos de una hora para el turno: avisanos por WhatsApp y lo resolvemos.';
 
 async function borrarEspejo(calendarId, eventId) {
   if (!eventId || process.env.AGENDA_ESPEJAR_CALENDAR === '0') return;
@@ -208,7 +201,8 @@ async function obtenerPropio(req, res) {
         }
         const start = new Date(ev.inicio);
         return res.status(200).json({ success: true, nombre: ev.paciente_nombre || '', date: formatArgDay(start), time: formatArgTime(start), confirmado: !!ev.confirmado,
-          confirmacionSolicitada: !!ev.confirmacion_solicitada, codigoCorto: ev.codigo_corto || '' });
+          confirmacionSolicitada: !!ev.confirmacion_solicitada, codigoCorto: ev.codigo_corto || '', tipo: ev.tipo || 'turno', inicio: ev.inicio, fin: ev.fin,
+          online: await turnosOnlineActivos().catch(() => false), puedeCambiar: puedeCambiar(ev.inicio) });
       }
     }
     const calendar = getCalendarClient();
@@ -266,13 +260,20 @@ async function resolverCodigoCorto(req, res) {
           const esRobot = req.method === 'HEAD' || /bot|crawl|spider|preview|whatsapp|facebookexternalhit|slack|telegram|embedly|curl|wget|python|node-fetch/i.test(ua);
           const start = new Date(row.inicio);
           const detalle = `${row.paciente_nombre || 'tu turno'} — ${formatArgDay(start)} a las ${formatArgTime(start)}hs`;
-          if (esRobot) return paginaConfirmacion(res, { confirmado: false, detalle });
+          if (esRobot || esPrueba()) return paginaConfirmacion(res, { confirmado: false, detalle });
           const confirmado = await escribirAgendaRpc('consultorio_agenda_confirmar', { id: row.id, confirmado: true });
           await espejarEventoActualizado(confirmado.turno || row, { confirmado: true });
           await logActividad({ tipo: 'turno_confirmado', detalle: `${row.paciente_nombre || 'paciente'} — ${formatArgDay(start)} ${formatArgTime(start)}hs`, actor: 'paciente (link)' });
           return paginaConfirmacion(res, { confirmado: true, detalle });
         }
+        if (req.query.ics) {
+          res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+          res.setHeader('Content-Disposition', 'inline; filename="turno.ics"');
+          res.setHeader('Cache-Control', 'no-store');
+          return res.status(200).send(armarIcs({ ini: row.inicio, fin: row.fin, codigo: row.codigo_corto, sobre: row.tipo === 'sobreturno', base: `https://${req.headers.host}` }));
+        }
         const params = new URLSearchParams({ eventId: row.id });
+        if (row.tipo === 'sobreturno') params.set('tipo', 'sobreturno');
         return res.redirect(302, `/turno?${params.toString()}`);
       }
     }
@@ -394,6 +395,7 @@ async function confirmarPropio(req, res) {
     if (!eventId) {
       return res.status(200).json({ success: false, message: 'Falta el turno a confirmar.' });
     }
+    if (esPrueba()) return res.status(200).json({ success: true, message: 'Confirmado (prueba: no se tocó la agenda).' });
     if (agendaPrimariaActiva()) {
       const r = await escribirAgendaRpc('consultorio_agenda_confirmar', { id: eventId, confirmado: true });
       if (!r.ok) return res.status(200).json({ success: false, message: 'No encontramos ese turno. Puede que ya haya sido cancelado.' });
@@ -430,10 +432,13 @@ async function cancelarPropio(req, res) {
       return res.status(200).json({ success: false, message: 'Falta el turno a cancelar.' });
     }
     if (agendaPrimariaActiva()) {
+      const turno = await turnoPorId(eventId);
+      if (turno && !puedeCambiar(turno.inicio)) return res.status(200).json({ success: false, message: FALTA_POCO });
+      if (esPrueba()) return res.status(200).json({ success: true, message: 'Turno cancelado (prueba: no se tocó la agenda).' });
       const r = await escribirAgendaRpc('consultorio_agenda_cancelar', { id: eventId });
       if (!r.ok) return res.status(200).json({ success: false, message: 'No encontramos ese turno. Puede que ya haya sido cancelado.' });
       await borrarEspejo(r.calendar_id, r.calendar_event_id);
-      await logActividad({ tipo: 'turno_cancelado', detalle: eventId, actor: 'paciente (/turno)' });
+      await logActividad({ tipo: 'turno_cancelado', detalle: turno ? `${turno.paciente_nombre || 'paciente'} — ${formatArgDay(new Date(turno.inicio))} ${formatArgTime(new Date(turno.inicio))}hs` : eventId, actor: 'paciente (/turno)' });
       return res.status(200).json({ success: true, message: 'Turno cancelado.' });
     }
     const calendar = getCalendarClient();
@@ -466,12 +471,19 @@ async function moverPropio(req, res) {
     if (agendaPrimariaActiva()) {
       const { slotMinutes } = await obtenerHorariosConfig();
       const inicio = toArgDate(date, time);
+      const turno = await turnoPorId(eventId);
+      if (!turno) return res.status(200).json({ success: false, message: 'No encontramos ese turno. Puede que ya haya sido cancelado.' });
+      if (!(await turnosOnlineActivos())) return res.status(200).json({ success: false, message: 'Para cambiar el turno escribinos por WhatsApp.' });
+      if (!puedeCambiar(turno.inicio)) return res.status(200).json({ success: false, message: FALTA_POCO });
+      if (!(await sePuedeMoverA(turno, inicio.getTime(), inicio.getTime() + slotMinutes * 60000))) return res.status(200).json({ success: false, message: 'Justo se ocupó ese horario. Elegí otro disponible.' });
+      if (esPrueba()) return res.status(200).json({ success: true, prueba: true, message: 'Turno cambiado (prueba: no se tocó la agenda).', eventId, codigoCorto: turno.codigo_corto || '' });
       const r = await escribirAgendaRpc('consultorio_agenda_mover', { id: eventId, inicio: inicio.toISOString(), fin: new Date(inicio.getTime() + slotMinutes * 60000).toISOString(), calendar_id: CALENDAR_ID });
       if (!r.ok) return res.status(200).json({ success: false, message: 'Justo se ocupó ese horario. Elegí otro disponible.' });
       const turnoActualizado = r.turno || { id: eventId };
       if (r.calendar_anterior) turnoActualizado.calendar_id = r.calendar_anterior;
       if (r.calendar_event_id_anterior !== undefined) turnoActualizado.calendar_event_id = r.calendar_event_id_anterior;
       await espejarEventoActualizado(turnoActualizado, { inicio: inicio.toISOString(), fin: new Date(inicio.getTime() + slotMinutes * 60000).toISOString(), calendar_id: CALENDAR_ID });
+      await logActividad({ tipo: 'turno_reprogramado', detalle: `${turno.paciente_nombre || 'paciente'} — pasó a ${date} ${time}hs`, actor: 'paciente (/turno)' });
       return res.status(200).json({ success: true, message: `Turno reprogramado para el ${date} a las ${time} hs (hora Argentina).`, eventId: r.id || eventId, codigoCorto: r.codigo_corto || '' });
     }
 

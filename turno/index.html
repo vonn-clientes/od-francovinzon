@@ -37,7 +37,7 @@
     background: var(--cream); color: var(--text);
     font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   }
-  .turnos-page { max-width: 460px; margin: 0 auto; padding: 28px 18px 60px; }
+  .turnos-page { max-width: 460px; margin: 0 auto; padding: 28px 18px 110px; }
   h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; color: var(--navy); margin: 0; }
   .brand { text-align: center; margin-bottom: 18px; }
   .brand img { width: 100%; max-width: 280px; height: auto; margin-bottom: 12px; }
@@ -82,6 +82,17 @@
   .post-action-btn:disabled:hover { background: var(--white); }
   .post-action-btn.confirmar:disabled { background: var(--success); filter: none; }
 
+  .post-action-btn { min-height: 48px; font-size: 15px; }
+  .post-action-btn.cancelar { border-color: #A23B2E; color: #A23B2E; }
+  .nota-poco { font-size: 14px; line-height: 1.5; color: #5C687B; margin: 8px 0 14px; text-align: center; }
+  #cambiar-card h3, #cancelar-card h3, #cancelado-card h3 { text-align: center; font-size: 20px; }
+  .opciones { display: grid; gap: 9px; margin: 16px 0 12px; }
+  .opcion { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 0 18px; border: 1.5px solid #E4DFD3; border-radius: 16px; background: #fff; font: 600 15px 'Inter', sans-serif; color: var(--navy); text-align: left; }
+  .opcion:hover { border-color: var(--navy); } .opcion span::first-letter { text-transform: uppercase; }
+  .opcion b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .filtros button { min-height: 44px; padding: 0 14px; border-radius: 100px; border: 1.5px solid #E4DFD3; background: #fff; font: 500 14px 'Inter', sans-serif; color: var(--navy); }
+
   #toast-container {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 999;
     display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
@@ -119,14 +130,39 @@
   <div class="card hidden" id="post-actions-card">
     <div class="post-actions-row">
       <button class="post-action-btn confirmar" id="btn-confirmar-turno">✅ Confirmo el turno</button>
-      <a class="post-action-btn" id="btn-agregar-apple" href="#">📅 Agregar a Apple Calendar</a>
-      <a class="post-action-btn" id="btn-agregar-google" href="#" target="_blank" rel="noopener noreferrer">📅 Agregar a Google Calendar</a>
+      <button type="button" class="post-action-btn" id="btn-guardar">Guardar mi turno</button>
+      <button type="button" class="post-action-btn hidden" id="btn-cambiar">Cambiar día u horario</button>
+      <button type="button" class="post-action-btn cancelar hidden" id="btn-cancelar">Cancelar el turno</button>
+      <p class="nota-poco hidden" id="nota-poco">Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</p>
     </div>
+  </div>
+
+  <div class="card hidden" id="cambiar-card">
+    <h3>Elegí el nuevo horario</h3>
+    <div class="opciones" id="opciones" aria-live="polite"></div>
+    <div class="filtros"><button type="button" data-f="mañana">Más a la mañana</button><button type="button" data-f="tarde">Más a la tarde</button><button type="button" data-f="">Otros días</button></div>
+    <button type="button" class="post-action-btn" id="btn-volver">Dejar el que tengo</button>
+  </div>
+
+  <div class="card hidden" id="cancelar-card">
+    <h3>¿Cancelamos el turno?</h3>
+    <p class="nota-poco">El lugar queda libre para otra persona. Si preferís, podés cambiarlo de día.</p>
+    <div class="post-actions-row">
+      <button type="button" class="post-action-btn cancelar" id="btn-cancelar-si">Sí, cancelar</button>
+      <button type="button" class="post-action-btn" id="btn-cancelar-no">No, lo dejo</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="cancelado-card">
+    <h3>Turno cancelado</h3>
+    <p class="nota-poco">Gracias por avisar. Cuando quieras, sacás otro.</p>
+    <a class="post-action-btn" style="display:block" href="/turnos">Sacar otro turno</a>
   </div>
 </div>
 
 <div id="toast-container" aria-live="polite"></div>
 
+<script src="/assets/guardar-turno.js"></script>
 <script>
 (function () {
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -174,15 +210,12 @@
     requestAnimationFrame(() => el.classList.add('card-visible'));
   }
 
-  // ---------- Agregar al calendario del dispositivo (mismo criterio que /turnos) ----------
   function limitesUTC(fechaStr, horaStr) {
     const [y, m, d] = fechaStr.split('-').map(Number);
     const [hh, mm] = horaStr.split(':').map(Number);
     const startUTC = new Date(Date.UTC(y, m - 1, d, hh + 3, mm, 0));
-    const endUTC = new Date(startUTC.getTime() + 30 * 60000);
-    return { startUTC, endUTC };
+    return { startUTC, endUTC: new Date(startUTC.getTime() + 30 * 60000) };
   }
-  const fmtUTC = (dt) => dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
   // ---------- Ventana en la que tiene sentido mostrar "Confirmo el turno" ----------
   // No tiene sentido pedirle a alguien que confirme un turno reservado hoy para dentro
@@ -198,54 +231,58 @@
     return startUTC.getTime() - Date.now() <= VENTANA_CONFIRMAR_MS;
   }
 
-  function construirICS(fechaStr, horaStr) {
-    const { startUTC, endUTC } = limitesUTC(fechaStr, horaStr);
-    const uid = `turno-${fechaStr}-${horaStr.replace(':', '')}-${Math.random().toString(36).slice(2)}@odontologofrancovinzon`;
-    return [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Franco Vinzon Odontologo//Turnos//ES', 'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT',
-      `UID:${uid}`,
-      `DTSTAMP:${fmtUTC(new Date())}`,
-      `DTSTART:${fmtUTC(startUTC)}`,
-      `DTEND:${fmtUTC(endUTC)}`,
-      'SUMMARY:Turno odontológico - Franco Vinzón',
-      'LOCATION:Ameghino 410\\, Concepción del Uruguay',
-      'DESCRIPTION:Turno en el Consultorio Odontológico Franco Vinzón.',
-      'END:VEVENT', 'END:VCALENDAR',
-    ].join('\r\n');
-  }
+  // ---------- Guardar, cambiar y cancelar ----------
+  const $ = (id) => document.getElementById(id);
+  const pedir = (cuerpo) => fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }).then((r) => r.json());
+  let turno = null, vistas = [], ocupado = false;
+  $('btn-guardar').onclick = () => turno && window.GuardarTurno.abrir(turno);
 
-  function armarLinkGoogleCalendar(fechaStr, horaStr) {
-    const { startUTC, endUTC } = limitesUTC(fechaStr, horaStr);
-    const params = new URLSearchParams({
-      action: 'TEMPLATE',
-      text: 'Turno odontológico - Franco Vinzón',
-      dates: `${fmtUTC(startUTC)}/${fmtUTC(endUTC)}`,
-      details: 'Turno en el Consultorio Odontológico Franco Vinzón.',
-      location: 'Ameghino 410, Concepción del Uruguay',
-    });
-    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  async function cargarOpciones(franja) {
+    if (ocupado) return; ocupado = true;
+    const caja = $('opciones'); caja.textContent = 'Buscando horarios…';
+    try {
+      const r = await pedir({ accion: 'opciones-mover', eventId: ultimoEventId, franja, vistas });
+      caja.textContent = '';
+      if (!r.success || !r.opciones.length) { caja.textContent = r.message || 'No encontramos otro horario. Escribinos por WhatsApp.'; return; }
+      vistas.push(...r.opciones.map((o) => o.ini));
+      r.opciones.forEach((o) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'opcion';
+        const [dia, hora] = window.GuardarTurno.cuando(o).split(' a las ');
+        const s1 = document.createElement('span'); s1.textContent = dia; const h = document.createElement('b'); h.textContent = hora.replace(' hs', '');
+        b.append(s1, h);
+        b.onclick = async () => {
+          if (ocupado) return; ocupado = true; b.disabled = true;
+          try {
+            const x = await pedir({ accion: 'mover', eventId: ultimoEventId, date: o.date, time: o.time });
+            if (!x.success) { toast(x.message); ocupado = false; cargarOpciones(''); return; }
+            if (x.prueba) { toast('Cambio de prueba: no se tocó la agenda'); $('btn-volver').click(); return; }
+            toast('Listo, cambiamos tu turno'); setTimeout(() => location.reload(), 900);
+          } catch (e) { toast('No se pudo cambiar. Probá de nuevo.'); b.disabled = false; } finally { ocupado = false; }
+        };
+        caja.append(b);
+      });
+    } catch (e) { caja.textContent = 'No pudimos ver la agenda. Probá de nuevo.'; } finally { ocupado = false; }
   }
-
-  const btnAgregarApple = document.getElementById('btn-agregar-apple');
-  const btnAgregarGoogle = document.getElementById('btn-agregar-google');
-  let ultimoIcsUrl = null;
-
-  function actualizarLinksCalendario() {
-    if (!fechaSeleccionada || !horarioSeleccionado) return;
-    if (ultimoIcsUrl) URL.revokeObjectURL(ultimoIcsUrl);
-    const blob = new Blob([construirICS(fechaSeleccionada, horarioSeleccionado)], { type: 'text/calendar;charset=utf-8' });
-    ultimoIcsUrl = URL.createObjectURL(blob);
-    btnAgregarApple.href = ultimoIcsUrl;
-    btnAgregarGoogle.href = armarLinkGoogleCalendar(fechaSeleccionada, horarioSeleccionado);
-  }
+  const ver = (id) => ['post-actions-card', 'cambiar-card', 'cancelar-card'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
+  $('btn-cambiar').onclick = () => { vistas = []; ver('cambiar-card'); cargarOpciones(''); };
+  document.querySelectorAll('.filtros button').forEach((b) => { b.onclick = () => { if (b.dataset.f) vistas = []; cargarOpciones(b.dataset.f); }; });
+  $('btn-volver').onclick = () => ver('post-actions-card');
+  $('btn-cancelar').onclick = () => ver('cancelar-card');
+  $('btn-cancelar-no').onclick = () => ver('post-actions-card');
+  $('btn-cancelar-si').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      const r = await pedir({ accion: 'cancelar', eventId: ultimoEventId, calendarId: ultimoCalendarId });
+      if (!r.success) { toast(r.message); return; }
+      ver(''); turnoLookupCard.classList.add('hidden'); $('cancelado-card').classList.remove('hidden');
+    } catch (err) { toast('No se pudo cancelar. Probá de nuevo.'); } finally { e.target.disabled = false; }
+  };
 
   // ---------- Confirmar turno ----------
   // Acción SIEMPRE disponible, incluso el mismo día del turno — no hay ninguna
   // restricción de fecha acá (ver decisions.md): confirmar asistencia el día de
-  // hoy sigue siendo útil. Cancelar, reprogramar y "no estoy seguro" se sacaron de
-  // esta página (ver el pedido, 2026-08-14) — un paciente que necesite eso escribe
-  // por WhatsApp y Ayelen lo resuelve desde /gestion.
+  // hoy sigue siendo útil. Cambiar y cancelar volvieron el 2026-12-27, hasta 1 hora
+  // antes y solo con los turnos online activados.
   btnConfirmarTurno.addEventListener('click', () => {
     if (!ultimoEventId || btnConfirmarTurno.disabled) return;
     btnConfirmarTurno.disabled = true;
@@ -296,7 +333,12 @@
         document.getElementById('lookup-fecha').textContent = `${d} de ${MESES[m - 1]} a las ${res.time} hs.`;
         document.getElementById('lookup-badge-sobreturno').classList.toggle('hidden', !esSobreturno);
         mostrarCardAnimada(turnoLookupCard);
-        actualizarLinksCalendario();
+        const lim = limitesUTC(res.date, res.time); const tipo = res.tipo || (esSobreturno ? 'sobreturno' : 'turno');
+        turno = { ini: res.inicio ? Date.parse(res.inicio) : lim.startUTC.getTime(), fin: res.fin ? Date.parse(res.fin) : lim.endUTC.getTime(), tipo, codigo: res.codigoCorto || '' };
+        // Cambiar y cancelar solo aparecen con los turnos online activados.
+        $('btn-cambiar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
+        $('btn-cancelar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
+        $('nota-poco').classList.toggle('hidden', !(res.online && !res.puedeCambiar && turno.ini > Date.now()));
         marcarBotonConfirmado(!!res.confirmado);
         // Excepción a la ventana de 72hs (ver el pedido, 2026-08-14): si Ayelen ya mandó
         // el "Pedido de confirmación" desde /gestion (sin importar cuánto faltaba), el

@@ -16,7 +16,7 @@ try {
   const WA = 'https://wa.me/5403442457764?text=Hola!%20Quiero%20sacar%20un%20turno';
   const URG = 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental';
   const historial = [];
-  let ocupado = false;
+  let ocupado = false, estadoTurno = '';
 
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt) e.textContent = txt; return e; };
 
@@ -91,6 +91,16 @@ try {
     body.append(m); bajar(); return m;
   }
 
+  // Turno agendado: botón para guardarlo (calendario o compartir) y para completar los datos.
+  function turnoListo(m, t) {
+    const b = el('button', 'asis-accion', 'Guardar mi turno'); b.type = 'button';
+    b.onclick = () => { if (window.GuardarTurno) window.GuardarTurno.abrir(t); };
+    m.append(el('br'), b);
+    if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; m.append(a); }
+    bajar();
+    try { if (typeof gtag === 'function') gtag('event', 'turno_online', { origen: 'lucia' }); } catch (e) {}
+  }
+
   function sugerencias() {
     const box = el('div', 'asis-chips');
     ['Quiero sacar un turno', '¿Qué horarios tienen?', '¿Atienden mi obra social?', 'Tengo dolor de muela', '¿Qué tratamientos hacen?'].forEach((t) => {
@@ -105,10 +115,17 @@ try {
     burbuja('user', texto); historial.push({ role: 'user', content: texto });
     estado.textContent = 'escribiendo…'; const typing = el('div', 'asis-typing'); typing.append(el('i'), el('i'), el('i')); body.append(typing); bajar();
     try {
-      const r = await fetch('/api/asistente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: historial.slice(-10) }) });
+      const r = await fetch('/api/asistente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: historial.slice(-10), estado: estadoTurno }) });
       const d = await r.json().catch(() => ({}));
       typing.remove();
-      if (r.ok && d.reply) { historial.push({ role: 'assistant', content: d.reply }); burbuja('bot', d.reply); }
+      if (r.ok && d.reply) {
+        if (typeof d.estado === 'string') estadoTurno = d.estado;
+        // Los datos personales se marcan para que nunca viajen a la IA en los próximos mensajes.
+        if (d.privadoUsuario) historial[historial.length - 1].privado = true;
+        historial.push({ role: 'assistant', content: d.reply, privado: d.privado === true });
+        const m = burbuja('bot', d.reply);
+        if (d.turno) turnoListo(m, d.turno);
+      }
       else if (r.status === 429) burbuja('bot', 'Estás escribiendo muy rápido. Probá de nuevo en unos minutos o escribinos por WhatsApp.', 'wa');
       else burbuja('bot', 'Ahora no pude responderte. Escribinos por WhatsApp y te contestamos a la brevedad.', 'wa');
     } catch (e) {
@@ -117,10 +134,19 @@ try {
     estado.textContent = 'En línea · asistente virtual con IA'; ocupado = false; enviar.disabled = false; input.focus();
   }
 
+  async function saludar() {
+    let online = false;
+    try { online = (await (await fetch('/api/disponibilidad?modo=estado')).json()).pausada === false; } catch (e) {}
+    if (body.childElementCount) return;
+    burbuja('bot', online
+      ? '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te puedo sacar un turno o contestarte lo que necesites. ¿En qué te ayudo?'
+      : '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp. ¿En qué te ayudo?');
+    if (online && !window.GuardarTurno) { const g = document.createElement('script'); g.src = '/assets/guardar-turno.js'; document.head.append(g); }
+  }
   function abrir() {
     panel.classList.add('open'); btn.style.display = 'none'; if (!solo) fondo.classList.add('open');
     if (window.matchMedia('(max-width: 640px)').matches && !solo) document.body.classList.add('asis-bloqueado');
-    if (!body.childElementCount) { burbuja('bot', '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp. ¿En qué te ayudo?'); }
+    if (!body.childElementCount) { saludar(); }
     setTimeout(() => { if (!solo) input.focus(); ajustarTeclado(); }, 50);
     try { window.va && window.va('event', { name: 'asistente_abierto' }); } catch (e) {}
   }

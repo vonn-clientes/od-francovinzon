@@ -1,5 +1,6 @@
 import '../../lib/guardiaSupabase.js';
 import { interpretarVisita } from '../../lib/interpreteVisita.js';
+import { interpretarOdontograma } from '../../lib/interpreteOdontograma.js';
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
 // CLAUDE.md). Lecturas van por GET con `modo`, escrituras por POST con `accion` —
@@ -305,6 +306,19 @@ async function despacharPostOriginal(req, res) {
   const handlers = { 'movimiento-agregar': movimientoAgregar, 'movimiento-editar': movimientoEditar, 'movimiento-anular': movimientoAnular, 'movimiento-limpiar': movimientoLimpiar, 'prestacion-agregar': prestacionAgregar, 'prestacion-editar': prestacionEditar, 'prestacion-eliminar': prestacionEliminar };
   if (handlers[a]) return handlers[a](req, res);
   if (ACCIONES_TRATAMIENTO.has(a)) return guardarTratamiento(req, res);
+  if (a === 'odontograma-agregar' || a === 'odontograma-quitar') {
+    const { id, idRegistro, texto, resumen, cambios } = req.body;
+    if (!id || !idRegistro) return res.status(400).json({ success: false, message: 'Faltan datos.' });
+    if (await intentarEscrituraFicha(id, a, { idRegistro, texto, resumen, cambios }, res, (r) => ({ success: true, odontograma: r.ficha.odontograma || [] }))) return;
+    return res.status(503).json({ success: false, message: 'No se pudo guardar el odontograma. Reintentá en unos segundos.' });
+  }
+  if (a === 'interpretar-odontograma') {
+    const r = await interpretarOdontograma({ mensajes: req.body.mensajes, paciente: req.body.paciente });
+    if (r.ok) return res.status(200).json({ success: true, odontograma: r.odontograma });
+    console.error('[interpretar-odontograma]', r.motivo, r.detalle || '');
+    if (r.motivo !== 'sin_texto') await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: `interpretar-odontograma: ${r.motivo}`, error: new Error(r.detalle || r.motivo) });
+    return res.status(503).json({ success: false, motivo: r.motivo, detalle: r.detalle || '', message: 'No pude entenderlo ahora. Probá de nuevo.' });
+  }
   if (a === 'visita-guardar') {
     const { id, visitaId, fecha, movimientos, trabajos, proximoTurno } = req.body;
     if (!id) return res.status(400).json({ success: false, message: 'Falta la ficha.' });

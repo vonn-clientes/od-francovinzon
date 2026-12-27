@@ -78,11 +78,27 @@
   /* Detalle de ficha: "Datos del paciente" a la izquierda, Estado financiero +
      Movimientos a la derecha, en vez de todo apilado — mismo breakpoint que el sidebar. */
   .ficha-columns { display: block; }
+  /* 2026-12-27: en la ficha, Datos del paciente arriba a todo el ancho (plegable) y Movimientos
+     a todo el ancho junto al odontograma. El resumen del día (sidebar) se oculta mientras se ve una ficha. */
+  #app:has(#vista-ficha:not(.hidden)) .sidebar { display: none; }
   @media (min-width: 1200px) {
-    .ficha-columns { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .ficha-columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .ficha-col-right { display: contents; }
+    .ficha-col-left { grid-column: 1; }
+    .ficha-col-right > .panel:first-child { grid-column: 2; grid-row: 1; }
+    .mov-con-odonto, #panel-mov { grid-column: 1 / -1; }
+    .panel-datos:not(.plegado) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 16px; }
+    .panel-datos > *:not(.field-row) { grid-column: 1 / -1; }
+    .panel-datos .field-row { display: contents; }
+    .panel-datos .field.full { grid-column: span 2; }
   }
-  @media (min-width: 1500px) { .ficha-columns { grid-template-columns: 400px minmax(0, 1fr); } }
-  @media (min-width: 1640px) { .ficha-columns { grid-template-columns: 330px minmax(0, 1fr); } }
+  .datos-cab { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .datos-cab h2 { margin: 0; }
+  .datos-resumen { color: var(--muted); font-size: 14px; flex: 1; min-width: 0; }
+  .datos-plegar { border: 1.5px solid var(--line); background: #fff; color: var(--navy); font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 10px; margin-left: auto; }
+  .panel-datos.plegado > *:not(.datos-cab) { display: none; }
+  .panel-datos:not(.plegado) .datos-resumen { display: none; }
+  .panel-datos:not(.plegado) .datos-cab { margin-bottom: 12px; }
 
   .search-box { flex: 1; background: var(--white); border-radius: 14px; padding: 4px 4px 4px 14px; display: flex; align-items: center; box-shadow: 0 1px 8px rgba(30,58,95,.06); }
   .search-box input { flex: 1; border: none; background: transparent; padding: 10px 6px; }
@@ -157,7 +173,8 @@
      usa lupa). Un renglón por tratamiento en curso; los terminados quedan en el historial. */
   .trat-panel { padding: 16px 18px; }
   .mov-con-odonto { display: block; }
-  @media (min-width: 1640px) { .mov-con-odonto { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; } .mov-con-odonto .og-panel { position: sticky; top: 16px; } }
+  @media (min-width: 1200px) { .mov-con-odonto { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; } .mov-con-odonto .og-panel { position: sticky; top: 16px; } }
+  @media (min-width: 1600px) { .mov-con-odonto { grid-template-columns: minmax(0, 1fr) 380px; } }
   .og-panel { padding: 16px 16px 14px; }
   @media (max-width: 1199px) { .og-panel { max-width: 420px; margin-left: auto; margin-right: auto; } }
   .og-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -199,7 +216,48 @@
   .og-ley { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text); }
   .og-ley svg { width: 24px; height: 24px; flex-shrink: 0; }
   .og-ley .piezas { margin-left: auto; color: var(--muted); font-size: 12.5px; text-align: right; }
+  .og-editar { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+  .og-editar h3 { margin: 0; font-size: 15px; color: var(--navy); }
+  .og-editar-fila { display: flex; flex-direction: column; gap: 8px; }
+  .og-editar-fila textarea { width: 100%; resize: vertical; min-height: 54px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; background: var(--cream); }
+  .og-editar-fila textarea:focus { outline: none; border-color: var(--gold); }
+  .og-editar-fila.dictando textarea { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192,57,43,.15); }
+  .og-editar-botones { display: flex; gap: 8px; justify-content: flex-end; }
+  .og-editar-botones .visita-mic { width: 44px; height: 44px; }
+  .og-enviar { height: 44px; padding: 0 18px; border: none; border-radius: 12px; background: var(--gold); color: #fff; font-weight: 800; font-size: 15px; }
+  .og-enviar:disabled { opacity: .6; }
+  .og-charla { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .og-charla:empty { display: none; }
+  .og-burbuja { font-size: 14px; padding: 8px 11px; border-radius: 12px; max-width: 92%; line-height: 1.35; }
+  .og-burbuja.yo { align-self: flex-end; background: var(--navy); color: #fff; }
+  .og-burbuja.el { align-self: flex-start; background: var(--cream); border: 1px solid var(--line); }
+  .og-propuesta { border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .og-propuesta ul { margin: 6px 0 10px; padding-left: 18px; }
+  .og-propuesta .og-prop-botones { display: flex; gap: 8px; }
+  .og-propuesta button { flex: 1; height: 40px; border-radius: 10px; font-weight: 800; font-size: 14px; }
+  .og-prop-guardar { border: none; background: var(--confirmado); color: #fff; }
+  .og-prop-cancelar { border: 1.5px solid var(--line); background: #fff; color: var(--navy); }
+  .og-correcciones { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .og-correcciones:empty { display: none; }
+  .og-corr { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; background: var(--cream); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
+  .og-corr span { flex: 1; }
+  .og-corr small { color: var(--muted); display: block; }
+  .og-corr button { border: none; background: transparent; color: var(--bloqueo); font-size: 15px; padding: 0 4px; }
   .og-nota { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+  .mov-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .mov-items li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 15px; line-height: 1.3; }
+  .mov-items li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #9aa6b6; flex-shrink: 0; }
+  .mov-items li[data-cat^="ortodoncia"]::before, .mov-items li[data-cat="contencion"]::before, .mov-items li[data-cat="alineadores"]::before { background: #B8862F; }
+  .mov-items li[data-cat="restauracion"]::before, .mov-items li[data-cat="carilla"]::before { background: #2f6bdc; }
+  .mov-items li[data-cat="conducto"]::before, .mov-items li[data-cat="perno"]::before { background: #c2671f; }
+  .mov-items li[data-cat="extraccion"]::before, .mov-items li[data-cat="implante"]::before { background: #C1443A; }
+  .mov-items li[data-cat="corona"]::before, .mov-items li[data-cat="protesis"]::before { background: #7a5ea8; }
+  .mov-items li[data-cat="limpieza"]::before, .mov-items li[data-cat="raspaje"]::before { background: #1d7350; }
+  .mov-item-nombre { font-weight: 600; color: var(--navy); }
+  .mov-pieza { font-size: 12.5px; font-weight: 800; color: var(--navy); background: #e8edf4; border-radius: 6px; padding: 1px 7px; }
+  .mov-item-extra { font-size: 13px; color: var(--muted); }
+  .mov-orig-txt { margin-top: 4px; font-style: italic; }
+  .mov-table td:first-child, .mov-table td.num { white-space: nowrap; }
   .mov-cats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .mov-cat { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef2f8; color: var(--navy); }
   .mov-cat[data-cat^="ortodoncia"], .mov-cat[data-cat="contencion"], .mov-cat[data-cat="alineadores"] { background: #f1ecfa; color: #5b3d8f; }
@@ -234,7 +292,8 @@
   .trat-form h3 { font-size: 15px; margin-bottom: 12px; }
 
   /* Chat "+" de la ficha: se cuenta la visita con palabras y pasa a Movimientos. Letra grande. */
-  .visita-abrir { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70; width: 68px; height: 68px; border-radius: 50%; border: 4px solid var(--white); background: var(--gold); color: var(--white); font-size: 34px; line-height: 1; font-weight: 600; box-shadow: 0 8px 26px rgba(30,58,95,.32); }
+  .visita-abrir { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70; height: 60px; padding: 0 26px 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; border: 4px solid var(--white); background: var(--gold); color: var(--white); font-size: 18px; line-height: 1; font-weight: 800; letter-spacing: .01em; white-space: nowrap; box-shadow: 0 8px 26px rgba(30,58,95,.32); }
+  .visita-abrir svg { width: 24px; height: 24px; flex-shrink: 0; display: block; }
   .visita-abrir:hover { filter: brightness(1.05); }
   .visita-abrir:active:not(:disabled) { transform: translateX(-50%) scale(.95); }
   .visita-abrir:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
@@ -728,8 +787,8 @@
 
     <div class="ficha-columns">
     <div class="ficha-col-left">
-    <div class="panel">
-      <h2>Datos del paciente</h2>
+    <div class="panel panel-datos" id="panel-datos">
+      <div class="datos-cab"><h2>Datos del paciente</h2><span class="datos-resumen" id="datos-resumen"></span><button type="button" class="datos-plegar" id="datos-plegar" aria-expanded="true">Ocultar</button></div>
       <div class="field-row">
         <div class="field"><label for="ficha-nombre">Nombre</label><input type="text" id="ficha-nombre" data-campo="nombre"></div>
         <div class="field"><label for="ficha-apellido">Apellido</label><input type="text" id="ficha-apellido" data-campo="apellido"></div>
@@ -816,7 +875,20 @@
       <label class="og-orto"><input type="checkbox" id="og-orto" checked> Mostrar ortodoncia</label>
       <div id="og-detalle" class="og-detalle hidden" aria-live="polite"></div>
       <div id="og-leyenda" class="og-leyenda"></div>
-      <p class="og-nota">Se arma solo con lo cargado en Movimientos. Tocá un diente para ver su historia.</p>
+      <div class="og-editar" id="og-editar">
+        <h3>Corregir o agregar</h3>
+        <p class="og-nota" style="margin:2px 0 8px">Para trabajos viejos o algo mal marcado. Ej.: "el 36 tiene corona de antes", "falta el 18", "el 16 está sano".</p>
+        <div id="og-charla" class="og-charla" aria-live="polite"></div>
+        <form class="og-editar-fila" id="og-form">
+          <textarea id="og-texto" rows="2" maxlength="500" placeholder="Escribí o tocá el micrófono…" aria-label="Qué corregir o agregar en el odontograma"></textarea>
+          <div class="og-editar-botones">
+            <button type="button" class="visita-mic hidden" id="og-mic" title="Dictar con la voz" aria-label="Dictar con la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button type="submit" class="og-enviar" id="og-enviar">Enviar</button>
+          </div>
+        </form>
+        <div id="og-correcciones" class="og-correcciones"></div>
+      </div>
+      <p class="og-nota">Se arma solo con Movimientos y las correcciones. Tocá un diente para ver su historia.</p>
     </div>
     </div>
 
@@ -987,7 +1059,7 @@
     </div>
   </div>
 </div>
-<button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy" aria-label="Contar qué se hizo hoy">+</button>
+<button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy y cuánto pagó"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M12 9v6"/></svg><span>Cargar visita</span></button>
 <div class="og-modal hidden" id="og-modal" role="dialog" aria-modal="true" aria-labelledby="og-modal-titulo">
   <div class="og-modal-caja">
     <div class="og-modal-cab"><h2 id="og-modal-titulo">Odontograma</h2><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span><button type="button" class="og-modal-cerrar" id="og-modal-cerrar" aria-label="Cerrar">✕</button></div>
@@ -2020,7 +2092,49 @@
     renderProximo();
     renderMovimientos();
     renderOdontograma();
+    resumenDatos();
     renderPrestaciones();
+  }
+
+  // Datos del paciente plegables: plegados muestran un resumen en una línea. Se recuerda en este navegador.
+  const panelDatos = document.getElementById('panel-datos');
+  const btnPlegar = document.getElementById('datos-plegar');
+  function plegarDatos(si) {
+    panelDatos.classList.toggle('plegado', si);
+    btnPlegar.textContent = si ? 'Ver y editar' : 'Ocultar';
+    btnPlegar.setAttribute('aria-expanded', String(!si));
+    try { localStorage.setItem('fichaDatosPlegados', si ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+  }
+  function resumenDatos() {
+    const v = (id) => (document.getElementById(id)?.value || '').trim();
+    const partes = [v('ficha-dni') && `DNI ${v('ficha-dni')}`, v('ficha-telefono') && `Tel. ${v('ficha-telefono')}`, v('ficha-obra-social'), v('ficha-localidad')].filter(Boolean);
+    document.getElementById('datos-resumen').textContent = partes.join(' · ') || 'Sin datos cargados';
+  }
+  btnPlegar.addEventListener('click', () => { plegarDatos(!panelDatos.classList.contains('plegado')); resumenDatos(); });
+  panelDatos.addEventListener('input', resumenDatos);
+  let datosPlegadosGuardado = null;
+  try { datosPlegadosGuardado = localStorage.getItem('fichaDatosPlegados'); } catch (e) { /* sin almacenamiento */ }
+  plegarDatos(datosPlegadosGuardado === null ? window.innerWidth >= 1200 : datosPlegadosGuardado === '1');
+
+  // Ítems de un movimiento: un renglón por trabajo, con sus piezas y caras (o la arcada en ortodoncia).
+  function itemsMovimiento(l, texto) {
+    const s = String(texto || '').toLowerCase();
+    const porTipo = new Map();
+    (l.trabajos || []).forEach((t) => {
+      const it = porTipo.get(t.tipo) || { tipo: t.tipo, piezas: [], caras: [], detalle: '' };
+      (t.piezas || []).forEach((p) => { if (!it.piezas.includes(p)) it.piezas.push(p); });
+      (t.caras || []).forEach((c) => { if (!it.caras.includes(c)) it.caras.push(c); });
+      if (t.detalle && !it.detalle) it.detalle = t.detalle;
+      porTipo.set(t.tipo, it);
+    });
+    const arcada = /inferior|\binf\b/.test(s) && /superior|\bsup\b/.test(s) ? 'ambas arcadas' : /inferior|\binf\b/.test(s) ? 'arcada inferior' : /superior|\bsup\b/.test(s) ? 'arcada superior' : '';
+    return [...porTipo.values()].map((it) => {
+      let nombre = Limpieza.NOMBRES[it.tipo] || it.tipo;
+      if (it.tipo === 'restauracion' && /est[eé]tic/.test(s)) nombre = 'Restauración estética';
+      const orto = /^ortodoncia|contencion|alineadores/.test(it.tipo);
+      const extra = [it.caras.length ? it.caras.join(', ') : '', orto && !it.piezas.length ? arcada : '', it.detalle].filter(Boolean).join(' · ');
+      return { tipo: it.tipo, nombre, piezas: it.piezas.slice().sort((a, b) => a - b), extra };
+    });
   }
 
   // ---------- Odontograma (assets/odontograma.js): se arma solo con los movimientos ----------
@@ -2028,8 +2142,8 @@
   const claveFechaOg = (f) => String(f || '').split('/').reverse().map((x) => x.padStart(2, '0')).join('');
   function renderOdontograma() {
     if (!fichaActual) return;
-    if (og.fichaId !== fichaActual.id) { og.fichaId = fichaActual.id; og.sel = null; og.leche = null; }
-    const est = Odontograma.estados(fichaActual.movimientos);
+    if (og.fichaId !== fichaActual.id) { og.fichaId = fichaActual.id; og.sel = null; og.leche = null; if (typeof ogReiniciar === 'function' && ogCharlaEstado) ogReiniciar(); }
+    const est = Odontograma.estados(fichaActual.movimientos, fichaActual.odontograma);
     if (og.leche === null) og.leche = Odontograma.tieneLeche(est) && !Odontograma.tienePermanentes(est);
     document.querySelectorAll('.og-tab').forEach((t) => { const a = (t.dataset.leche === '1') === og.leche; t.classList.toggle('activa', a); t.setAttribute('aria-selected', String(a)); });
     const dibujo = document.getElementById('og-dibujo');
@@ -2060,6 +2174,7 @@
       return `<div class="og-ley"><svg viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="#fff" stroke="${color}" stroke-width="1.4"${x.estado === 'pendiente' ? ' stroke-dasharray="3 2"' : ''}/>${Odontograma.icono(x.tipo === 'restauracion' ? 'restauracion' : x.tipo, color, 14, x.estado === 'pendiente')}</svg><span>${escapeHtml(x.nombre)}${x.estado === 'pendiente' ? ' <em style="color:var(--bloqueo);font-style:normal">(pendiente)</em>' : ''}</span><span class="piezas">${escapeHtml(x.piezas.join(', '))}</span></div>`;
     }).join('') : '<p class="og-nota" style="margin:0">Todavía no hay trabajos en piezas.</p>';
     document.getElementById('og-modal-leyenda').innerHTML = document.getElementById('og-leyenda').innerHTML;
+    renderCorrecciones();
   }
   function cerrarOgModal() { document.getElementById('og-modal').classList.add('hidden'); document.getElementById('og-ampliar').focus(); }
   document.getElementById('og-ampliar').addEventListener('click', () => { document.getElementById('og-modal').classList.remove('hidden'); renderOdontograma(); document.getElementById('og-modal-cerrar').focus(); });
@@ -2070,11 +2185,113 @@
   // izquierda debajo de los datos (es angosta y alta, le queda justa); en celular, debajo de todo.
   function ubicarOdontograma() {
     const panel = document.getElementById('panel-odontograma');
-    const destino = window.innerWidth >= 1640 || window.innerWidth < 1200 ? document.querySelector('.mov-con-odonto') : document.querySelector('.ficha-col-left');
+    const destino = document.querySelector('.mov-con-odonto');
     if (destino && panel.parentElement !== destino) destino.appendChild(panel);
   }
   ubicarOdontograma();
   window.addEventListener('resize', ubicarOdontograma);
+  // ---------- Corregir o agregar al odontograma (texto o voz, con IA) ----------
+  const ogTexto = document.getElementById('og-texto');
+  const ogCharla = document.getElementById('og-charla');
+  const ogEnviar = document.getElementById('og-enviar');
+  const MARCA_NOMBRE = Object.fromEntries(Odontograma.MARCAS.map((m) => [m[0], m[1]]));
+  MARCA_NOMBRE.sano = 'Sin nada (sana)';
+  let ogCharlaEstado = null; // { fichaId, mensajes, propuesta, ocupada }
+  function textoCambio(c) {
+    const que = c.marca === 'sano' ? 'Borrar todo lo marcado' : `${MARCA_NOMBRE[c.marca] || c.marca}${c.caras.length ? ` (${c.caras.join(', ')})` : ''}`;
+    return `Pieza ${c.pieza}: ${que}${c.marca === 'sano' ? '' : c.estado === 'quitar' ? ' → sacar' : c.estado === 'pendiente' ? ' → pendiente' : ' → hecho'}`;
+  }
+  function ogBurbuja(texto, quien) { const b = document.createElement('div'); b.className = `og-burbuja ${quien}`; b.textContent = texto; ogCharla.appendChild(b); return b; }
+  function ogReiniciar() { ogCharlaEstado = null; ogCharla.innerHTML = ''; ogTexto.value = ''; ogPararDictado(); }
+  function renderCorrecciones() {
+    const lista = (fichaActual && Array.isArray(fichaActual.odontograma)) ? fichaActual.odontograma : [];
+    document.getElementById('og-correcciones').innerHTML = lista.slice().reverse().map((c) => `<div class="og-corr"><span>${escapeHtml(c.resumen || c.cambios.map(textoCambio).join(' · '))}<small>${escapeHtml(String(c.fecha || '').split('-').reverse().join('/'))} · corrección a mano</small></span><button type="button" data-id="${escapeHtml(c.id)}" title="Quitar esta corrección" aria-label="Quitar esta corrección">✕</button></div>`).join('');
+    document.querySelectorAll('#og-correcciones button').forEach((b) => b.addEventListener('click', () => quitarCorreccion(b.dataset.id, b)));
+  }
+  async function quitarCorreccion(idRegistro, btn) {
+    const fichaId = fichaActual.id;
+    const ok = await confirmDialog({ title: 'Quitar corrección', message: 'El odontograma vuelve a como estaba antes de esta corrección. Movimientos no cambia.', confirmLabel: 'Quitar', danger: true });
+    if (!ok || !fichaActual || fichaActual.id !== fichaId) return;
+    btn.disabled = true;
+    try {
+      const r = await apiPost({ accion: 'odontograma-quitar', id: fichaId, idRegistro });
+      if (!r || r.success === false) throw new Error(r?.message || 'No se pudo quitar.');
+      if (fichaActual && fichaActual.id === fichaId) { fichaActual.odontograma = r.odontograma || []; renderOdontograma(); }
+      toast('Corrección quitada.');
+    } catch (err) { btn.disabled = false; if (err.message !== 'unauthorized') toast(err.message || 'No se pudo quitar. Probá de nuevo.'); }
+  }
+  document.getElementById('og-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const texto = ogTexto.value.trim();
+    if (!texto || !fichaActual) return;
+    if (ogCharlaEstado && (ogCharlaEstado.ocupada || ogCharlaEstado.fichaId !== fichaActual.id)) { if (ogCharlaEstado.ocupada) return; ogReiniciar(); }
+    ogPararDictado();
+    if (!ogCharlaEstado) ogCharlaEstado = { fichaId: fichaActual.id, mensajes: [], propuesta: null, ocupada: false, id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') };
+    const c = ogCharlaEstado;
+    c.mensajes.push({ rol: 'usuario', texto });
+    ogCharla.querySelector('.og-propuesta')?.remove();
+    ogBurbuja(texto, 'yo');
+    ogTexto.value = '';
+    const pensando = ogBurbuja('Pensando…', 'el');
+    c.ocupada = true; ogEnviar.disabled = true;
+    let r = null;
+    try { const { nombre, apellido, dni } = fichaActual.campos; r = await apiPost({ accion: 'interpretar-odontograma', mensajes: c.mensajes, paciente: { nombre, apellido, dni } }); } catch (err) { r = null; }
+    c.ocupada = false; ogEnviar.disabled = false;
+    if (ogCharlaEstado !== c) return;
+    pensando.remove();
+    if (!r || r.success === false || !r.odontograma) {
+      ogBurbuja(`No pude entenderlo ahora. Probá de nuevo.${r && r.motivo ? ` (Código: ${r.motivo})` : ''}`, 'el');
+      c.mensajes.pop(); ogTexto.value = texto; return;
+    }
+    const o = r.odontograma;
+    if (!o.listo) { c.mensajes.push({ rol: 'asistente', texto: o.pregunta }); ogBurbuja(o.pregunta, 'el'); ogTexto.focus(); return; }
+    c.propuesta = o;
+    c.mensajes.push({ rol: 'asistente', texto: `Quedaría así: ${o.cambios.map(textoCambio).join('; ')}. ¿Está bien?` });
+    const caja = document.createElement('div'); caja.className = 'og-propuesta';
+    caja.innerHTML = `<strong>${escapeHtml(o.resumen || 'Cambios en el odontograma')}</strong><ul>${o.cambios.map((x) => `<li>${escapeHtml(textoCambio(x))}</li>`).join('')}</ul><div class="og-prop-botones"><button type="button" class="og-prop-cancelar">Cancelar</button><button type="button" class="og-prop-guardar">Guardar</button></div>`;
+    ogCharla.appendChild(caja);
+    caja.querySelector('.og-prop-cancelar').addEventListener('click', () => { ogReiniciar(); toast('No se guardó nada.'); });
+    const guardar = caja.querySelector('.og-prop-guardar');
+    guardar.addEventListener('click', async () => {
+      if (ogCharlaEstado !== c || !fichaActual || fichaActual.id !== c.fichaId) return;
+      guardar.disabled = true; guardar.textContent = 'Guardando…';
+      try {
+        const res = await apiPost({ accion: 'odontograma-agregar', id: c.fichaId, idRegistro: c.id, texto: c.mensajes.find((m) => m.rol === 'usuario')?.texto || '', resumen: o.resumen, cambios: o.cambios });
+        if (!res || res.success === false) throw new Error(res?.message || 'No se pudo guardar.');
+        if (fichaActual && fichaActual.id === c.fichaId) { fichaActual.odontograma = res.odontograma || []; ogReiniciar(); renderOdontograma(); }
+        toast('Odontograma actualizado.');
+      } catch (err) {
+        guardar.disabled = false; guardar.textContent = 'Guardar';
+        if (err.message !== 'unauthorized') toast(err.message || 'No se pudo guardar. Probá de nuevo.');
+      }
+    });
+  });
+  ogTexto.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); document.getElementById('og-form').requestSubmit(); } });
+  // Dictado para el odontograma (mismo reconocimiento del navegador que el chat de visita).
+  const ogMic = document.getElementById('og-mic');
+  const RecOg = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let ogDictado = null;
+  if (RecOg) ogMic.classList.remove('hidden');
+  function ogPararDictado() {
+    if (!ogDictado) return;
+    const d = ogDictado; ogDictado = null;
+    try { d.stop(); } catch (e) { /* ya estaba parado */ }
+    ogMic.classList.remove('grabando'); ogMic.setAttribute('aria-pressed', 'false');
+    document.getElementById('og-form').classList.remove('dictando');
+    ogTexto.placeholder = 'Escribí o tocá el micrófono…';
+  }
+  ogMic.addEventListener('click', () => {
+    if (ogDictado) { ogPararDictado(); ogTexto.focus(); return; }
+    const rec = new RecOg(); rec.lang = 'es-AR'; rec.continuous = !/Apple/.test(navigator.vendor || '') || /CriOS|Chrome/.test(navigator.userAgent); rec.interimResults = true;
+    const base = ogTexto.value.trim();
+    rec.onresult = (e) => { if (ogDictado !== rec) return; let t = ''; for (let i = 0; i < e.results.length; i += 1) t += e.results[i][0].transcript; ogTexto.value = `${base}${base && t.trim() ? ' ' : ''}${t.trim()}`.slice(0, 500); };
+    rec.onerror = (e) => { if (ogDictado !== rec) return; ogPararDictado(); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('El navegador no deja usar el micrófono. Tocá el candado al lado de la dirección y permitilo.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('No se pudo usar el micrófono. Probá de nuevo o escribilo.'); };
+    rec.onend = () => { if (ogDictado === rec) ogPararDictado(); };
+    try { rec.start(); } catch (e) { toast('No se pudo usar el micrófono.'); return; }
+    ogDictado = rec; ogMic.classList.add('grabando'); ogMic.setAttribute('aria-pressed', 'true');
+    document.getElementById('og-form').classList.add('dictando'); ogTexto.placeholder = 'Escuchando… hablá ahora';
+  });
+
   document.querySelectorAll('.og-tab').forEach((t) => t.addEventListener('click', () => { og.leche = t.dataset.leche === '1'; og.sel = null; renderOdontograma(); }));
   document.getElementById('og-orto').addEventListener('change', (e) => { og.orto = e.target.checked; renderOdontograma(); });
 
@@ -2334,12 +2551,15 @@
       const l = !m.anulado && porClave.get(clave(m));
       if (!l || l.categoria === 'pago' || l.categoria === 'vacio') return escapeHtml(m.tratamiento);
       const texto = l.motivo || (l.pendiente ? '' : m.tratamiento);
-      const cats = [...new Set((l.trabajos || []).map((t) => t.tipo))];
-      const chips = cats.map((t) => `<span class="mov-cat" data-cat="${t}">${escapeHtml(Limpieza.NOMBRES[t] || t)}</span>`).join('');
-      const distinto = texto && texto !== m.tratamiento;
-      return `${texto ? `<span class="mov-limpio">${escapeHtml(texto)}</span>` : ''}${chips ? `<div class="mov-cats">${chips}</div>` : ''}`
-        + (l.pendiente ? `<div class="mov-proximo">Próximo turno: ${escapeHtml(l.pendiente)}</div>` : '')
-        + (distinto || !texto ? `<details class="mov-original"><summary>original</summary>${escapeHtml(m.tratamiento)}</details>` : '');
+      const items = itemsMovimiento(l, texto);
+      const lista = items.length
+        ? `<ul class="mov-items">${items.map((it) => `<li data-cat="${it.tipo}"><span class="mov-item-nombre">${escapeHtml(it.nombre)}</span>${it.piezas.map((p) => `<span class="mov-pieza">${p}</span>`).join('')}${it.extra ? `<span class="mov-item-extra">${escapeHtml(it.extra)}</span>` : ''}</li>`).join('')}</ul>`
+        : (texto ? `<span class="mov-limpio">${escapeHtml(texto)}</span>` : '');
+      // Debajo, lo escrito (limpio) y el original sin tocar, a un toque.
+      const detalle = [texto && items.length ? `<div>${escapeHtml(texto)}</div>` : '', texto !== m.tratamiento ? `<div class="mov-orig-txt">Original: ${escapeHtml(m.tratamiento)}</div>` : ''].join('');
+      return lista
+        + (l.pendiente ? `<div class="mov-proximo">→ Próximo turno: ${escapeHtml(l.pendiente)}</div>` : '')
+        + (detalle ? `<details class="mov-original"><summary>ver texto</summary>${detalle}</details>` : '');
     };
     tbody.innerHTML = visibles.map((m) => `
       <tr class="${m.anulado ? 'anulado' : ''}" data-fila="${m.fila}" data-id-registro="${m.idRegistro || ''}">

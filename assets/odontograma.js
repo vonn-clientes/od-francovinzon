@@ -59,7 +59,7 @@
   }
 
   // Estado de cada pieza a partir de la historia. Lo pendiente sale de la última visita con próximo turno.
-  function estados(movs) {
+  function estados(movs, correcciones) {
     movs = Array.isArray(movs) ? movs : [];
     var L = raiz.Limpieza; var limpios = L.ficha(movs); var dientes = {}; var uniones = []; var orto = { sup: false, inf: false, alin: false };
     function d(p) { return (dientes[p] = dientes[p] || { pieza: p, hecho: {}, pendiente: {}, caras: {}, carasPend: {}, historia: [] }); }
@@ -121,6 +121,40 @@
       if (l.pendiente) ultima = x; else if (ultima && ultima.f !== x.f) ultima = null;
     });
     if (ultima) aplicar(ultima.l.pendiente, ultima, true);
+    // Correcciones a mano (texto o voz): se aplican al final y mandan sobre lo calculado.
+    (Array.isArray(correcciones) ? correcciones : []).forEach(function (cr) {
+      var uni = {};
+      (cr.cambios || []).forEach(function (c) {
+        var p = Number(c.pieza); var e = d(p); var k = c.marca;
+        if (k === 'sano') { e.hecho = {}; e.pendiente = {}; e.caras = {}; e.carasPend = {}; uniones = uniones.filter(function (u) { return u.piezas.indexOf(p) < 0; }); return; }
+        if (!INFO[k]) return;
+        if (INFO[k].grupo === 'une') {
+          if (c.estado === 'quitar') { uniones = uniones.filter(function (u) { return !(u.tipo === k && u.piezas.indexOf(p) >= 0); }); return; }
+          var cl = k + c.estado; (uni[cl] = uni[cl] || { tipo: k, pendiente: c.estado === 'pendiente', ps: [] }).ps.push(p); return;
+        }
+        var cs = (c.caras && c.caras.length ? c.caras : ['oclusal']).map(cara);
+        if (c.estado === 'quitar') {
+          delete e.hecho[k]; delete e.pendiente[k];
+          if (INFO[k].grupo === 'cara') Object.keys(e.caras).concat(Object.keys(e.carasPend)).forEach(function (f) {
+            if (c.caras && c.caras.length && cs.indexOf(f) < 0) return;
+            if (k === 'caries' ? e.caras[f] === 'caries' : e.caras[f] !== 'caries') delete e.caras[f];
+            if (k === 'caries' ? e.carasPend[f] === 'caries' : e.carasPend[f] !== 'caries') delete e.carasPend[f];
+          });
+          return;
+        }
+        if (c.estado === 'hecho') {
+          e.hecho[k] = cr.fecha || true; delete e.pendiente[k];
+          if (k === 'implante') delete e.hecho.extraccion;
+          if (k === 'conducto') delete e.hecho.apertura;
+          if (INFO[k].grupo === 'cara') cs.forEach(function (f) { e.caras[f] = k === 'caries' ? 'caries' : k; delete e.carasPend[f]; });
+        } else {
+          e.pendiente[k] = true;
+          if (INFO[k].grupo === 'cara') cs.forEach(function (f) { e.carasPend[f] = k === 'caries' ? 'caries' : 'restauracion'; });
+        }
+        e.corregido = true;
+      });
+      Object.keys(uni).forEach(function (cl) { var u = uni[cl]; if (u.ps.length >= 2) uniones.push({ tipo: u.tipo, piezas: entre(u.ps[0], u.ps[u.ps.length - 1]), pendiente: u.pendiente }); else u.ps.forEach(function (p) { (u.pendiente ? d(p).pendiente : d(p).hecho)[u.tipo] = true; }); });
+    });
     return { dientes: dientes, uniones: uniones, orto: orto };
   }
 

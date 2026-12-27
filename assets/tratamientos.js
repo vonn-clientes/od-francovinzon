@@ -45,7 +45,7 @@
   var SOLO_PAGO = /^\s*(entreg|transf|tranf|saldo|pago|pagó|cuota|coseguro|\{?tenia)/i;
   var PROXIMO = /(?:^|[\s,.;])(?:p\.?\s?t\.?|p\s?turn\w*|prox(?:imo)?\.?\s*(?:t\.?|tur\w*))(?=[\s:,.]|$)\s*[:,.]?\s*/i;
   function sinPlata(t) {
-    return String(t || '').replace(/\{[^}]*\}/g, ' ')
+    return String(t || '').replace(/(?<![\d.,/])(\d{4,8})(?![\d.,/])/g, function (m) { if (m.length % 2) return m; var ps = m.match(/\d\d/g); return ps.every(function (x) { var n = Number(x); return (n >= 11 && n <= 48 && n % 10 >= 1 && n % 10 <= 8) || (n >= 51 && n <= 85 && n % 10 >= 1 && n % 10 <= 5); }) ? ps.join('-') : m; }).replace(/\{[^}]*\}/g, ' ')
       .replace(/(?:us\$|u\$s|\$)\s?\d[\d.,]*|\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b|\b\d{5,}\b(?:\s*(?:pesos|dolares|dólares|usd|en total|total|efect\w*))?/gi, ' ')
       .replace(/\b(?:en\s+)?total\b/gi, ' ')
       .replace(/\b(?:debe|entreg\w*|pag\w*|saldo|costo|presupuesto|cobr\w*)\b[^,.;]*/gi, ' ')

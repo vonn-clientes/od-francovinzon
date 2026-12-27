@@ -64,3 +64,36 @@ test('estadísticas de tratamientos: conteos, meses, cobrado y pendientes', () =
   assert.equal(e.pendientes[0].pendiente, 'Obturar');
   assert.deepEqual(e.piezas.map((p) => p.pieza).sort(), [36, 46]);
 });
+
+test('odontograma: correcciones a mano mandan sobre la historia', async () => {
+  await import('../assets/odontograma.js');
+  const O = globalThis.Odontograma;
+  const e = O.estados([{ fecha: '01/10/2026', tratamiento: 'Rest est od en 36' }], [{ fecha: '2026-12-27', cambios: [
+    { pieza: 36, marca: 'sano', estado: 'quitar', caras: [] }, { pieza: 46, marca: 'corona', estado: 'hecho', caras: [] },
+    { pieza: 23, marca: 'puente', estado: 'hecho', caras: [] }, { pieza: 25, marca: 'puente', estado: 'hecho', caras: [] },
+  ] }]);
+  assert.deepEqual(e.dientes[36].caras, {});
+  assert.ok(e.dientes[46].hecho.corona);
+  assert.deepEqual(e.uniones[0].piezas, [23, 24, 25]);
+});
+
+test('odontograma: motor guarda y quita correcciones validadas', async () => {
+  const { aplicarAccion } = await import('../lib/fichaMotor.js');
+  const id = 'a'.repeat(32);
+  const r = aplicarAccion({ campos: {}, movimientos: [] }, 'odontograma-agregar', { idRegistro: id, texto: 'el 36 corona', resumen: 'Corona en 36', cambios: [{ pieza: 36, marca: 'corona', estado: 'hecho', caras: ['oclusal'] }, { pieza: 99, marca: 'corona', estado: 'hecho', caras: [] }] });
+  assert.equal(r.ficha.odontograma.length, 1);
+  assert.deepEqual(r.ficha.odontograma[0].cambios, [{ pieza: 36, marca: 'corona', estado: 'hecho', caras: [] }]);
+  const otra = aplicarAccion(r.ficha, 'odontograma-agregar', { idRegistro: id, cambios: [{ pieza: 11, marca: 'caries', estado: 'pendiente', caras: [] }] });
+  assert.equal(otra.ficha.odontograma.length, 1, 'mismo id no duplica');
+  assert.throws(() => aplicarAccion(r.ficha, 'odontograma-agregar', { idRegistro: 'b'.repeat(32), cambios: [{ pieza: 99, marca: 'corona', estado: 'hecho' }] }));
+  const q = aplicarAccion(r.ficha, 'odontograma-quitar', { idRegistro: id });
+  assert.equal(q.ficha.odontograma.length, 0);
+});
+
+test('odontograma: validación de la respuesta de la IA', async () => {
+  const { validarOdontograma } = await import('../lib/interpreteOdontograma.js');
+  assert.equal(validarOdontograma({ listo: true, pregunta: '', resumen: 'x', cambios: [{ pieza: 19, marca: 'corona', estado: 'hecho', caras: [] }] }).pregunta, 'La pieza 19 no existe. ¿Cuál era?');
+  const ok = validarOdontograma({ listo: true, pregunta: '', resumen: 'x', cambios: [{ pieza: 55, marca: 'caries', estado: 'pendiente', caras: ['mesial'] }] });
+  assert.equal(ok.listo, true);
+  assert.equal(validarOdontograma({ listo: false, pregunta: '¿Cuál pieza?', resumen: '', cambios: [] }).listo, false);
+});

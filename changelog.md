@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-27 — Chat de visita: cancelar, dictado por voz y recuadro "Para este turno"
+- Chat "¿Qué se hizo hoy?": botón Cancelar en el resumen (no guarda nada) y micrófono para dictar (Web Speech API, es-AR; se oculta si el navegador no lo soporta).
+- La IA anota varias cosas hechas en la misma pieza como trabajos separados.
+- Ficha: recuadro "Para este turno" arriba de Tratamientos: cuándo vino por última vez, qué se hizo y qué quedó para hacer (campo proximoTurno o lo escrito después de "p.t"). Sin montos ni pagos (`Tratamientos.ultimaVisita`/`sinPlata`).
+
 ## 2026-11-26 — /pacientes: el cuadro de confirmar "Borrar foto" quedaba tapado por el visor
 - `#confirm-overlay` pasa a `z-index: 1000` (antes 998, el visor de fotos era 999) y el aviso (toast) a 1001. Test nuevo que cuida el orden de capas (105 tests en verde).
 

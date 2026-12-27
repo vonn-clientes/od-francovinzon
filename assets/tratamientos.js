@@ -40,5 +40,36 @@
       finalizados: t.filter(function (x) { return x.fin; }).sort(function (a, b) { return String(b.fin).localeCompare(String(a.fin)); }),
     };
   }
-  raiz.Tratamientos = { duracion: duracion, haceCuanto: haceCuanto, fechaCorta: fechaCorta, separar: separar };
+  // "Para el próximo turno": qué se hizo la última vez y qué quedó pendiente. Sin plata: se sacan
+  // los montos que a veces se anotaban dentro del texto. Los pagos solos no cuentan como visita.
+  var SOLO_PAGO = /^\s*(entreg|transf|tranf|saldo|pago|pagó|cuota|coseguro|\{?tenia)/i;
+  var PROXIMO = /(?:^|[\s,.;])(?:p\.?\s?t\.?|p\s?turn\w*|prox(?:imo)?\.?\s*(?:t\.?|tur\w*))(?=[\s:,.]|$)\s*[:,.]?\s*/i;
+  function sinPlata(t) {
+    return String(t || '').replace(/\{[^}]*\}/g, ' ')
+      .replace(/(?:us\$|u\$s|\$)\s?\d[\d.,]*|\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b|\b\d{5,}\b(?:\s*(?:pesos|dolares|dólares|usd|en total|total|efect\w*))?/gi, ' ')
+      .replace(/\b(?:en\s+)?total\b/gi, ' ')
+      .replace(/\b(?:debe|entreg\w*|pag\w*|saldo|costo|presupuesto|cobr\w*)\b[^,.;]*/gi, ' ')
+      .replace(/\s+([,.;])/g, '$1').replace(/[\s,.;:-]+$/g, '').replace(/^[\s,.;:-]+/, '').replace(/\s{2,}/g, ' ').trim();
+  }
+  function fechaIso(f) {
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(f || '').trim());
+    return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+  }
+  function primeraMayus(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  function ultimaVisita(movs, hoy) {
+    var ult = null;
+    (Array.isArray(movs) ? movs : []).forEach(function (m) {
+      var iso = fechaIso(m.fecha), texto = String(m.tratamiento || '').replace(/^\[ANULADO\]\s*/, '');
+      if (m.anulado || /^\[ANULADO\]/.test(m.tratamiento || '') || !iso || iso > hoy || !texto.trim() || SOLO_PAGO.test(texto)) return;
+      if (!ult || iso > ult.iso || (iso === ult.iso && (m.fila || 0) > (ult.m.fila || 0))) ult = { iso: iso, m: m, texto: texto };
+    });
+    if (!ult) return null;
+    var hecho = ult.texto, pendiente = String(ult.m.proximoTurno || '');
+    var corte = PROXIMO.exec(hecho);
+    if (corte) { if (!pendiente) pendiente = hecho.slice(corte.index + corte[0].length); hecho = hecho.slice(0, corte.index); }
+    hecho = primeraMayus(sinPlata(hecho)); pendiente = primeraMayus(sinPlata(pendiente));
+    if (!hecho && !pendiente) return null;
+    return { fecha: ult.iso, hace: haceCuanto(ult.iso, hoy), hecho: hecho, pendiente: pendiente };
+  }
+  raiz.Tratamientos = { duracion: duracion, haceCuanto: haceCuanto, fechaCorta: fechaCorta, separar: separar, ultimaVisita: ultimaVisita, sinPlata: sinPlata };
 })(typeof window !== 'undefined' ? window : globalThis);

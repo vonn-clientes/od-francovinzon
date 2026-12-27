@@ -155,6 +155,12 @@
   /* Tratamientos con inicio y fin: van arriba de todo en la ficha, en letra grande (Franco
      usa lupa). Un renglón por tratamiento en curso; los terminados quedan en el historial. */
   .trat-panel { padding: 16px 18px; }
+  .prox-panel { padding: 16px 18px; border-left: 5px solid var(--gold); }
+  .prox-panel h2 { margin: 0 0 8px; }
+  .prox-linea { font-size: 17px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+  .prox-linea + .prox-linea { margin-top: 6px; }
+  .prox-linea strong { color: var(--navy); }
+  .prox-cuando { color: var(--muted); font-size: 14px; }
   .trat-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .trat-cabecera h2 { margin: 0; }
   .trat-vacio { color: var(--muted); font-size: 14px; margin-top: 8px; }
@@ -198,6 +204,14 @@
   .visita-form { display: flex; align-items: flex-end; gap: 10px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
   .visita-form textarea { flex: 1; min-height: 50px; max-height: 150px; resize: none; padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 15px; background: var(--cream); font-size: 17px; line-height: 1.35; }
   .visita-form textarea:focus { outline: none; border-color: var(--gold); }
+  .visita-mic { width: 50px; height: 50px; flex-shrink: 0; border: 1.5px solid var(--line); border-radius: 15px; background: var(--white); color: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .visita-mic svg { width: 22px; height: 22px; }
+  .visita-mic.grabando { background: #c0392b; border-color: #c0392b; color: var(--white); animation: latido 1.2s ease-in-out infinite; }
+  @keyframes latido { 50% { box-shadow: 0 0 0 7px rgba(192,57,43,.18); } }
+  @media (prefers-reduced-motion: reduce) { .visita-mic.grabando { animation: none; } }
+  .visita-botones { display: flex; gap: 10px; margin-top: 15px; }
+  .visita-botones .visita-guardar { margin-top: 0; flex: 1; }
+  .visita-cancelar { padding: 15px 18px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
   .visita-enviar { height: 50px; padding: 0 20px; border: none; border-radius: 15px; background: var(--gold); color: var(--white); font-size: 16px; font-weight: 700; }
   .visita-resumen select { font-size: 16px; padding: 6px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--cream); color: var(--navy); }
   .visita-codigo { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
@@ -611,6 +625,10 @@
       <span id="ficha-load-error-text">No se pudo cargar la ficha.</span>
       <button type="button" id="ficha-retry">Reintentar</button>
     </div>
+    <div class="panel prox-panel hidden" id="panel-proximo" aria-live="polite">
+      <h2>Para este turno</h2>
+      <div id="prox-contenido"></div>
+    </div>
     <div class="panel trat-panel" id="panel-tratamientos">
       <div class="trat-cabecera">
         <h2>Tratamientos</h2>
@@ -894,7 +912,8 @@
   </div>
   <div class="visita-mensajes" id="visita-mensajes" aria-live="polite"></div>
   <form class="visita-form" id="visita-form">
-    <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí acá…" aria-label="Contá qué se hizo hoy"></textarea>
+    <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí o tocá el micrófono…" aria-label="Contá qué se hizo hoy"></textarea>
+    <button type="button" class="visita-mic hidden" id="visita-mic" title="Dictar con la voz" aria-label="Dictar con la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button type="submit" class="visita-enviar" id="visita-enviar">Enviar</button>
   </form>
 </section>
@@ -1803,6 +1822,7 @@
     document.getElementById('f-titulo').textContent = 'Cargando…';
     // Lo de arriba de la ficha no puede quedar mostrando el tratamiento del paciente anterior.
     document.getElementById('trat-activos').innerHTML = '';
+    document.getElementById('panel-proximo').classList.add('hidden');
     document.getElementById('trat-historial').classList.add('hidden');
     document.getElementById('ficha-load-error').hidden = true;
     bloquearEdicionFicha(true);
@@ -1904,8 +1924,20 @@
     }
 
     renderTratamientos();
+    renderProximo();
     renderMovimientos();
     renderPrestaciones();
+  }
+
+  // ---------- "Para este turno": última visita y lo que quedó pendiente, sin plata ----------
+  function renderProximo() {
+    const u = Tratamientos.ultimaVisita(fichaActual.movimientos, todayStr());
+    const panel = document.getElementById('panel-proximo');
+    panel.classList.toggle('hidden', !u);
+    if (!u) return;
+    document.getElementById('prox-contenido').innerHTML =
+      (u.hecho ? `<p class="prox-linea">Última vez <span class="prox-cuando">(${u.hace}, ${Tratamientos.fechaCorta(u.fecha)})</span>: ${escapeHtml(u.hecho)}.</p>` : `<p class="prox-linea"><span class="prox-cuando">Última vez ${u.hace}, ${Tratamientos.fechaCorta(u.fecha)}.</span></p>`)
+      + (u.pendiente ? `<p class="prox-linea"><strong>Quedó para hacer:</strong> ${escapeHtml(u.pendiente)}.</p>` : '');
   }
 
   // ---------- Tratamientos con inicio y fin (2026-12-21) ----------
@@ -3242,12 +3274,21 @@
   }
   const plata = (n, moneda) => (moneda === 'USD' ? formatoUsd(n) : formatoImporte(n));
 
+  // Cancelar: se descarta todo lo charlado (no se guardó nada) y se cierra.
+  function cancelarVisita() {
+    reiniciarVisita();
+    mostrarBotonVisita();
+    document.getElementById('visita-abrir').focus();
+    toast('Se canceló. No se guardó nada.');
+  }
   function reiniciarVisita() {
+    pararDictado();
     visita = null;
     visitaEl.classList.add('hidden');
     visitaMensajes.innerHTML = '';
     visitaTexto.value = '';
     visitaTexto.readOnly = false;
+    micBtn.disabled = false;
     document.getElementById('visita-enviar').disabled = false;
   }
   function abrirVisita() {
@@ -3264,6 +3305,7 @@
   }
   // Cerrar no borra lo charlado: al volver a tocar "+" en la misma ficha sigue ahí.
   function cerrarVisita() {
+    pararDictado();
     visitaEl.classList.add('hidden');
     mostrarBotonVisita();
     document.getElementById('visita-abrir').focus();
@@ -3276,15 +3318,61 @@
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
     return el;
   }
+  // Dictado por voz con el reconocimiento del navegador (gratis). Escribe en la caja; se revisa y
+  // se manda con Enviar. Donde el navegador no lo tiene (Firefox), el botón no aparece.
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('visita-mic');
+  let dictado = null;
+  if (Reconocimiento) micBtn.classList.remove('hidden');
+  function pararDictado() {
+    if (!dictado) return;
+    const d = dictado;
+    dictado = null;
+    try { d.stop(); } catch (e) { /* ya estaba parado */ }
+    micBtn.classList.remove('grabando');
+    micBtn.setAttribute('aria-pressed', 'false');
+    micBtn.title = 'Dictar con la voz';
+  }
+  micBtn.addEventListener('click', () => {
+    if (dictado) { pararDictado(); visitaTexto.focus(); return; }
+    if (!visita || visita.ocupada) return;
+    const rec = new Reconocimiento();
+    rec.lang = 'es-AR';
+    rec.continuous = true;
+    rec.interimResults = true;
+    const base = visitaTexto.value.trim();
+    rec.onresult = (e) => {
+      if (dictado !== rec) return;
+      let dicho = '';
+      for (let i = 0; i < e.results.length; i += 1) dicho += e.results[i][0].transcript;
+      visitaTexto.value = `${base}${base && dicho ? ' ' : ''}${dicho.trim()}`.slice(0, 1000);
+      visitaTexto.dispatchEvent(new Event('input'));
+    };
+    rec.onerror = (e) => {
+      if (dictado !== rec) return;
+      pararDictado();
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Para dictar, permití el micrófono en el navegador.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('No se pudo usar el micrófono. Probá de nuevo o escribilo.');
+    };
+    rec.onend = () => { if (dictado === rec) pararDictado(); };
+    try { rec.start(); } catch (e) { toast('No se pudo usar el micrófono.'); return; }
+    dictado = rec;
+    micBtn.classList.add('grabando');
+    micBtn.setAttribute('aria-pressed', 'true');
+    micBtn.title = 'Dejar de dictar';
+  });
+
   function ocuparVisita(si) {
     visita.ocupada = si;
     visitaTexto.readOnly = si; // no disabled: perdería el foco y Escape dejaría de andar
+    micBtn.disabled = si;
     document.getElementById('visita-enviar').disabled = si;
   }
 
   document.getElementById('visita-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const texto = visitaTexto.value.trim();
+    pararDictado();
     if (!texto || !visita || visita.ocupada) return;
     const v = visita;
     visitaMensajes.querySelectorAll('.visita-resumen, .visita-manual').forEach((el) => el.remove()); // lo nuevo reemplaza el resumen anterior
@@ -3358,7 +3446,7 @@
       ${r.proximoTurno ? fila('Próximo turno', escapeHtml(r.proximoTurno)) : ''}
       ${fila('Fecha', `<input type="date" aria-label="Fecha de la visita" value="${v.fecha || todayStr()}" max="${todayStr()}">`)}
     </dl>
-    <button type="button" class="visita-guardar">Confirmar y guardar</button>
+    <div class="visita-botones"><button type="button" class="visita-cancelar">Cancelar</button><button type="button" class="visita-guardar">Confirmar y guardar</button></div>
     <p class="visita-nota" role="status">¿Algo está mal? Escribilo abajo y lo corrijo.</p>`;
     const btn = caja.querySelector('.visita-guardar'), nota = caja.querySelector('.visita-nota');
     caja.querySelector('input').addEventListener('change', (e) => { v.fecha = e.target.value; });
@@ -3381,6 +3469,7 @@
       sel.addEventListener('change', () => { p.aplica = sel.value; actualizarDolar(); });
     });
     btn.addEventListener('click', () => guardarVisita(v, caja, btn));
+    caja.querySelector('.visita-cancelar').addEventListener('click', () => { if (!v.ocupada) cancelarVisita(); });
     visitaMensajes.appendChild(caja);
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
     actualizarDolar();

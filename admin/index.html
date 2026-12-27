@@ -105,6 +105,8 @@
   .status-pill.ok { background: rgba(79,154,60,.12); color: var(--ok); }
   .status-pill.bad { background: rgba(193,68,55,.12); color: var(--bad); }
 
+  .trat-barra { height: 4px; background: var(--gold, #c9a227); border-radius: 2px; margin-top: 4px; opacity: .8; }
+  .trat-pieza { display: inline-block; background: var(--cream); border-radius: 8px; padding: 4px 9px; margin: 0 4px 6px 0; color: var(--navy); }
   .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin: 14px 0; }
   .bar { flex: 1; background: var(--navy); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
   .bar:hover { background: var(--gold); }
@@ -214,6 +216,23 @@
         <div class="card">
           <h2>Top deudores por antigüedad de la deuda</h2>
           <div class="table-wrap"><table id="dash-deudores-antiguedad"><thead><tr><th>Paciente</th><th>Días sin pago</th></tr></thead><tbody></tbody></table></div>
+        </div>
+
+        <div class="card" id="card-tratamientos">
+          <h2>Qué se hace en el consultorio</h2>
+          <p class="hint">Todos los movimientos de las fichas pasados en limpio y categorizados. <span id="trat-calidad"></span> <button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
+          <div class="stat-grid" id="trat-stats"></div>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Lo que más se hace</h3>
+          <div class="table-wrap"><table id="trat-tipos"><thead><tr><th>Trabajo</th><th>Veces</th><th>Pacientes</th></tr></thead><tbody></tbody></table></div>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Por mes (últimos 12)</h3>
+          <div class="table-wrap"><table id="trat-meses"><thead></thead><tbody></tbody></table></div>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Lo cobrado por área (últimos 12 meses, columna Debe)</h3>
+          <div class="table-wrap"><table id="trat-cobrado"><thead><tr><th>Área</th><th>Pesos</th><th>Dólares</th></tr></thead><tbody></tbody></table></div>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Piezas más trabajadas (sin ortodoncia)</h3>
+          <div id="trat-piezas" class="hint"></div>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Para llamar: les quedó algo pendiente y hace +45 días que no vienen</h3>
+          <div class="table-wrap"><table id="trat-pendientes"><thead><tr><th>Paciente</th><th>Última visita</th><th>Quedó pendiente</th></tr></thead><tbody></tbody></table></div>
+          <div class="msg" id="trat-msg"></div>
         </div>
 
         <div class="card">
@@ -654,7 +673,7 @@
         // La lista operativa y los totales de pacientes vienen de la planilla
         // consolidada; cargarlos no debe quedar esperando el escaneo financiero de
         // cientos de fichas ni el perfil de audiencia.
-        await Promise.all([cargarDashboard(), cargarPacientesTotales(), cargarSinFicha(), cargarSeguimiento()]);
+        await Promise.all([cargarDashboard(), cargarPacientesTotales(), cargarSinFicha(), cargarSeguimiento(), cargarTratamientos()]);
         await cargarDashboardAvanzado();
       },
       'reserva-online': cargarReservaOnline,
@@ -1026,6 +1045,40 @@
     if (Array.isArray(pt.fichas) && Array.isArray(pt.soloTurno)) renderPacientesTotalesTabla();
     setMsg('dash-pacientes-msg', pt.total == null ? (pt.error || 'No se pudieron leer los pacientes.') : '', pt.total == null ? 'error' : '');
   }
+
+  // ---------- Qué se hace en el consultorio (lib/estadisticasTratamientos.js) ----------
+  async function cargarTratamientos(forzar) {
+    const e = escapeHtmlAdmin;
+    document.getElementById('trat-stats').innerHTML = '<p class="hint">Leyendo fichas…</p>';
+    try {
+      const r = await apiGet('tratamientos', forzar ? { forzar: 1 } : {});
+      if (!r.success) throw new Error(r.error || 'No se pudieron calcular.');
+      const c = r.calidad || {};
+      document.getElementById('trat-calidad').textContent = c.movimientos ? `${Math.round((c.categorizados / c.movimientos) * 100)}% categorizado (${c.categorizados} de ${c.movimientos}).` : '';
+      const ult12 = r.tipos.reduce((a, t) => a + t.ultimos12, 0);
+      document.getElementById('trat-stats').innerHTML = [
+        ['Trabajos (12 meses)', ult12], ['Pacientes atendidos este mes', r.pacientesPorMes[r.pacientesPorMes.length - 1] || 0],
+        ['En ortodoncia (vinieron en 90 días)', r.ortodonciaActivos], ['Con algo pendiente para llamar', r.pendientes.length],
+      ].map(([l, n]) => `<div class="stat-tile"><div class="num">${e(String(n))}</div><div class="label">${e(l)}</div></div>`).join('');
+      const maxT = Math.max(1, ...r.tipos.map((t) => t.veces));
+      document.querySelector('#trat-tipos tbody').innerHTML = r.tipos.map((t) => `<tr><td>${e(t.nombre)}<div class="trat-barra" style="width:${Math.round((t.veces / maxT) * 100)}%"></div></td><td>${t.veces}</td><td>${t.pacientes}</td></tr>`).join('');
+      const meses = r.meses.map((m) => fmtMesCorto(m));
+      const desde = r.pacientesPorMes.findIndex((n) => n > 0);
+      const idx = r.meses.map((_, i) => i).filter((i) => desde < 0 || i >= desde);
+      document.querySelector('#trat-meses thead').innerHTML = `<tr><th>Área</th>${idx.map((i) => `<th>${e(meses[i])}</th>`).join('')}</tr>`;
+      document.querySelector('#trat-meses tbody').innerHTML = r.grupos.map((g) => `<tr><td>${e(g.nombre)}</td>${idx.map((i) => `<td>${g.porMes[i] || ''}</td>`).join('')}</tr>`).join('')
+        + `<tr><td><strong>Pacientes distintos</strong></td>${idx.map((i) => `<td><strong>${r.pacientesPorMes[i]}</strong></td>`).join('')}</tr>`;
+      document.querySelector('#trat-cobrado tbody').innerHTML = r.cobradoPorGrupo.map((g) => `<tr><td>${e(g.nombre)}</td><td>${g.ARS ? fmtArs(g.ARS) : '—'}</td><td>${g.USD ? 'US$ ' + g.USD.toLocaleString('es-AR') : '—'}</td></tr>`).join('');
+      document.getElementById('trat-piezas').innerHTML = r.piezas.map((p) => `<span class="trat-pieza"><strong>${p.pieza}</strong> · ${p.veces}</span>`).join(' ');
+      document.querySelector('#trat-pendientes tbody').innerHTML = r.pendientes.length
+        ? r.pendientes.map((p) => `<tr><td>${e(p.paciente)}</td><td>${e(p.ultimaVisita.split('-').reverse().join('/'))} <span class="hint">(${p.diasSinVenir} días)</span></td><td>${e(p.pendiente)}</td></tr>`).join('')
+        : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
+      setMsg('trat-msg', '', '');
+    } catch (err) {
+      if (err.message !== 'unauthorized') { document.getElementById('trat-stats').innerHTML = ''; setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error'); }
+    }
+  }
+  document.getElementById('trat-refrescar').addEventListener('click', () => cargarTratamientos(true));
 
   async function cargarPacientesTotales() {
     document.getElementById('dash-pacientes-stats').innerHTML = '<p class="hint">Leyendo pacientes…</p>';

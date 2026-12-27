@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path id="O" pointer-events="all" d="M37 30 H63 Q66 30 68 32 Q70 34 70 37 V63 Q70 66 68 68 Q66 70 63 70 H37 Q34 70 32 68 Q30 66 30 63 V37 Q30 34 32 32 Q34 30 37 30 Z"/>
+  <path id="M" pointer-events="all" d="M7 7 L32 32 Q30 34 30 37 V63 Q30 66 32 68 L7 93 Q2 88 2 80 V20 Q2 12 7 7 Z"/>
+  <path id="D" pointer-events="all" d="M93 7 L68 32 Q70 34 70 37 V63 Q70 66 68 68 L93 93 Q98 88 98 80 V20 Q98 12 93 7 Z"/>
+  <path id="V" pointer-events="all" d="M7 93 L32 68 Q34 70 37 70 H63 Q66 70 68 68 L93 93 Q88 98 80 98 H20 Q12 98 7 93 Z"/>
+  <path id="P" pointer-events="all" d="M7 7 L32 32 Q34 30 37 30 H63 Q66 30 68 32 L93 7 Q88 2 80 2 H20 Q12 2 7 7 Z"/>
+  <g fill="currentColor" stroke="none" font-family="sans-serif" font-weight="600" font-size="14" text-anchor="middle" pointer-events="none">
+    <text x="50" y="55">O</text>
+    <text x="16" y="55">M</text>
+    <text x="84" y="55">D</text>
+    <text x="50" y="89">V</text>
+    <text x="50" y="21">P</text>
+  </g>
+</svg>

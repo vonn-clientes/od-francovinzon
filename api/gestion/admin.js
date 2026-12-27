@@ -32,6 +32,7 @@ import { normalizarTelefonoMapeo, normalizarDni } from '../../lib/pacientesSheet
 import { construirPerfil, perfilACsv } from '../../lib/perfilPacientes.js';
 import { armarHojas, crearXlsx, crearMarkdown } from '../../lib/exportPacientesCompleto.js';
 import { escrituraPrimariaActiva } from '../../lib/escrituraPrimaria.js';
+import { estadisticasTratamientos } from '../../lib/estadisticasTratamientos.js';
 import { leerFichaSupabase, leerMovimientosSupabase } from '../../lib/fichaDesdeSupabase.js';
 import { agendaPrimariaActiva, eventosAgenda, escribirAgendaRpc, leerAgendaRpc, turnosDeLectura } from '../../lib/agendaSupabase.js';
 import { analizarPeriodo, metricasCampana, metricasConResumenFinal, hoyAR, parseFechaFlexible, unirAgendaConActividad, normalizarCampana, limpiarInversiones, filasResumenCampana, DECISIONES } from '../../lib/campanasAnalisis.js';
@@ -95,6 +96,7 @@ export default async function handler(req, res) {
       if (recurso === 'metricas-avanzadas') return await servirMetricas('avanzadas', getMetricasAvanzadas, req, res);
       if (recurso === 'publico-objetivo') return await servirMetricas('perfil', calcularPerfilJson, req, res);
       if (recurso === 'pacientes-totales') return await conError(getPacientesTotales, req, res);
+      if (recurso === 'tratamientos') return await conError(getEstadisticasTratamientos, req, res);
       // Los export-* devuelven un archivo (PDF/CSV), no JSON — si algo dentro tira,
       // el catch de más abajo los mandaría igual por el camino genérico de
       // "Error inesperado." sin ninguna pista. Acá sí se envuelve cada uno para
@@ -1532,6 +1534,13 @@ async function calcularPacientesTotales() {
     fichas,
     soloTurno: soloTurno.slice(0, 500),
   };
+}
+
+// Qué se hace en el consultorio: movimientos pasados en limpio y categorizados (sin plata del paciente).
+async function getEstadisticasTratamientos(req, res) {
+  const escaneo = await escanearFichasAdmin(!!req.query.forzar);
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  res.status(200).json({ success: true, ...estadisticasTratamientos(escaneo.fichas || [], hoy), fichasFallidas: escaneo.fallidos || 0 });
 }
 
 async function getPacientesTotales(_req, res) {

@@ -5,6 +5,15 @@
 
 # Changelog
 
+## 2026-12-27 — Movimientos en limpio, odontograma, estadísticas y carga solo con IA
+- `assets/limpieza.js`: pasa en limpio y categoriza cada movimiento escrito a mano (abreviaturas, piezas FDI, caras, próximo turno, pagos, planes). Probado contra los 1.666 movimientos reales (paridad con el análisis en Python). El texto original NO se modifica: se ve con "original".
+- Tabla de Movimientos: texto limpio + etiquetas de categoría + próximo turno.
+- `assets/odontograma.js` + `assets/odontograma-graficos.js` (generado desde `assets/odontograma-svg/`, diseño del consultorio): odontograma vertical (superior arriba, inferior abajo), 27 marcas (caras, conducto, perno, corona, extracción, puente, contención, ortodoncia, problemas), hecho/pendiente, permanentes/de leche, capa de ortodoncia, historia por pieza, leyenda solo con lo presente. Colores en `COLORES` (marino = hecho, rojo = pendiente, dorado = ortodoncia; a confirmar con el odontólogo).
+- Ubicación: a la derecha de Movimientos en pantallas ≥1640px; en la columna izquierda bajo los datos entre 1200 y 1639px; debajo en celular.
+- Carga manual oculta: se carga con el chat "+" (también pagos solos). "Cargarlo a mano" aparece solo si la IA falla, tras 4 preguntas o si no hay cotización del dólar.
+- /admin: tarjeta "Qué se hace en el consultorio" (`recurso=tratamientos`, `lib/estadisticasTratamientos.js`): lo que más se hace, por mes, cobrado por área (pesos y dólares aparte), piezas más trabajadas, ortodoncia activa y pacientes con algo pendiente que hace +45 días no vienen.
+- Respaldo previo de todas las fichas en Supabase: `consultorio.respaldo_fichas_20261227` (no se escribió nada en las fichas).
+
 ## 2026-12-27 — Chat de visita: cancelar, dictado por voz y recuadro "Para este turno"
 - Dictado más robusto: cartel rojo "Escuchando… hablá ahora / Te escucho…" con botón Parar y la caja marcada; se reinicia solo cuando el navegador corta (Safari frase por frase) y avisa por qué no anda (permiso, sin micrófono, sin internet, no escuchó nada).
 - Chat "¿Qué se hizo hoy?": botón Cancelar en el resumen (no guarda nada) y micrófono para dictar (Web Speech API, es-AR; se oculta si el navegador no lo soporta).

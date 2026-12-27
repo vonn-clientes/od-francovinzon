@@ -27,4 +27,5 @@ import './dniRelleno.test.js';
 import './nombreExtension.test.js';
 import './campanaCongelada.test.js';
 import './tratamientos.test.js';
+import './limpieza.test.js';
 import './interpreteVisita.test.js';

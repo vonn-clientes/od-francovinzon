@@ -13,7 +13,7 @@ test('filasAEscaneo replica la forma del escaneo de Google', () => {
   assert.equal(e.total, 1); assert.equal(e.fallidos, 0);
   assert.equal(e.fichas[0].saldo, 45000); assert.equal(e.fichas[0].diasSinPago, 16);
   assert.equal(e.fichas[0].archivo, 'Iara Barreto - 47.782.165 - Ficha');
-  assert.deepEqual(Object.keys(e.fichas[0].movimientos[0]), ['fecha', 'tratamiento', 'debe', 'haber', 'saldo', 'formaPago', 'monedaDebe', 'monedaHaber', 'aplicaA', 'cotizacion']);
+  assert.deepEqual(Object.keys(e.fichas[0].movimientos[0]), ['fecha', 'tratamiento', 'debe', 'haber', 'saldo', 'formaPago', 'monedaDebe', 'monedaHaber', 'aplicaA', 'cotizacion', 'anulado', 'trabajos', 'trabajosMotivo', 'proximoTurno', 'limpio']);
 });
 
 test('días sin pago absurdos (>10 años) se descartan igual que antes', () => {

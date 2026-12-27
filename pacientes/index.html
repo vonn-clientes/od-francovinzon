@@ -589,6 +589,73 @@
   .autosave-hint.saving { color: var(--gold, #D4A24C); }
   .autosave-hint.ok { color: var(--ok, #4F9A3C); }
   .autosave-hint.error { color: var(--bad, #C1443A); }
+
+  /* ===== 2026-12-27: orden de la ficha (grilla única, mismas medidas en todas las tarjetas) ===== */
+  #vista-ficha .panel { padding: 20px; border-radius: 16px; margin: 0 0 20px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(30,58,95,.04); }
+  #vista-ficha .panel h2 { font-size: 16px; line-height: 1.2; margin: 0 0 12px; }
+  #vista-ficha .ficha-header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 64px; padding: 12px 20px; margin: 0 0 20px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+  #vista-ficha .ficha-header .btn-volver { padding: 8px 14px; font-size: 14px; margin: 0; }
+  .ficha-titulo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .ficha-titulo h1 { font-size: 26px !important; margin: 0; }
+  .ficha-titulo .dni { font-size: 14px; color: var(--muted); }
+  .chip-saldo { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 100px; font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chip-saldo.al-dia { background: rgba(79,154,60,.12); color: var(--confirmado); }
+  .chip-saldo.debe { background: rgba(193,68,55,.1); color: var(--bloqueo); }
+  .ficha-acciones { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+  #vista-ficha .ficha-acciones .btn-obra-social { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; margin: 0; }
+  #vista-ficha .ficha-header .autosave-status { flex-basis: 100%; order: 9; }
+  #vista-ficha .ficha-header .autosave-status:empty { display: none; }
+  .ficha-fila2 { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 20px; }
+  .ficha-fila2 > .panel { margin: 0 !important; display: flex; flex-direction: column; }
+  @media (min-width: 900px) { .ficha-fila2 { grid-template-columns: 1fr 1fr 300px; align-items: stretch; } .ficha-fila2 > #panel-proximo.hidden + #panel-tratamientos { grid-column: span 2; } }
+  @media (min-width: 1600px) { .ficha-fila2 { grid-template-columns: 1fr 1fr 380px; } }
+  #prox-contenido { max-width: 80ch; }
+  .panel-financiero { justify-content: flex-start; }
+  .panel-financiero .financiero-card { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .panel-financiero .financiero-item .label { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .panel-financiero #fin-saldo { font-size: 28px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .panel-financiero.con-deuda #fin-saldo { color: var(--bloqueo); }
+  .panel-financiero .estado-pill { font-size: 13px; padding: 4px 12px; }
+  @media (max-width: 899px) { .panel-financiero { display: none !important; } }
+  @media (min-width: 900px) { .chip-saldo { display: none !important; } }
+  #panel-tratamientos #btn-add-trat { background: var(--white); color: var(--navy); border: 1.5px solid var(--line); height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+  .trat-cabecera, .og-cabecera, .datos-cab { min-height: 32px; align-items: center; }
+  .ficha-columns, .ficha-col-left { display: block !important; }
+  .ficha-col-right { display: contents; }
+  .panel-datos.plegado { padding-top: 14px !important; padding-bottom: 14px !important; }
+  .og-estados { align-items: center; }
+  .og-cabecera { flex-wrap: wrap; row-gap: 6px; }
+  .og-estados { flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+  .og-estados .og-estado { font-size: 10.5px; padding: 2px 8px; }
+  .og-estados .og-ampliar { margin: 0; height: 26px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  /* Tabla de movimientos: columnas fijas, montos a la derecha y alineados */
+  .panel-movimientos { padding-bottom: 24px; }
+  .mov-table { table-layout: fixed; width: 100%; }
+  .mov-table th:nth-child(1) { width: 104px; }
+  .mov-table th:nth-child(3), .mov-table th:nth-child(4), .mov-table th:nth-child(5) { width: 122px; text-align: right; }
+  .mov-table th:nth-child(6) { width: 128px; }
+  .mov-table th:nth-child(7) { width: 84px; }
+  .mov-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mov-table td { padding: 12px 10px; }
+  .mov-table th { padding: 8px 10px; }
+  .mov-items li { align-items: baseline; }
+  .mov-items li::before { flex: none; align-self: center; }
+  @media (max-width: 1100px) { .mov-table { table-layout: auto; } }
+
+  /* Celular: cada movimiento como tarjeta (fecha, ítems, montos con su rótulo). */
+  @media (max-width: 700px) {
+    .mov-table thead { display: none; }
+    .mov-table, .mov-table tbody { display: block; }
+    .mov-table tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .mov-table td { display: block; padding: 0 !important; border: none !important; }
+    .mov-table td:nth-child(1) { grid-column: 1; font-weight: 700; color: var(--navy); }
+    .mov-table td:nth-child(7) { grid-column: 2; grid-row: 1; }
+    .mov-table td:nth-child(2) { grid-column: 1 / -1; }
+    .mov-table td[data-label] { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 14px; }
+    .mov-table td[data-label]:empty { display: none; }
+    .mov-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 13px; }
+    .mov-items li { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -735,12 +802,17 @@
   </div>
 
   <div id="vista-ficha" class="vista hidden">
-    <button type="button" class="btn-volver" id="volver-lista">← Volver a la lista</button>
-
     <div class="ficha-header">
-      <div>
+      <button type="button" class="btn-volver" id="volver-lista">← Volver a la lista</button>
+      <div class="ficha-titulo">
         <h1 id="f-titulo">—</h1>
         <div class="dni" id="f-dni-header"></div>
+      </div>
+      <span class="chip-saldo hidden" id="chip-saldo"></span>
+      <div class="ficha-acciones">
+        <button class="btn-obra-social" id="btn-obra-social">🏥 Obra social</button>
+        <button class="btn-obra-social" id="btn-fotos">📷 Fotos</button>
+        <button class="btn-obra-social" id="btn-recetas">💊 Recetas</button>
       </div>
       <div class="autosave-status" id="autosave-status" role="status" aria-live="polite" aria-atomic="true"></div>
     </div>
@@ -748,6 +820,7 @@
       <span id="ficha-load-error-text">No se pudo cargar la ficha.</span>
       <button type="button" id="ficha-retry">Reintentar</button>
     </div>
+    <div class="ficha-fila2">
     <div class="panel prox-panel hidden" id="panel-proximo" aria-live="polite">
       <h2>Para este turno</h2>
       <div id="prox-contenido"></div>
@@ -781,9 +854,21 @@
         </div>
       </div>
     </div>
-    <button class="btn-obra-social" id="btn-obra-social">🏥 Estado de prestación obra social</button>
-    <button class="btn-obra-social" id="btn-fotos" style="margin-left:10px;">📷 Fotos</button>
-    <button class="btn-obra-social" id="btn-recetas" style="margin-left:10px;">💊 Recetas</button>
+
+    <div class="panel panel-financiero" id="panel-financiero">
+      <h2>Saldo de la cuenta</h2>
+      <div class="financiero-card">
+        <!-- Total y Pagado se siguen trayendo y calculando (ver renderFicha()), solo se
+             sacaron de la vista a pedido explícito — quedan ocultos, no borrados, por si
+             hace falta mostrarlos de nuevo más adelante. -->
+        <div class="financiero-item hidden"><div class="label">Total</div><div class="valor" id="fin-total">—</div></div>
+        <div class="financiero-item hidden"><div class="label">Pagado</div><div class="valor" id="fin-pagado">—</div></div>
+        <div class="financiero-item"><div class="label">Saldo</div><div class="valor" id="fin-saldo">—</div></div>
+        <div class="financiero-item"><span class="estado-pill" id="fin-estado">—</span></div>
+      </div>
+      <div class="dias-sin-pago hidden" id="fin-dias"></div>
+    </div>
+    </div>
 
     <div class="ficha-columns">
     <div class="ficha-col-left">
@@ -829,19 +914,6 @@
     </div>
 
     <div class="ficha-col-right">
-    <div class="panel">
-      <h2>Estado financiero</h2>
-      <div class="financiero-card">
-        <!-- Total y Pagado se siguen trayendo y calculando (ver renderFicha()), solo se
-             sacaron de la vista a pedido explícito — quedan ocultos, no borrados, por si
-             hace falta mostrarlos de nuevo más adelante. -->
-        <div class="financiero-item hidden"><div class="label">Total</div><div class="valor" id="fin-total">—</div></div>
-        <div class="financiero-item hidden"><div class="label">Pagado</div><div class="valor" id="fin-pagado">—</div></div>
-        <div class="financiero-item"><div class="label">Saldo</div><div class="valor" id="fin-saldo">—</div></div>
-        <div class="financiero-item"><span class="estado-pill" id="fin-estado">—</span></div>
-      </div>
-      <div class="dias-sin-pago hidden" id="fin-dias"></div>
-    </div>
 
     <div class="mov-con-odonto">
     <div class="panel panel-movimientos">
@@ -864,9 +936,8 @@
     <div class="panel og-panel" id="panel-odontograma">
       <div class="og-cabecera">
         <h2>Odontograma</h2>
-        <div class="og-estados"><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span></div>
+        <div class="og-estados"><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span><button type="button" class="og-ampliar" id="og-ampliar">Ampliar ⤢</button></div>
       </div>
-      <button type="button" class="og-ampliar" id="og-ampliar">Ampliar ⤢</button>
       <div class="og-tabs" role="tablist">
         <button type="button" role="tab" class="og-tab activa" data-leche="0" aria-selected="true">Permanentes</button>
         <button type="button" role="tab" class="og-tab" data-leche="1" aria-selected="false">De leche</button>
@@ -2095,6 +2166,7 @@
     renderMovimientos();
     renderOdontograma();
     resumenDatos();
+    actualizarChipSaldo();
     renderPrestaciones();
   }
 
@@ -2116,7 +2188,18 @@
   panelDatos.addEventListener('input', resumenDatos);
   let datosPlegadosGuardado = null;
   try { datosPlegadosGuardado = localStorage.getItem('fichaDatosPlegados'); } catch (e) { /* sin almacenamiento */ }
-  plegarDatos(datosPlegadosGuardado === null ? window.innerWidth >= 1200 : datosPlegadosGuardado === '1');
+  plegarDatos(datosPlegadosGuardado === null ? true : datosPlegadosGuardado === '1');
+
+  // Chip de saldo en la barra de arriba (pantallas angostas) y color de la tarjeta de saldo.
+  function actualizarChipSaldo() {
+    const saldo = document.getElementById('fin-saldo').textContent.trim();
+    const est = document.getElementById('fin-estado');
+    const debe = est.classList.contains('debe');
+    const chip = document.getElementById('chip-saldo');
+    chip.textContent = `Saldo ${saldo} · ${est.textContent.replace(/[^\p{L}\p{N}\s$.,]/gu, '').trim()}`;
+    chip.className = `chip-saldo ${debe ? 'debe' : 'al-dia'}`;
+    document.getElementById('panel-financiero').classList.toggle('con-deuda', debe);
+  }
 
   // Montos en la tabla: vacío si es cero (como en las filas viejas); US$ si es en dólares.
   function montoCelda(v, moneda) { const t = String(v || ''); if (!/[1-9]/.test(t)) return ''; return moneda === 'USD' ? t.replace('$', 'US$') : t; }
@@ -2324,7 +2407,7 @@
     panel.classList.toggle('hidden', !u);
     if (!u) return;
     document.getElementById('prox-contenido').innerHTML =
-      (u.hecho ? `<p class="prox-linea">Última vez <span class="prox-cuando">(${u.hace}, ${Tratamientos.fechaCorta(u.fecha)})</span>: ${escapeHtml(u.hecho)}.</p>` : `<p class="prox-linea"><span class="prox-cuando">Última vez ${u.hace}, ${Tratamientos.fechaCorta(u.fecha)}.</span></p>`)
+      (u.hecho ? `<p class="prox-linea">Última vez <span class="prox-cuando">(${u.hace.replace(/^desde hoy$/, 'hoy')}, ${Tratamientos.fechaCorta(u.fecha)})</span>: ${escapeHtml(u.hecho)}.</p>` : `<p class="prox-linea"><span class="prox-cuando">Última vez ${u.hace}, ${Tratamientos.fechaCorta(u.fecha)}.</span></p>`)
       + (u.pendiente ? `<p class="prox-linea"><strong>Quedó para hacer:</strong> ${escapeHtml(u.pendiente)}.</p>` : '');
   }
 
@@ -2587,10 +2670,10 @@
       <tr class="${m.anulado ? 'anulado' : ''}" data-fila="${m.fila}" data-id-registro="${m.idRegistro || ''}">
         <td>${escapeHtml(m.fecha)}</td>
         <td>${celdaMotivo(m)}</td>
-        <td class="num">${escapeHtml(montoCelda(m.debe, m.monedaDebe))}</td>
-        <td class="num">${escapeHtml(montoCelda(m.haber, m.monedaHaber))}</td>
-        <td class="num">${escapeHtml(m.saldo)}</td>
-        <td>${escapeHtml(m.formaPago)}</td>
+        <td class="num" data-label="Debe">${escapeHtml(montoCelda(m.debe, m.monedaDebe))}</td>
+        <td class="num" data-label="Haber">${escapeHtml(montoCelda(m.haber, m.monedaHaber))}</td>
+        <td class="num" data-label="Saldo">${escapeHtml(m.saldo)}</td>
+        <td data-label="Forma de pago">${escapeHtml(m.formaPago)}</td>
         <td>
           ${m.anulado ? '' : `
           <div class="mov-actions">

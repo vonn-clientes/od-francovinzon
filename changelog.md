@@ -1,3 +1,9 @@
+## 2026-12-27 (3) — Ficha más ordenada y /admin con insights
+
+- Ficha: barra de encabezado (volver, nombre, Obra social/Fotos/Recetas), fila con Para este turno, Tratamientos y Saldo; datos del paciente plegados; Movimientos y odontograma lado a lado; columnas de plata alineadas a la derecha; en celular los movimientos son tarjetas. Mismo flujo de uso que antes.
+- /admin: "Resumen del consultorio" (6 KPIs con variación contra el mes anterior y mini-gráfico), "Para hacer: a quién llamar" (ortodoncia que dejó de venir, conductos sin terminar, pendientes, no volvieron), precio real por trabajo, ortodoncia, cobranza, días de más trabajo y frecuencia de visitas. Grilla de 2 columnas. Datos de `insights()` en `lib/estadisticasTratamientos.js`.
+- /admin: el mes actual de ingresos se calcula en hora Argentina (antes usaba la del dispositivo). Arreglado el desborde horizontal en celular.
+
 ## 2026-12-03 — Caída de fichas por clave de Supabase
 - Supabase empezó a rechazar las claves sb_secret_ (401 PGRST303) a las 14:25; se volvió a la clave legacy service_role.
 - Nuevo: clave de respaldo automática (lib/guardiaSupabase.js) y avisos a Gestión24 + Telegram (lib/avisoVonn.js, también desde lib/alertas.js).

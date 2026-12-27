@@ -11,11 +11,11 @@
 
   // Qué se puede marcar (lista acordada). grupo: cara | diente | problema | orto | une.
   var MARCAS = [
-    ['restauracion', 'Restauración / arreglo', 'cara', /\brest|restau|reconstr|relleno|composite|\bflow\b|z ?250|empaste|amalgama|ionomer/],
+    ['restauracion', 'Restauración / arreglo', 'cara', /\brest(?!o)|restau|reconstr|relleno|composite|\bflow\b|z ?250|empaste|amalgama|ionomer/],
     ['caries', 'Caries a tratar', 'cara', /carie/],
     ['base', 'Base cavitaria', 'icono', /\bbase\b|dical/],
     ['sellador', 'Sellador', 'icono', /sellad/],
-    ['conducto', 'Conducto terminado', 'diente', /obtur\w* (de )?(cond|conduct)|\bobt\b|0bt|cond\w* obtur|trat\w* de cond|tratamiento de conducto|\btc\b|conducto/],
+    ['conducto', 'Conducto terminado', 'diente', /obtur\w* (de )?(cond|conduct)|\bobt\b|0bt|cond\w* obtur|trat\w* de cond|tratamiento de conducto|\btc\b|\bconductos?\b/],
     ['apertura', 'Conducto iniciado / apertura', 'diente', /apert|instrum|lavaje|formo|\boze\b|biopulp|necropulp/],
     ['perno', 'Perno', 'diente', /perno|munon/],
     ['extraccion', 'Extracción / pieza ausente', 'diente', /extr|exodon|\bsaque\b|\bsacar\b/],
@@ -44,8 +44,14 @@
   function sa(s) { return String(s || '').normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase(); }
   function cara(c) { return c === 'lingual' ? 'palatino' : c === 'incisal' ? 'oclusal' : c === 'cervical' ? 'vestibular' : c; }
   function iso(f) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(f || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; }
-  function tramos(t) { return String(t || '').split(/,|;|\s-\s|\sy\s|\bluego\b|\bdespu[eé]s\b|\sm[aá]s\s/i); }
-  function marcasDe(texto) { var s = sa(texto); return MARCAS.filter(function (m) { return m[3].test(s); }).map(function (m) { return m[0]; }); }
+  function tramos(t) { return String(t || '').split(/,|;|\.\s|\s-\s|\sy\s|\bluego\b|\bdespu[eé]s\b|\sm[aá]s\s/i); }
+  function marcasDe(texto) {
+    var s = sa(texto); var ms = MARCAS.filter(function (m) { return m[3].test(s); }).map(function (m) { return m[0]; });
+    // "apertura de conducto" es un conducto empezado, no terminado; "sin caries" no es caries.
+    if (ms.indexOf('apertura') >= 0 && !/obtur|\bobt\b|0bt|termin/.test(s)) ms = ms.filter(function (k) { return k !== 'conducto'; });
+    if (/sin carie/.test(s)) ms = ms.filter(function (k) { return k !== 'caries'; });
+    return ms;
+  }
   var SUP = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
   var INF = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
   var SUP_L = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
@@ -69,7 +75,7 @@
     function aplicar(texto, x, pendiente, carasIA) {
       var previo = [];
       tramos(texto).forEach(function (tr) {
-        var ms = marcasDe(tr); var ps = L.piezas(tr); var cs = (L.clasificar(tr).caras || []).map(cara);
+        var ms = marcasDe(tr); var ps = L.piezas(tr); var cs = L.caras(tr).map(cara);
         if (!ms.length) ms = previo; else previo = ms;
         if (!ps.length) return;
         ms.forEach(function (k) {
@@ -104,10 +110,11 @@
     var ultima = null;
     orden.forEach(function (x) {
       var l = x.l;
-      var s = sa(l.motivo || x.m.tratamiento);
-      // Ortodoncia por arcada: armado y desarme / retiro.
-      if (/armad/.test(s)) { if (/sup/.test(s) || !/inf/.test(s)) orto.sup = true; if (/inf/.test(s) || !/sup/.test(s)) orto.inf = true; }
-      if (/desarm|retir\w* (de )?(aparat|bracket|ortod)/.test(s)) { if (/sup/.test(s) || !/inf/.test(s)) orto.sup = false; if (/inf/.test(s) || !/sup/.test(s)) orto.inf = false; }
+      var s = sa(l.motivo || '');
+      var tiposL = (l.trabajos || []).map(function (t) { return t.tipo; });
+      // Ortodoncia por arcada: armado y desarme / retiro (solo lo hecho, no lo pendiente).
+      if (/armad|coloc\w* (de )?(los )?(brack|aparat)/.test(s) || tiposL.indexOf('ortodoncia_armado') >= 0) { if (/sup/.test(s) || !/inf/.test(s)) orto.sup = true; if (/inf/.test(s) || !/sup/.test(s)) orto.inf = true; }
+      if (/desarm|retir\w* (de )?(la |el |los )?(aparat|ortod|todo)/.test(s) || tiposL.indexOf('ortodoncia_retiro') >= 0) { if (/sup/.test(s) || !/inf/.test(s)) orto.sup = false; if (/inf/.test(s) || !/sup/.test(s)) orto.inf = false; }
       if (/alinead/.test(s)) orto.alin = true;
       if (l.ia && Array.isArray(l.trabajos)) {
         // Cargado con IA: piezas y caras exactas por trabajo.
@@ -118,18 +125,19 @@
           aplicar(INFO[k].nombre.split(' ')[0] + ' ' + t.piezas.join(' '), x, false, carasIA);
         });
       } else if (l.motivo) aplicar(l.motivo, x, false);
-      if (l.pendiente) ultima = x; else if (ultima && ultima.f !== x.f) ultima = null;
+      if (l.pendiente) ultima = x;
     });
     if (ultima) aplicar(ultima.l.pendiente, ultima, true);
     // Correcciones a mano (texto o voz): se aplican al final y mandan sobre lo calculado.
     (Array.isArray(correcciones) ? correcciones : []).forEach(function (cr) {
       var uni = {};
       (cr.cambios || []).forEach(function (c) {
-        var p = Number(c.pieza); var e = d(p); var k = c.marca;
+        var p = Number(c.pieza); if (!(p >= 11 && p <= 85 && p % 10 >= 1 && p % 10 <= 8)) return; var e = d(p); var k = c.marca;
         if (k === 'sano') { e.hecho = {}; e.pendiente = {}; e.caras = {}; e.carasPend = {}; uniones = uniones.filter(function (u) { return u.piezas.indexOf(p) < 0; }); return; }
         if (!INFO[k]) return;
         if (INFO[k].grupo === 'une') {
           if (c.estado === 'quitar') { uniones = uniones.filter(function (u) { return !(u.tipo === k && u.piezas.indexOf(p) >= 0); }); return; }
+          if (c.estado === 'hecho') uniones = uniones.filter(function (u) { return !(u.tipo === k && u.pendiente && u.piezas.indexOf(p) >= 0); });
           var cl = k + c.estado; (uni[cl] = uni[cl] || { tipo: k, pendiente: c.estado === 'pendiente', ps: [] }).ps.push(p); return;
         }
         var cs = (c.caras && c.caras.length ? c.caras : ['oclusal']).map(cara);
@@ -256,15 +264,16 @@
     var col = op.colores || COLORES; var leche = !!op.leche; var verOrto = op.orto !== false;
     // Dos disposiciones: 'columna' (superior arriba, inferior abajo) para la ficha, 'lado' (una al lado de la otra) para la vista ampliada.
     var lado = op.disposicion === 'lado';
-    var W = lado ? 830 : 330, H = lado ? 500 : 720, partes = [], numeros = [], posicion = {};
+    var P = 'og' + (op.sufijo || (lado ? 'm' : ''));
+    var W = lado ? 830 : 330, H = lado ? 500 : (leche ? 600 : 668), partes = [], numeros = [], posicion = {};
     var E = lado ? (leche ? 1.75 : 1.45) : (leche ? 1.4 : 1.16);
-    var defs = '<defs><radialGradient id="og-esmalte" cx="36%" cy="30%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbfaf7"/><stop offset=".85" stop-color="#ebe6dc"/><stop offset="1" stop-color="#d9d1c2"/></radialGradient>' + '<filter id="og-suave"><feGaussianBlur stdDeviation=".55"/></filter>'
-      + '<filter id="og-sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#5d5240" flood-opacity=".28"/></filter>'
-      + '<pattern id="og-rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.pendiente + '" stroke-width="2"/></pattern>'
-      + '<pattern id="og-rayado-h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.hecho + '" stroke-width="2"/></pattern></defs>';
+    var defs = '<defs><radialGradient id="' + P + '-esmalte" cx="36%" cy="30%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbfaf7"/><stop offset=".85" stop-color="#ebe6dc"/><stop offset="1" stop-color="#d9d1c2"/></radialGradient>' + '<filter id="' + P + '-suave"><feGaussianBlur stdDeviation=".55"/></filter>'
+      + '<filter id="' + P + '-sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#5d5240" flood-opacity=".28"/></filter>'
+      + '<pattern id="' + P + '-rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.pendiente + '" stroke-width="2"/></pattern>'
+      + '<pattern id="' + P + '-rayado-h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.hecho + '" stroke-width="2"/></pattern></defs>';
     var arcos = lado
       ? (leche ? [[SUP_L, true, 210, 410, 120, 300], [INF_L, false, 620, 90, 120, 300]] : [[SUP, true, 210, 420, 136, 330], [INF, false, 620, 80, 136, 330]])
-      : (leche ? [[SUP_L, true, W / 2, 300, 86, 200], [INF_L, false, W / 2, 420, 86, 200]] : [[SUP, true, W / 2, 312, 110, 245], [INF, false, W / 2, 408, 110, 245]]);
+      : (leche ? [[SUP_L, true, W / 2, 290, 86, 200], [INF_L, false, W / 2, 360, 86, 200]] : [[SUP, true, W / 2, 300, 110, 245], [INF, false, W / 2, 362, 110, 245]]);
     // Ortodoncia inferida: aparato puesto en una arcada => brackets de 15 a 25 (35 a 45) y tubos en los 6.
     var ortoAuto = {};
     if (verOrto && !leche) {
@@ -280,27 +289,27 @@
         var n = q.pieza % 10; var hay = function (k) { return e.hecho[k] ? 'h' : e.pendiente[k] ? 'p' : ''; };
         var ausente = e.hecho.extraccion && !e.hecho.implante;
         var cuadrante = Math.floor(q.pieza / 10);
-        // Mesial: hacia la línea media. En el eje rotado del diente queda a la derecha en los cuadrantes 1, 5 (superior derecho) y 3, 7 (inferior izquierdo).
-        var mesialDerecha = [1, 5, 3, 7].indexOf(cuadrante) >= 0;
+        // Mesial: hacia la línea media. En el eje rotado del diente queda a la derecha (+x) en los cuadrantes 2, 6 (superior izquierdo) y 4, 8 (inferior derecho).
+        var mesialDerecha = [2, 6, 4, 8].indexOf(cuadrante) >= 0;
         var sel = op.seleccion === q.pieza;
         var g = ['<g class="og-diente' + (e.historia.length ? ' con-datos' : '') + (sel ? ' sel' : '') + '" data-pieza="' + q.pieza + '" transform="translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ')" tabindex="0" role="button" aria-label="Pieza ' + q.pieza + '">'];
         if (sel) g.push('<circle r="' + (q.w * 0.78).toFixed(1) + '" fill="none" stroke="#1f3a5f" stroke-width="1.6" stroke-dasharray="2 2"/>');
         g.push('<g transform="rotate(' + q.ang.toFixed(1) + ')">');
         var gr = grafico(n, q.w, q.h, leche, mesialDerecha);
-        var f = forma(n, q.w, q.h, leche); var id = 'og-c' + q.pieza;
+        var f = forma(n, q.w, q.h, leche); var id = P + '-c' + q.pieza;
         // Contorno: el del diseño si está; si no, la forma simple.
         var contorno = function (attrs) { return gr ? '<path transform="' + gr.tr + '" d="' + gr.c + '" vector-effect="non-scaling-stroke" ' + attrs + '/>' : '<path d="' + f + '" ' + attrs + '/>'; };
         if (ausente) {
           g.push(contorno('fill="#f6f3ec" stroke="' + col.ausente + '" stroke-width="1.5" stroke-dasharray="3.5 2.5"'));
         } else {
           g.push('<clipPath id="' + id + '">' + contorno('') + '</clipPath>');
-          g.push(contorno('fill="url(#og-esmalte)" stroke="#c9c2b2" stroke-width="1" filter="url(#og-sombra)"'));
+          g.push(contorno('fill="url(#' + P + '-esmalte)" stroke="#c9c2b2" stroke-width="1" filter="url(#' + P + '-sombra)"'));
           var z = zonas(q.w, q.h, mesialDerecha);
           CARAS.forEach(function (c) {
-            if (e.caras[c]) g.push('<path d="' + z[c] + '" fill="' + (e.caras[c] === 'caries' ? 'url(#og-rayado-h)' : col.hecho) + '" opacity="' + (e.caras[c] === 'caries' ? 1 : 0.9) + '" clip-path="url(#' + id + ')"/>');
-            else if (e.carasPend[c]) g.push('<path d="' + z[c] + '" fill="' + (e.carasPend[c] === 'caries' ? 'url(#og-rayado)' : col.pendiente) + '" opacity="' + (e.carasPend[c] === 'caries' ? 1 : 0.3) + '" clip-path="url(#' + id + ')"/>');
+            if (e.caras[c]) g.push('<path d="' + z[c] + '" fill="' + (e.caras[c] === 'caries' ? 'url(#' + P + '-rayado-h)' : col.hecho) + '" opacity="' + (e.caras[c] === 'caries' ? 1 : 0.9) + '" clip-path="url(#' + id + ')"/>');
+            else if (e.carasPend[c]) g.push('<path d="' + z[c] + '" fill="' + (e.carasPend[c] === 'caries' ? 'url(#' + P + '-rayado)' : col.pendiente) + '" opacity="' + (e.carasPend[c] === 'caries' ? 1 : 0.3) + '" clip-path="url(#' + id + ')"/>');
           });
-          if (gr) { if (gr.s) g.push('<path transform="' + gr.tr + '" d="' + gr.s + '" vector-effect="non-scaling-stroke" stroke="#b9ae99" stroke-width="' + (1.5 * E).toFixed(2) + '" fill="none" stroke-linecap="round" opacity=".55" filter="url(#og-suave)"/>'); }
+          if (gr) { if (gr.s) g.push('<path transform="' + gr.tr + '" d="' + gr.s + '" vector-effect="non-scaling-stroke" stroke="#b9ae99" stroke-width="' + (1.5 * E).toFixed(2) + '" fill="none" stroke-linecap="round" opacity=".55" filter="url(#' + P + '-suave)"/>'); }
           else { var s = surcos(n, q.w, q.h, leche); if (s) g.push('<path d="' + s + '" stroke="#cfc8b9" stroke-width="1" fill="none" stroke-linecap="round"/>'); }
           var marcaH = Object.keys(e.hecho).length || Object.keys(e.caras).length, marcaP = Object.keys(e.pendiente).length || Object.keys(e.carasPend).length;
           if ((marcaH || marcaP) && !hay('corona')) g.push(contorno('fill="none" stroke="' + (marcaP ? col.pendiente : col.hecho) + '" stroke-width="1.5"' + (marcaP && !marcaH ? ' stroke-dasharray="3 2"' : '') + ' opacity=".85"'));
@@ -366,6 +375,8 @@
     });
     (est.uniones || []).forEach(function (u) { var o = u.pendiente ? pend : hecho; (o[u.tipo] = o[u.tipo] || []).push(u.piezas[0] + '–' + u.piezas[u.piezas.length - 1]); });
     var out = [];
+    // Aparato de ortodoncia puesto (brackets dibujados en dorado aunque no se nombre cada pieza).
+    if (verOrto && est.orto && (est.orto.sup || est.orto.inf)) out.push({ tipo: 'bracket', nombre: 'Ortodoncia (aparato puesto)', estado: 'orto', piezas: [est.orto.sup && est.orto.inf ? 'ambas arcadas' : est.orto.sup ? 'arcada superior' : 'arcada inferior'] });
     MARCAS.forEach(function (m) {
       if ((INFO[m[0]].grupo === 'orto' || m[0] === 'contencion') && !verOrto) return;
       if (hecho[m[0]]) out.push({ tipo: m[0], nombre: m[1], estado: 'hecho', piezas: hecho[m[0]] });

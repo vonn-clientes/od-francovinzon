@@ -87,7 +87,7 @@
     .ficha-col-left { grid-column: 1; }
     .ficha-col-right > .panel:first-child { grid-column: 2; grid-row: 1; }
     .mov-con-odonto, #panel-mov { grid-column: 1 / -1; }
-    .panel-datos:not(.plegado) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 16px; }
+    .panel-datos:not(.plegado) { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); column-gap: 16px; }
     .panel-datos > *:not(.field-row) { grid-column: 1 / -1; }
     .panel-datos .field-row { display: contents; }
     .panel-datos .field.full { grid-column: span 2; }
@@ -297,7 +297,7 @@
   .visita-abrir:hover { filter: brightness(1.05); }
   .visita-abrir:active:not(:disabled) { transform: translateX(-50%) scale(.95); }
   .visita-abrir:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
-  #vista-ficha { padding-bottom: 90px; }
+  #vista-ficha { padding-bottom: 120px; }
   .visita { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 80; width: min(640px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 40px)); display: flex; flex-direction: column; background: var(--white); border-radius: 22px; box-shadow: 0 18px 60px rgba(30,58,95,.34); overflow: hidden; }
   .visita-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; background: var(--navy); }
   .visita-cabecera h2 { color: var(--white); font-size: 18px; }
@@ -1074,7 +1074,7 @@
   <div class="visita-mensajes" id="visita-mensajes" aria-live="polite"></div>
   <div class="visita-escuchando esperando hidden" id="visita-escuchando" role="status" aria-live="polite"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="visita-escuchando-texto">Activando el micrófono…</span><button type="button" class="parar" id="visita-parar">Parar</button></div>
   <form class="visita-form" id="visita-form">
-    <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí o tocá el micrófono…" aria-label="Contá qué se hizo hoy"></textarea>
+    <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí o dictá…" aria-label="Contá qué se hizo hoy"></textarea>
     <button type="button" class="visita-mic hidden" id="visita-mic" title="Dictar con la voz" aria-label="Dictar con la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button type="submit" class="visita-enviar" id="visita-enviar">Enviar</button>
   </form>
@@ -1258,6 +1258,8 @@
     document.querySelector('.sticky-bar').classList.toggle('hidden', vistaMostrar.id !== 'vista-lista');
     // El chat y el "+" son solo de la ficha: en obra social, lista y demás no se ven.
     document.getElementById('visita').classList.add('hidden');
+    if (typeof pararDictado === 'function') pararDictado();
+    if (typeof ogPararDictado === 'function') ogPararDictado();
     document.getElementById('visita-abrir').classList.toggle('hidden', vistaMostrar.id !== 'vista-ficha' || !fichaLista);
   }
 
@@ -2116,6 +2118,9 @@
   try { datosPlegadosGuardado = localStorage.getItem('fichaDatosPlegados'); } catch (e) { /* sin almacenamiento */ }
   plegarDatos(datosPlegadosGuardado === null ? window.innerWidth >= 1200 : datosPlegadosGuardado === '1');
 
+  // Montos en la tabla: vacío si es cero (como en las filas viejas); US$ si es en dólares.
+  function montoCelda(v, moneda) { const t = String(v || ''); if (!/[1-9]/.test(t)) return ''; return moneda === 'USD' ? t.replace('$', 'US$') : t; }
+
   // Ítems de un movimiento: un renglón por trabajo, con sus piezas y caras (o la arcada en ortodoncia).
   function itemsMovimiento(l, texto) {
     const s = String(texto || '').toLowerCase();
@@ -2145,13 +2150,18 @@
     if (og.fichaId !== fichaActual.id) { og.fichaId = fichaActual.id; og.sel = null; og.leche = null; if (typeof ogReiniciar === 'function' && ogCharlaEstado) ogReiniciar(); }
     const est = Odontograma.estados(fichaActual.movimientos, fichaActual.odontograma);
     if (og.leche === null) og.leche = Odontograma.tieneLeche(est) && !Odontograma.tienePermanentes(est);
-    document.querySelectorAll('.og-tab').forEach((t) => { const a = (t.dataset.leche === '1') === og.leche; t.classList.toggle('activa', a); t.setAttribute('aria-selected', String(a)); });
+    const hayLeche = Odontograma.tieneLeche(est);
+    document.querySelectorAll('.og-tab').forEach((t) => { const a = (t.dataset.leche === '1') === og.leche; t.classList.toggle('activa', a); t.setAttribute('aria-selected', String(a)); if (t.dataset.leche === '1') t.textContent = hayLeche ? 'De leche •' : 'De leche'; });
     const dibujo = document.getElementById('og-dibujo');
     const modal = !document.getElementById('og-modal').classList.contains('hidden');
     dibujo.innerHTML = Odontograma.svg(est, { leche: og.leche, orto: og.orto, seleccion: og.sel });
-    if (modal) document.getElementById('og-modal-dibujo').innerHTML = Odontograma.svg(est, { leche: og.leche, orto: og.orto, seleccion: og.sel, disposicion: 'lado' });
+    if (modal) document.getElementById('og-modal-dibujo').innerHTML = Odontograma.svg(est, { leche: og.leche, orto: og.orto, seleccion: og.sel, disposicion: window.innerWidth < 700 ? 'columna' : 'lado', sufijo: 'm' });
     document.querySelectorAll('#og-dibujo .og-diente, #og-modal-dibujo .og-diente').forEach((g) => {
-      const elegir = () => { const p = Number(g.dataset.pieza); og.sel = og.sel === p ? null : p; renderOdontograma(); };
+      const elegir = () => {
+        const p = Number(g.dataset.pieza); const enModal = !!g.closest('#og-modal-dibujo');
+        og.sel = og.sel === p ? null : p; renderOdontograma();
+        document.querySelector(`${enModal ? '#og-modal-dibujo' : '#og-dibujo'} .og-diente[data-pieza="${p}"]`)?.focus({ preventScroll: true });
+      };
       g.addEventListener('click', elegir);
       g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir(); } });
     });
@@ -2160,8 +2170,11 @@
     if (og.sel) {
       const e = est.dientes[og.sel];
       const limpios = Limpieza.ficha(fichaActual.movimientos);
-      const items = (e ? e.historia : []).map((i) => ({ m: fichaActual.movimientos[i], l: limpios[i] }))
+      let items = (e ? e.historia : []).map((i) => ({ m: fichaActual.movimientos[i], l: limpios[i] }))
         .sort((a, b) => claveFechaOg(a.m.fecha).localeCompare(claveFechaOg(b.m.fecha)));
+      const corrs = (fichaActual.odontograma || []).filter((c) => (c.cambios || []).some((x) => x.pieza === og.sel));
+      for (const c of corrs) items.push({ m: { fecha: String(c.fecha || '').split('-').reverse().join('/') }, l: { motivo: `Corrección a mano: ${c.resumen || ''}` } });
+      items.sort((a, b) => claveFechaOg(a.m.fecha).localeCompare(claveFechaOg(b.m.fecha)));
       const pend = e ? Object.keys(e.pendiente).map((k) => (Odontograma.MARCAS.find((m) => m[0] === k) || [k, k])[1]) : [];
       det.innerHTML = `<h3>Pieza ${og.sel}</h3>${items.length ? `<ul>${items.map((x) => `<li><span class="fecha">${escapeHtml(x.m.fecha)}</span> · ${escapeHtml((x.l && x.l.motivo) || x.m.tratamiento)}</li>`).join('')}</ul>` : '<p style="margin:0;color:var(--muted)">Sin trabajos cargados en esta pieza.</p>'}${pend.length ? `<p style="margin:8px 0 0;color:var(--bloqueo)"><strong>Pendiente:</strong> ${escapeHtml(pend.join(', '))}</p>` : ''}`;
       det.classList.remove('hidden');
@@ -2170,14 +2183,22 @@
     // Leyenda: solo lo que tiene este paciente.
     const pres = Odontograma.presentes(est, { orto: og.orto }).filter((x) => x.piezas.some((p) => og.leche ? (typeof p === 'number' ? p > 50 : true) : (typeof p === 'number' ? p < 50 : true)));
     document.getElementById('og-leyenda').innerHTML = pres.length ? pres.map((x) => {
-      const color = x.estado === 'hecho' ? Odontograma.COLORES.hecho : Odontograma.COLORES.pendiente;
+      const color = x.estado === 'hecho' ? Odontograma.COLORES.hecho : x.estado === 'orto' ? Odontograma.COLORES.orto : Odontograma.COLORES.pendiente;
       return `<div class="og-ley"><svg viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="#fff" stroke="${color}" stroke-width="1.4"${x.estado === 'pendiente' ? ' stroke-dasharray="3 2"' : ''}/>${Odontograma.icono(x.tipo === 'restauracion' ? 'restauracion' : x.tipo, color, 14, x.estado === 'pendiente')}</svg><span>${escapeHtml(x.nombre)}${x.estado === 'pendiente' ? ' <em style="color:var(--bloqueo);font-style:normal">(pendiente)</em>' : ''}</span><span class="piezas">${escapeHtml(x.piezas.join(', '))}</span></div>`;
     }).join('') : '<p class="og-nota" style="margin:0">Todavía no hay trabajos en piezas.</p>';
     document.getElementById('og-modal-leyenda').innerHTML = document.getElementById('og-leyenda').innerHTML;
     renderCorrecciones();
   }
-  function cerrarOgModal() { document.getElementById('og-modal').classList.add('hidden'); document.getElementById('og-ampliar').focus(); }
-  document.getElementById('og-ampliar').addEventListener('click', () => { document.getElementById('og-modal').classList.remove('hidden'); renderOdontograma(); document.getElementById('og-modal-cerrar').focus(); });
+  function cerrarOgModal() { document.getElementById('og-modal').classList.add('hidden'); document.body.style.overflow = ''; document.getElementById('og-ampliar').focus(); }
+  document.getElementById('og-ampliar').addEventListener('click', () => { document.getElementById('og-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; renderOdontograma(); document.getElementById('og-modal-cerrar').focus(); });
+  // El foco no sale de la vista ampliada mientras está abierta.
+  document.getElementById('og-modal').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = [...document.querySelectorAll('#og-modal button, #og-modal [tabindex="0"]')].filter((x) => x.offsetParent !== null || x.closest('svg'));
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
   document.getElementById('og-modal-cerrar').addEventListener('click', cerrarOgModal);
   document.getElementById('og-modal').addEventListener('click', (e) => { if (e.target.id === 'og-modal') cerrarOgModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('og-modal').classList.contains('hidden')) cerrarOgModal(); });
@@ -2235,7 +2256,7 @@
     const pensando = ogBurbuja('Pensando…', 'el');
     c.ocupada = true; ogEnviar.disabled = true;
     let r = null;
-    try { const { nombre, apellido, dni } = fichaActual.campos; r = await apiPost({ accion: 'interpretar-odontograma', mensajes: c.mensajes, paciente: { nombre, apellido, dni } }); } catch (err) { r = null; }
+    try { const { nombre, apellido, dni } = fichaActual.campos; r = await apiPost({ accion: 'interpretar-odontograma', id: c.fichaId, mensajes: c.mensajes, paciente: { nombre, apellido, dni } }); } catch (err) { r = null; }
     c.ocupada = false; ogEnviar.disabled = false;
     if (ogCharlaEstado !== c) return;
     pensando.remove();
@@ -2266,6 +2287,7 @@
       }
     });
   });
+  ogTexto.addEventListener('keydown', (ev) => { if (ogDictado && ev.key.length === 1) ogPararDictado(); });
   ogTexto.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); document.getElementById('og-form').requestSubmit(); } });
   // Dictado para el odontograma (mismo reconocimiento del navegador que el chat de visita).
   const ogMic = document.getElementById('og-mic');
@@ -2565,8 +2587,8 @@
       <tr class="${m.anulado ? 'anulado' : ''}" data-fila="${m.fila}" data-id-registro="${m.idRegistro || ''}">
         <td>${escapeHtml(m.fecha)}</td>
         <td>${celdaMotivo(m)}</td>
-        <td class="num">${escapeHtml(m.monedaDebe === 'USD' ? String(m.debe || '').replace('$', 'US$') : m.debe)}</td>
-        <td class="num">${escapeHtml(m.monedaHaber === 'USD' ? String(m.haber || '').replace('$', 'US$') : m.haber)}</td>
+        <td class="num">${escapeHtml(montoCelda(m.debe, m.monedaDebe))}</td>
+        <td class="num">${escapeHtml(montoCelda(m.haber, m.monedaHaber))}</td>
         <td class="num">${escapeHtml(m.saldo)}</td>
         <td>${escapeHtml(m.formaPago)}</td>
         <td>
@@ -3779,6 +3801,8 @@
     formVisita.classList.add('dictando');
   }
   micBtn.addEventListener('click', empezarDictado);
+  // Si se escribe a mano mientras dicta, se corta el dictado para no pisar lo escrito.
+  visitaTexto.addEventListener('keydown', (ev) => { if (dictado && ev.key.length === 1) pararDictado(); });
   document.getElementById('visita-parar').addEventListener('click', () => { pararDictado(); visitaTexto.focus(); });
 
   function ocuparVisita(si) {
@@ -3794,10 +3818,10 @@
     pararDictado();
     if (!texto || !visita || visita.ocupada) return;
     const v = visita;
-    visitaMensajes.querySelectorAll('.visita-resumen, .visita-manual').forEach((el) => el.remove()); // lo nuevo reemplaza el resumen anterior
+    visitaMensajes.querySelectorAll('.visita-resumen, .visita-manual, .visita-error').forEach((el) => el.remove()); // lo nuevo reemplaza el resumen anterior
     v.resultado = null;
     v.mensajes.push({ rol: 'usuario', texto });
-    agregarBurbuja(texto, 'yo');
+    const burbujaYo = agregarBurbuja(texto, 'yo');
     visitaTexto.value = '';
     visitaTexto.style.height = '';
     ocuparVisita(true);
@@ -3805,14 +3829,15 @@
     let r = null;
     try {
       const { nombre, apellido, dni } = fichaActual.campos;
-      r = await apiPost({ accion: 'interpretar-visita', mensajes: v.mensajes, paciente: { nombre, apellido, dni } });
+      r = await apiPost({ accion: 'interpretar-visita', id: v.fichaId, mensajes: v.mensajes, paciente: { nombre, apellido, dni } });
     } catch (err) { r = null; }
     if (visita !== v) return; // se cambió de paciente mientras pensaba
     pensando.remove();
     ocuparVisita(false);
     if (!r || !r.success) {
-      agregarBurbuja((r && r.message) || 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.', 'el');
-      if (r && r.motivo) agregarBurbuja(`Código: ${r.motivo}${r.detalle ? ` · ${r.detalle}` : ''}`, 'el visita-codigo');
+      burbujaYo.remove(); // el texto vuelve a la caja: al reintentar no queda repetido
+      agregarBurbuja((r && r.message) || 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.', 'el visita-error');
+      if (r && r.motivo) agregarBurbuja(`Código: ${r.motivo}`, 'el visita-codigo visita-error');
       v.mensajes.pop(); // no se entendió: queda escrito abajo para reintentar sin volver a tipear
       if (!visitaTexto.value) visitaTexto.value = texto;
       ofrecerManual();
@@ -3835,7 +3860,7 @@
     btn.type = 'button';
     btn.className = 'btn-add-mov secondary visita-manual';
     btn.textContent = 'Cargarlo a mano';
-    btn.addEventListener('click', () => { cerrarVisita(); abrirFormMov(null); movTratamiento.focus({ preventScroll: true }); });
+    btn.addEventListener('click', () => { const t = visitaTexto.value.trim() || (visita && visita.mensajes.find((m) => m.rol === 'usuario')?.texto) || ''; reiniciarVisita(); cerrarVisita(); abrirFormMov(null); if (t && !movTratamiento.value) movTratamiento.value = t.slice(0, 300); movTratamiento.focus({ preventScroll: true }); });
     visitaMensajes.appendChild(btn);
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
   }

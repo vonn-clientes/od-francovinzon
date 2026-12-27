@@ -208,7 +208,15 @@
   .visita-mic svg { width: 22px; height: 22px; }
   .visita-mic.grabando { background: #c0392b; border-color: #c0392b; color: var(--white); animation: latido 1.2s ease-in-out infinite; }
   @keyframes latido { 50% { box-shadow: 0 0 0 7px rgba(192,57,43,.18); } }
-  @media (prefers-reduced-motion: reduce) { .visita-mic.grabando { animation: none; } }
+  .visita-escuchando { display: flex; align-items: center; gap: 10px; margin: 0 14px 10px; padding: 11px 15px; border-radius: 13px; background: #c0392b; color: var(--white); font-size: 16px; font-weight: 700; }
+  .visita-escuchando .ondas { display: flex; gap: 3px; align-items: center; height: 20px; }
+  .visita-escuchando .ondas i { display: block; width: 4px; height: 6px; border-radius: 2px; background: var(--white); animation: onda 0.9s ease-in-out infinite; }
+  .visita-escuchando .ondas i:nth-child(2) { animation-delay: .15s; } .visita-escuchando .ondas i:nth-child(3) { animation-delay: .3s; } .visita-escuchando .ondas i:nth-child(4) { animation-delay: .45s; }
+  .visita-escuchando.esperando .ondas i { animation: none; opacity: .6; }
+  .visita-escuchando .parar { margin-left: auto; padding: 7px 13px; border: 1.5px solid var(--white); border-radius: 10px; background: transparent; color: var(--white); font-size: 15px; font-weight: 700; }
+  @keyframes onda { 50% { height: 20px; } }
+  .visita-form.dictando textarea { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192,57,43,.15); }
+  @media (prefers-reduced-motion: reduce) { .visita-mic.grabando, .visita-escuchando .ondas i { animation: none; } }
   .visita-botones { display: flex; gap: 10px; margin-top: 15px; }
   .visita-botones .visita-guardar { margin-top: 0; flex: 1; }
   .visita-cancelar { padding: 15px 18px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
@@ -911,6 +919,7 @@
     <button type="button" class="visita-cerrar" id="visita-cerrar" aria-label="Cerrar">✕</button>
   </div>
   <div class="visita-mensajes" id="visita-mensajes" aria-live="polite"></div>
+  <div class="visita-escuchando esperando hidden" id="visita-escuchando" role="status" aria-live="polite"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="visita-escuchando-texto">Activando el micrófono…</span><button type="button" class="parar" id="visita-parar">Parar</button></div>
   <form class="visita-form" id="visita-form">
     <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí o tocá el micrófono…" aria-label="Contá qué se hizo hoy"></textarea>
     <button type="button" class="visita-mic hidden" id="visita-mic" title="Dictar con la voz" aria-label="Dictar con la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -3324,43 +3333,78 @@
   const micBtn = document.getElementById('visita-mic');
   let dictado = null;
   if (Reconocimiento) micBtn.classList.remove('hidden');
-  function pararDictado() {
+  const escuchando = document.getElementById('visita-escuchando');
+  const escuchandoTexto = document.getElementById('visita-escuchando-texto');
+  const formVisita = document.getElementById('visita-form');
+  // Safari corta el modo continuo y a veces no devuelve nada: ahí se escucha frase por frase y se reinicia solo.
+  const esSafari = /Apple/.test(navigator.vendor || '') && !/CriOS|Chrome/.test(navigator.userAgent);
+  function estadoDictado(texto, oyendo) {
+    escuchandoTexto.textContent = texto;
+    escuchando.classList.toggle('esperando', !oyendo);
+  }
+  function pararDictado(aviso) {
     if (!dictado) return;
     const d = dictado;
     dictado = null;
-    try { d.stop(); } catch (e) { /* ya estaba parado */ }
+    try { d.rec.stop(); } catch (e) { /* ya estaba parado */ }
     micBtn.classList.remove('grabando');
     micBtn.setAttribute('aria-pressed', 'false');
     micBtn.title = 'Dictar con la voz';
+    escuchando.classList.add('hidden');
+    formVisita.classList.remove('dictando');
+    if (aviso) toast(aviso);
   }
-  micBtn.addEventListener('click', () => {
-    if (dictado) { pararDictado(); visitaTexto.focus(); return; }
-    if (!visita || visita.ocupada) return;
+  function escucharTramo(d) {
     const rec = new Reconocimiento();
+    d.rec = rec;
     rec.lang = 'es-AR';
-    rec.continuous = true;
+    rec.continuous = !esSafari;
     rec.interimResults = true;
+    rec.maxAlternatives = 1;
     const base = visitaTexto.value.trim();
+    let oyoAlgo = false;
+    rec.onaudiostart = () => { if (dictado === d) { d.audio = true; estadoDictado('Escuchando… hablá ahora', true); } };
+    rec.onspeechstart = () => { if (dictado === d) estadoDictado('Te escucho…', true); };
     rec.onresult = (e) => {
-      if (dictado !== rec) return;
+      if (dictado !== d) return;
       let dicho = '';
       for (let i = 0; i < e.results.length; i += 1) dicho += e.results[i][0].transcript;
-      visitaTexto.value = `${base}${base && dicho ? ' ' : ''}${dicho.trim()}`.slice(0, 1000);
+      if (dicho.trim()) { oyoAlgo = true; d.silencios = 0; }
+      visitaTexto.value = `${base}${base && dicho.trim() ? ' ' : ''}${dicho.trim()}`.slice(0, 1000);
       visitaTexto.dispatchEvent(new Event('input'));
     };
     rec.onerror = (e) => {
-      if (dictado !== rec) return;
-      pararDictado();
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Para dictar, permití el micrófono en el navegador.');
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('No se pudo usar el micrófono. Probá de nuevo o escribilo.');
+      if (dictado !== d) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') pararDictado('El navegador no deja usar el micrófono. Tocá el candado al lado de la dirección y permitilo.');
+      else if (e.error === 'audio-capture') pararDictado('No se encontró un micrófono. Revisá que esté conectado y elegido.');
+      else if (e.error === 'network') pararDictado('El dictado necesita internet. Probá de nuevo o escribilo.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') pararDictado('No se pudo usar el micrófono. Probá de nuevo o escribilo.');
     };
-    rec.onend = () => { if (dictado === rec) pararDictado(); };
-    try { rec.start(); } catch (e) { toast('No se pudo usar el micrófono.'); return; }
-    dictado = rec;
+    rec.onend = () => {
+      if (dictado !== d) return;
+      if (!d.audio) { pararDictado('El micrófono no llegó a escuchar. Revisá que esté permitido para esta página y que sea el correcto.'); return; }
+      if (!oyoAlgo) d.silencios += 1;
+      if (d.silencios >= 3) { pararDictado(visitaTexto.value.trim() ? '' : 'No te escuché. Hablá más cerca o revisá el micrófono.'); return; }
+      if ((d.tramos += 1) > 40) { pararDictado(); return; }
+      try { escucharTramo(d); } catch (err) { pararDictado('Se cortó el dictado. Tocá el micrófono de nuevo.'); }
+    };
+    rec.start();
+  }
+  function empezarDictado() {
+    if (dictado) { pararDictado(); visitaTexto.focus(); return; }
+    if (!visita || visita.ocupada) return;
+    const d = { rec: null, audio: false, silencios: 0, tramos: 0 };
+    dictado = d;
+    try { escucharTramo(d); } catch (e) { dictado = null; toast('No se pudo usar el micrófono.'); return; }
     micBtn.classList.add('grabando');
     micBtn.setAttribute('aria-pressed', 'true');
     micBtn.title = 'Dejar de dictar';
-  });
+    estadoDictado('Activando el micrófono…', false);
+    escuchando.classList.remove('hidden');
+    formVisita.classList.add('dictando');
+  }
+  micBtn.addEventListener('click', empezarDictado);
+  document.getElementById('visita-parar').addEventListener('click', () => { pararDictado(); visitaTexto.focus(); });
 
   function ocuparVisita(si) {
     visita.ocupada = si;

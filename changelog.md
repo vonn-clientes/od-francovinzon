@@ -6,6 +6,7 @@
 # Changelog
 
 ## 2026-12-27 — Chat de visita: cancelar, dictado por voz y recuadro "Para este turno"
+- Dictado más robusto: cartel rojo "Escuchando… hablá ahora / Te escucho…" con botón Parar y la caja marcada; se reinicia solo cuando el navegador corta (Safari frase por frase) y avisa por qué no anda (permiso, sin micrófono, sin internet, no escuchó nada).
 - Chat "¿Qué se hizo hoy?": botón Cancelar en el resumen (no guarda nada) y micrófono para dictar (Web Speech API, es-AR; se oculta si el navegador no lo soporta).
 - La IA anota varias cosas hechas en la misma pieza como trabajos separados.
 - Ficha: recuadro "Para este turno" arriba de Tratamientos: cuándo vino por última vez, qué se hizo y qué quedó para hacer (campo proximoTurno o lo escrito después de "p.t"). Sin montos ni pagos (`Tratamientos.ultimaVisita`/`sinPlata`).

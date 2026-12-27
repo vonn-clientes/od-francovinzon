@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path id="contorno" d="M8.59 70.89 C10.38 79.35 26.49 80 45.28 80 C65.85 80 84.64 78.7 90.91 69.59 C97.17 58.52 83.75 40.3 72.12 29.24 C61.38 18.17 41.7 16.22 27.38 27.93 C13.96 38.35 4.12 56.57 8.59 70.89 Z"/>
+  <path id="surcos" stroke-width="2.2" d="M19.33 65.68 Q45.28 61.78 77.48 65.03 M27.38 58.52 Q39.01 55.27 42.59 47.46 M71.22 57.87 Q60.49 53.97 56.91 47.46 M39.01 40.95 Q49.75 46.16 60.49 40.95"/>
+</svg>

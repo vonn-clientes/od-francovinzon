@@ -222,11 +222,11 @@
           <h2>Qué se hace en el consultorio</h2>
           <p class="hint">Todos los movimientos de las fichas pasados en limpio y categorizados. <span id="trat-calidad"></span> <button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
           <div class="stat-grid" id="trat-stats"></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Lo que más se hace</h3>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Lo que más se hace (todo el historial)</h3>
           <div class="table-wrap"><table id="trat-tipos"><thead><tr><th>Trabajo</th><th>Veces</th><th>Pacientes</th></tr></thead><tbody></tbody></table></div>
           <h3 style="font-size:14px;margin:16px 0 6px;">Por mes (últimos 12)</h3>
           <div class="table-wrap"><table id="trat-meses"><thead></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Lo cobrado por área (últimos 12 meses, columna Debe)</h3>
+          <h3 style="font-size:14px;margin:16px 0 6px;">Lo cargado como costo por área (últimos 12 meses, columna Debe; no es lo cobrado)</h3>
           <div class="table-wrap"><table id="trat-cobrado"><thead><tr><th>Área</th><th>Pesos</th><th>Dólares</th></tr></thead><tbody></tbody></table></div>
           <h3 style="font-size:14px;margin:16px 0 6px;">Piezas más trabajadas (sin ortodoncia)</h3>
           <div id="trat-piezas" class="hint"></div>
@@ -1061,7 +1061,7 @@
         ['En ortodoncia (vinieron en 90 días)', r.ortodonciaActivos], ['Con algo pendiente para llamar', r.pendientes.length],
       ].map(([l, n]) => `<div class="stat-tile"><div class="num">${e(String(n))}</div><div class="label">${e(l)}</div></div>`).join('');
       const maxT = Math.max(1, ...r.tipos.map((t) => t.veces));
-      document.querySelector('#trat-tipos tbody').innerHTML = r.tipos.map((t) => `<tr><td>${e(t.nombre)}<div class="trat-barra" style="width:${Math.round((t.veces / maxT) * 100)}%"></div></td><td>${t.veces}</td><td>${t.pacientes}</td></tr>`).join('');
+      document.querySelector('#trat-tipos tbody').innerHTML = !r.tipos.length ? '<tr><td colspan="3" class="hint">Sin datos todavía.</td></tr>' : r.tipos.map((t) => `<tr><td>${e(t.nombre)}<div class="trat-barra" style="width:${Math.round((t.veces / maxT) * 100)}%"></div></td><td>${t.veces}</td><td>${t.pacientes}</td></tr>`).join('');
       const meses = r.meses.map((m) => fmtMesCorto(m));
       const desde = r.pacientesPorMes.findIndex((n) => n > 0);
       const idx = r.meses.map((_, i) => i).filter((i) => desde < 0 || i >= desde);
@@ -1075,7 +1075,7 @@
         : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
       setMsg('trat-msg', '', '');
     } catch (err) {
-      if (err.message !== 'unauthorized') { document.getElementById('trat-stats').innerHTML = ''; setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error'); }
+      if (err.message !== 'unauthorized') { document.getElementById('trat-stats').innerHTML = ''; ['#trat-tipos tbody', '#trat-meses tbody', '#trat-meses thead', '#trat-cobrado tbody', '#trat-pendientes tbody'].forEach((q) => { const el = document.querySelector(q); if (el) el.innerHTML = ''; }); document.getElementById('trat-piezas').innerHTML = ''; setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error'); }
     }
   }
   document.getElementById('trat-refrescar').addEventListener('click', () => cargarTratamientos(true));

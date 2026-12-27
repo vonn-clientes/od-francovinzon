@@ -5,6 +5,13 @@
 
 # Changelog
 
+## 2026-12-27 (2) — Ficha a todo el ancho, motivos en ítems, corrección del odontograma y arreglos de QA
+- Ficha: el resumen del día se oculta al ver una ficha; Datos del paciente arriba (plegable con resumen); Movimientos a todo el ancho con el odontograma al costado (≥1200px).
+- Motivo como lista de ítems (trabajo + piezas + caras/arcada); texto limpio y original en "ver texto". Montos en cero se muestran vacíos.
+- Botón flotante "Cargar visita" con ícono y texto.
+- Odontograma editable por texto o voz con IA (`interpretar-odontograma`, `odontograma-agregar`, `odontograma-quitar`; `lib/interpreteOdontograma.js`; se guarda en `ficha.odontograma`, no toca Movimientos ni saldos).
+- QA con 6 agentes: mesial/distal corregido, apertura ≠ conducto terminado, piezas pegadas (434241), arcos 17x25/19x25, días/fechas/medidas de conducto no son piezas, "luego/después/falta" = pendiente, piezas por trabajo (no todas a todos), IDs SVG únicos en la vista ampliada, leyenda con ortodoncia, foco y scroll en el modal, dictado se corta al cambiar de vista o al tipear, validación del servidor en visita-guardar (fecha, montos, forma de pago), nombre/DNI para ocultar se toman de la ficha guardada, teléfonos y mails ocultos antes de la IA, límite de pedidos a la IA y avisos de falla sin repetir.
+
 ## 2026-12-27 — Movimientos en limpio, odontograma, estadísticas y carga solo con IA
 - `assets/limpieza.js`: pasa en limpio y categoriza cada movimiento escrito a mano (abreviaturas, piezas FDI, caras, próximo turno, pagos, planes). Probado contra los 1.666 movimientos reales (paridad con el análisis en Python). El texto original NO se modifica: se ve con "original".
 - Tabla de Movimientos: texto limpio + etiquetas de categoría + próximo turno.

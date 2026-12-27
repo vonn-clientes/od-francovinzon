@@ -2575,7 +2575,7 @@
       const texto = l.motivo || (l.pendiente ? '' : m.tratamiento);
       const items = itemsMovimiento(l, texto);
       const lista = items.length
-        ? `<ul class="mov-items">${items.map((it) => `<li data-cat="${it.tipo}"><span class="mov-item-nombre">${escapeHtml(it.nombre)}</span>${it.piezas.map((p) => `<span class="mov-pieza">${p}</span>`).join('')}${it.extra ? `<span class="mov-item-extra">${escapeHtml(it.extra)}</span>` : ''}</li>`).join('')}</ul>`
+        ? `<ul class="mov-items">${items.map((it) => `<li data-cat="${escapeHtml(it.tipo)}"><span class="mov-item-nombre">${escapeHtml(it.nombre)}</span>${it.piezas.map((p) => `<span class="mov-pieza">${escapeHtml(String(p))}</span>`).join('')}${it.extra ? `<span class="mov-item-extra">${escapeHtml(it.extra)}</span>` : ''}</li>`).join('')}</ul>`
         : (texto ? `<span class="mov-limpio">${escapeHtml(texto)}</span>` : '');
       // Debajo, lo escrito (limpio) y el original sin tocar, a un toque.
       const detalle = [texto && items.length ? `<div>${escapeHtml(texto)}</div>` : '', texto !== m.tratamiento ? `<div class="mov-orig-txt">Original: ${escapeHtml(m.tratamiento)}</div>` : ''].join('');
@@ -3860,7 +3860,7 @@
     btn.type = 'button';
     btn.className = 'btn-add-mov secondary visita-manual';
     btn.textContent = 'Cargarlo a mano';
-    btn.addEventListener('click', () => { const t = visitaTexto.value.trim() || (visita && visita.mensajes.find((m) => m.rol === 'usuario')?.texto) || ''; reiniciarVisita(); cerrarVisita(); abrirFormMov(null); if (t && !movTratamiento.value) movTratamiento.value = t.slice(0, 300); movTratamiento.focus({ preventScroll: true }); });
+    btn.addEventListener('click', () => { reiniciarVisita(); cerrarVisita(); abrirFormMov(null); movTratamiento.focus({ preventScroll: true }); });
     visitaMensajes.appendChild(btn);
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
   }

@@ -13,7 +13,7 @@
 
   var PAGO = rx('^\\s*(\\d|en efectivo|el \\d|trans\\b|trans\\.|transfir|entr?e?g|entego|entrga|entreg|transf|tranf|saldo|pago|pag[oó]|cuota|coseguro|\\{?tenia|abon|se le cobr|cobr|deposit|efectivo|dolares|u\\$s|usd)', 'i');
   var PAGO_CONCEPTO = rx('^\\s*(entr?e?g[oa]\\b|entrga|entego|saldo|\\d+\\s*cuotas?|cuotas?|pago|pag[oó]\\b|transf)');
-  var MARCA_PLAN = rx('(?:^|[\\s,.;])(?:luego|hacer|realizar|rehacer|falta|faltan|ver si|pr[oó]ximamente)\\b', 'i');
+  var MARCA_PLAN = rx('(?:^|[\\s,.;])(?:luego|despu[eé]s|hacer|realizar|rehacer|falta|faltan|ver si|pr[oó]ximamente)\\b', 'i');
   var PLAN = rx('^\\s*(1\\s?(ro|ero|er|°|º|\\}|\\)|-))');
   var PT = rx('(?:^|[\\s,.;])(?:p\\.?\\s?t\\.?|p\\s?turn\\w*|prox(?:imo)?\\.?\\s*(?:t\\.?|tur\\w*))(?=[\\s:,.\\d]|$)\\s*[:,.]?\\s*', 'i');
   var REGLAS = [
@@ -107,6 +107,7 @@
     var quitar = function (x) { ts = ts.filter(function (y) { return y !== x; }); };
     if ((ts.indexOf('ortodoncia_armado') >= 0 || ts.indexOf('ortodoncia_retiro') >= 0) && ts.indexOf('ortodoncia_control') >= 0 && !rx('niti|acero|\\barco|\\blig|alastic|\\d\\d\\s?x\\s?\\d\\d|\\b0?1[468]\\b|ferula|goma|tubo').test(sh)) quitar('ortodoncia_control');
     if (ts.indexOf('restauracion') >= 0 && ts.indexOf('conducto') >= 0 && !REST_REAL.test(sh)) quitar('restauracion');
+    if (ts.indexOf('conducto') >= 0 && /cement/.test(sh) && !rx('\\bcond\\b|conduct|apert|obtur|instrum|\\btc\\b').test(sh)) quitar('conducto');
     if (ts.indexOf('consulta') >= 0 && ts.length > 1 && !rx('consult|\\bcons\\b').test(sh)) quitar('consulta');
     if (rx('(cons\\w*|presup\\w*)\\s+(x|por|de|para)\\s+(la\\s+)?ortod').test(sh)) { quitar('ortodoncia_control'); if (ts.indexOf('consulta') < 0) ts.push('consulta'); }
     if (rx('periodon|ferulizac|movilidad').test(sh)) quitar('ortodoncia_control');
@@ -114,7 +115,17 @@
     if (ts.indexOf('restauracion') >= 0 && ts.some(function (x) { return x.indexOf('ortodoncia') === 0; }) && !REST_REAL.test(sh)) quitar('restauracion');
     if (ts.indexOf('protesis') >= 0 && (ts.indexOf('corona') >= 0 || ts.indexOf('perno') >= 0) && !rx('protes|enfilad|bizcoch|\\bplaca\\b|puente|\\bpte').test(sh)) quitar('protesis');
     if ((ts.indexOf('contencion') >= 0 || ts.indexOf('placa_descanso') >= 0) && ts.indexOf('protesis') >= 0 && !/protes|enfilad|bizcoch/.test(sh)) quitar('protesis');
-    return { cat: 'clin', hecho: hecho.trim(), tipos: ts, piezas: piezas(hecho), caras: caras(hecho), pend: pend.trim(), tiposPend: pend ? tipos(pend) : [] };
+    return { cat: 'clin', hecho: hecho.trim(), tipos: ts, piezas: piezas(hecho), porTipo: piezasPorTipo(hecho, ts), caras: caras(hecho), pend: pend.trim(), tiposPend: pend ? tipos(pend) : [] };
+  }
+  // Qué piezas van con cada trabajo: "rest 14 y 15, conducto 14" => restauración 14 y 15, conducto 14.
+  function piezasPorTipo(hecho, ts) {
+    var out = {}; var previo = [];
+    String(hecho || '').split(/,|;|\.\s|\s-\s|\sy\s|\se\s|\sm[aá]s\s/i).forEach(function (tr) {
+      var tt = tipos(tr).filter(function (x) { return ts.indexOf(x) >= 0; }); var ps = piezas(tr);
+      if (!tt.length) tt = previo; else previo = tt;
+      tt.forEach(function (t) { out[t] = out[t] || []; ps.forEach(function (p) { if (out[t].indexOf(p) < 0) out[t].push(p); }); });
+    });
+    return out;
   }
 
   var EXP = [
@@ -137,6 +148,7 @@
   // Texto legible sin plata: expande abreviaturas y corrige acentos frecuentes.
   function limpiar(t) {
     var s = ' ' + String(t || '').trim() + ' ';
+    s = s.replace(RACHA, function (m) { if (m.length % 2) return m; var ps = m.match(/\d\d/g); return ps.every(function (x) { var n = Number(x); return (n >= 11 && n <= 48 && n % 10 >= 1 && n % 10 <= 8) || (n >= 51 && n <= 85 && n % 10 >= 1 && n % 10 <= 5); }) ? ps.join('-') : m; });
     s = s.replace(DINERO, ' ').toLowerCase();
     EXP.forEach(function (e) { s = s.replace(e[0], e[1]); });
     s = s.replace(/\s+([,.;:])/g, '$1').replace(/([,.;])(?=[^\s\d])/g, '$1 ').replace(/\s{2,}/g, ' ').replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '');
@@ -169,7 +181,7 @@
     Object.keys(dom).forEach(function (k) { if (ORTO[k]) o += dom[k]; if (k === 'protesis' || k === 'corona' || k === 'placa_descanso') p += dom[k]; });
     return movs.map(function (m, i) {
       var r = base[i];
-      if (r.manual) return r.manual;
+      if (r.manual) return Object.assign({ categoria: 'otro', motivo: '', pendiente: '' }, r.manual, { trabajos: Array.isArray(r.manual.trabajos) ? r.manual.trabajos : [] });
       if (r.cat === 'anulado') return { categoria: 'anulado', motivo: '', trabajos: [], pendiente: '' };
       if (r.cat === 'vacio') return { categoria: 'vacio', motivo: '', trabajos: [], pendiente: '' };
       if (r.cat === 'pago') return { categoria: 'pago', concepto: r.concepto, motivo: limpiar(m.tratamiento) || 'Pago', trabajos: [], pendiente: '' };
@@ -182,7 +194,11 @@
       var pendiente = String(m.proximoTurno || '') ? String(m.proximoTurno) : limpiar(r.pend);
       if (r.ia) return { categoria: ts[0] || 'otro', motivo: m.tratamiento, trabajos: r.ia, pendiente: pendiente, ia: true };
       if (!ts.length && !r.piezas.length && !/[\p{L}\p{N}]/u.test(r.hecho)) return { categoria: 'solo_pendiente', motivo: '', trabajos: [], pendiente: pendiente };
-      var trabajos = ts.map(function (t) { return { tipo: t, piezas: ORTO[t] || SIN_PIEZA[t] ? [] : r.piezas, caras: t === 'restauracion' ? r.caras : [] }; });
+      var conPieza = ts.filter(function (t) { return !ORTO[t] && !SIN_PIEZA[t]; });
+      var trabajos = ts.map(function (t) {
+        var ps = ORTO[t] || SIN_PIEZA[t] ? [] : (r.porTipo && r.porTipo[t] && r.porTipo[t].length ? r.porTipo[t] : (conPieza.length === 1 ? r.piezas : []));
+        return { tipo: t, piezas: ps, caras: t === 'restauracion' ? r.caras : [] };
+      });
       var out = { categoria: ts[0] || 'otro', motivo: limpiar(r.hecho), trabajos: trabajos, pendiente: pendiente };
       if (inferido) out.inferido = true;
       if (!ts.length) out.duda = true;

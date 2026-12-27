@@ -176,7 +176,16 @@
   .og-num.hecho { fill: var(--navy); font-weight: 800; } .og-num.pend { fill: var(--bloqueo); font-weight: 800; }
   .og-pastilla.hecho { fill: #e3e9f2; } .og-pastilla.pend { fill: #f9e1de; }
   .og-arc { font-size: 9px; letter-spacing: .22em; fill: #8d99ab; font-weight: 600; }
-  .og-arc-n { font-size: 19px; fill: var(--navy); font-weight: 800; font-family: 'Playfair Display', Georgia, serif; }
+  .og-arc-n { fill: var(--navy); font-weight: 800; letter-spacing: -.01em; }
+  .og-guia { stroke: #b9b2a3; stroke-width: 1; }
+  .og-ampliar { display: block; margin: 10px 0 0 auto; border: 1.5px solid var(--line); background: #fff; color: var(--navy); font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 10px; }
+  .og-modal { position: fixed; inset: 0; background: rgba(20,30,48,.45); z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .og-modal-caja { background: #fff; border-radius: 20px; width: min(1220px, 100%); max-height: 100%; overflow: auto; padding: 18px 22px; }
+  .og-modal-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .og-modal-cab h2 { margin: 0 auto 0 0; }
+  .og-modal-cerrar { border: none; background: var(--cream); width: 36px; height: 36px; border-radius: 50%; font-size: 16px; color: var(--navy); margin-left: 8px; }
+  .og-modal-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .og-modal-cuerpo { grid-template-columns: 1fr; } }
   .og-union { font-size: 11px; font-weight: 700; } .og-union-de { font-size: 10px; fill: #6b7890; }
   .og-lado { font-size: 9.5px; fill: #9aa5b5; }
   .og-orto { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--navy); margin: 4px 0 10px; }
@@ -798,6 +807,7 @@
         <h2>Odontograma</h2>
         <div class="og-estados"><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span></div>
       </div>
+      <button type="button" class="og-ampliar" id="og-ampliar">Ampliar ⤢</button>
       <div class="og-tabs" role="tablist">
         <button type="button" role="tab" class="og-tab activa" data-leche="0" aria-selected="true">Permanentes</button>
         <button type="button" role="tab" class="og-tab" data-leche="1" aria-selected="false">De leche</button>
@@ -978,6 +988,12 @@
   </div>
 </div>
 <button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy" aria-label="Contar qué se hizo hoy">+</button>
+<div class="og-modal hidden" id="og-modal" role="dialog" aria-modal="true" aria-labelledby="og-modal-titulo">
+  <div class="og-modal-caja">
+    <div class="og-modal-cab"><h2 id="og-modal-titulo">Odontograma</h2><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span><button type="button" class="og-modal-cerrar" id="og-modal-cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="og-modal-cuerpo"><div id="og-modal-dibujo"></div><div class="og-modal-lado"><div id="og-modal-detalle" class="og-detalle hidden"></div><div id="og-modal-leyenda" class="og-leyenda"></div></div></div>
+  </div>
+</div>
 <section class="visita hidden" id="visita" role="dialog" aria-labelledby="visita-titulo">
   <div class="visita-cabecera">
     <div><h2 id="visita-titulo">¿Qué se hizo hoy?</h2><p id="visita-paciente"></p></div>
@@ -2017,8 +2033,10 @@
     if (og.leche === null) og.leche = Odontograma.tieneLeche(est) && !Odontograma.tienePermanentes(est);
     document.querySelectorAll('.og-tab').forEach((t) => { const a = (t.dataset.leche === '1') === og.leche; t.classList.toggle('activa', a); t.setAttribute('aria-selected', String(a)); });
     const dibujo = document.getElementById('og-dibujo');
+    const modal = !document.getElementById('og-modal').classList.contains('hidden');
     dibujo.innerHTML = Odontograma.svg(est, { leche: og.leche, orto: og.orto, seleccion: og.sel });
-    dibujo.querySelectorAll('.og-diente').forEach((g) => {
+    if (modal) document.getElementById('og-modal-dibujo').innerHTML = Odontograma.svg(est, { leche: og.leche, orto: og.orto, seleccion: og.sel, disposicion: 'lado' });
+    document.querySelectorAll('#og-dibujo .og-diente, #og-modal-dibujo .og-diente').forEach((g) => {
       const elegir = () => { const p = Number(g.dataset.pieza); og.sel = og.sel === p ? null : p; renderOdontograma(); };
       g.addEventListener('click', elegir);
       g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir(); } });
@@ -2034,13 +2052,20 @@
       det.innerHTML = `<h3>Pieza ${og.sel}</h3>${items.length ? `<ul>${items.map((x) => `<li><span class="fecha">${escapeHtml(x.m.fecha)}</span> · ${escapeHtml((x.l && x.l.motivo) || x.m.tratamiento)}</li>`).join('')}</ul>` : '<p style="margin:0;color:var(--muted)">Sin trabajos cargados en esta pieza.</p>'}${pend.length ? `<p style="margin:8px 0 0;color:var(--bloqueo)"><strong>Pendiente:</strong> ${escapeHtml(pend.join(', '))}</p>` : ''}`;
       det.classList.remove('hidden');
     } else det.classList.add('hidden');
+    const detM = document.getElementById('og-modal-detalle'); detM.innerHTML = det.innerHTML; detM.classList.toggle('hidden', det.classList.contains('hidden'));
     // Leyenda: solo lo que tiene este paciente.
     const pres = Odontograma.presentes(est, { orto: og.orto }).filter((x) => x.piezas.some((p) => og.leche ? (typeof p === 'number' ? p > 50 : true) : (typeof p === 'number' ? p < 50 : true)));
     document.getElementById('og-leyenda').innerHTML = pres.length ? pres.map((x) => {
       const color = x.estado === 'hecho' ? Odontograma.COLORES.hecho : Odontograma.COLORES.pendiente;
       return `<div class="og-ley"><svg viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="#fff" stroke="${color}" stroke-width="1.4"${x.estado === 'pendiente' ? ' stroke-dasharray="3 2"' : ''}/>${Odontograma.icono(x.tipo === 'restauracion' ? 'restauracion' : x.tipo, color, 14, x.estado === 'pendiente')}</svg><span>${escapeHtml(x.nombre)}${x.estado === 'pendiente' ? ' <em style="color:var(--bloqueo);font-style:normal">(pendiente)</em>' : ''}</span><span class="piezas">${escapeHtml(x.piezas.join(', '))}</span></div>`;
     }).join('') : '<p class="og-nota" style="margin:0">Todavía no hay trabajos en piezas.</p>';
+    document.getElementById('og-modal-leyenda').innerHTML = document.getElementById('og-leyenda').innerHTML;
   }
+  function cerrarOgModal() { document.getElementById('og-modal').classList.add('hidden'); document.getElementById('og-ampliar').focus(); }
+  document.getElementById('og-ampliar').addEventListener('click', () => { document.getElementById('og-modal').classList.remove('hidden'); renderOdontograma(); document.getElementById('og-modal-cerrar').focus(); });
+  document.getElementById('og-modal-cerrar').addEventListener('click', cerrarOgModal);
+  document.getElementById('og-modal').addEventListener('click', (e) => { if (e.target.id === 'og-modal') cerrarOgModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('og-modal').classList.contains('hidden')) cerrarOgModal(); });
   // Dónde va: a la derecha de Movimientos en pantallas muy anchas; si no entra, en la columna de la
   // izquierda debajo de los datos (es angosta y alta, le queda justa); en celular, debajo de todo.
   function ubicarOdontograma() {

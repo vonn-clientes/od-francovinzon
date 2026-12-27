@@ -199,7 +199,8 @@
     return '<g transform="translate(' + (-t / 2) + ',' + (-t / 2) + ') scale(' + (t / 24) + ')" fill="none" stroke="' + color + '" color="' + color + '" stroke-width="' + (discontinuo ? 2 : 2.3) + '" stroke-linecap="round" stroke-linejoin="round">' + dib + '</g>';
   }
 
-  function arcada(orden, superior, cx, cy, rx, ry, leche) {
+  function arcada(orden, superior, cx, cy, rx, ry, leche, E) {
+    E = E || 1;
     var anchos = orden.map(function (p) { return (leche ? ANCHO_LECHE : ANCHO)[p % 10]; });
     var total = anchos.reduce(function (a, b) { return a + b; }, 0); var acum = 0; var max = leche ? 1.45 : 1.6;
     return orden.map(function (p, i) {
@@ -209,7 +210,7 @@
       var y = superior ? cy - ry * Math.cos(th) : cy + ry * Math.cos(th);
       var ang = superior ? th * 180 / Math.PI + 180 : -th * 180 / Math.PI;
       var grande = leche ? n >= 4 : n >= 6;
-      return { pieza: p, x: x, y: y, ang: ang, th: th, w: anchos[i] * 30, h: grande ? 31 : n >= 4 ? 27 : n === 3 ? 28 : 24 };
+      return { pieza: p, x: x, y: y, ang: ang, th: th, w: anchos[i] * 30 * E, h: (grande ? 31 : n >= 4 ? 27 : n === 3 ? 28 : 24) * E };
     });
   }
 
@@ -219,12 +220,17 @@
   function svg(est, op) {
     op = op || {}; est = est || { dientes: {}, uniones: [], orto: {} };
     var col = op.colores || COLORES; var leche = !!op.leche; var verOrto = op.orto !== false;
-    var W = 280, H = 640, partes = [], numeros = [], posicion = {};
-    var defs = '<defs><radialGradient id="og-esmalte" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f8f6f1"/><stop offset="1" stop-color="#e8e2d5"/></radialGradient>'
-      + '<filter id="og-sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#6b5f45" flood-opacity=".22"/></filter>'
+    // Dos disposiciones: 'columna' (superior arriba, inferior abajo) para la ficha, 'lado' (una al lado de la otra) para la vista ampliada.
+    var lado = op.disposicion === 'lado';
+    var W = lado ? 830 : 330, H = lado ? 500 : 720, partes = [], numeros = [], posicion = {};
+    var E = lado ? (leche ? 1.75 : 1.45) : (leche ? 1.4 : 1.16);
+    var defs = '<defs><radialGradient id="og-esmalte" cx="36%" cy="30%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbfaf7"/><stop offset=".85" stop-color="#ebe6dc"/><stop offset="1" stop-color="#d9d1c2"/></radialGradient>' + '<filter id="og-suave"><feGaussianBlur stdDeviation=".55"/></filter>'
+      + '<filter id="og-sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#5d5240" flood-opacity=".28"/></filter>'
       + '<pattern id="og-rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.pendiente + '" stroke-width="2"/></pattern>'
       + '<pattern id="og-rayado-h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><path d="M0 0V4" stroke="' + col.hecho + '" stroke-width="2"/></pattern></defs>';
-    var arcos = leche ? [[SUP_L, true, W / 2, 275, 78, 160], [INF_L, false, W / 2, 365, 78, 160]] : [[SUP, true, W / 2, 285, 100, 215], [INF, false, W / 2, 355, 100, 215]];
+    var arcos = lado
+      ? (leche ? [[SUP_L, true, 210, 410, 120, 300], [INF_L, false, 620, 90, 120, 300]] : [[SUP, true, 210, 420, 136, 330], [INF, false, 620, 80, 136, 330]])
+      : (leche ? [[SUP_L, true, W / 2, 300, 86, 200], [INF_L, false, W / 2, 420, 86, 200]] : [[SUP, true, W / 2, 312, 110, 245], [INF, false, W / 2, 408, 110, 245]]);
     // Ortodoncia inferida: aparato puesto en una arcada => brackets de 15 a 25 (35 a 45) y tubos en los 6.
     var ortoAuto = {};
     if (verOrto && !leche) {
@@ -232,8 +238,8 @@
       if (est.orto.inf) { [45, 44, 43, 42, 41, 31, 32, 33, 34, 35].forEach(function (p) { ortoAuto[p] = 'bracket'; }); ortoAuto[36] = ortoAuto[46] = 'tubo'; }
     }
     arcos.forEach(function (a) {
-      var pos = arcada(a[0], a[1], a[2], a[3], a[4], a[5], leche);
-      partes.push('<path d="' + pos.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' ') + '" fill="none" stroke="#f1ede4" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>');
+      var pos = arcada(a[0], a[1], a[2], a[3], a[4], a[5], leche, E);
+      partes.push('<path d="' + pos.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' ') + '" fill="none" stroke="#efeadf" stroke-width="' + (46 * E).toFixed(0) + '" stroke-linecap="round" stroke-linejoin="round"/>');
       pos.forEach(function (q) {
         posicion[q.pieza] = q;
         var e = est.dientes[q.pieza] || { hecho: {}, pendiente: {}, caras: {}, carasPend: {}, historia: [] };
@@ -260,8 +266,10 @@
             if (e.caras[c]) g.push('<path d="' + z[c] + '" fill="' + (e.caras[c] === 'caries' ? 'url(#og-rayado-h)' : col.hecho) + '" opacity="' + (e.caras[c] === 'caries' ? 1 : 0.9) + '" clip-path="url(#' + id + ')"/>');
             else if (e.carasPend[c]) g.push('<path d="' + z[c] + '" fill="' + (e.carasPend[c] === 'caries' ? 'url(#og-rayado)' : col.pendiente) + '" opacity="' + (e.carasPend[c] === 'caries' ? 1 : 0.3) + '" clip-path="url(#' + id + ')"/>');
           });
-          if (gr) { if (gr.s) g.push('<path transform="' + gr.tr + '" d="' + gr.s + '" vector-effect="non-scaling-stroke" stroke="#cfc8b9" stroke-width="0.9" fill="none" stroke-linecap="round"/>'); }
+          if (gr) { if (gr.s) g.push('<path transform="' + gr.tr + '" d="' + gr.s + '" vector-effect="non-scaling-stroke" stroke="#b9ae99" stroke-width="' + (1.5 * E).toFixed(2) + '" fill="none" stroke-linecap="round" opacity=".55" filter="url(#og-suave)"/>'); }
           else { var s = surcos(n, q.w, q.h, leche); if (s) g.push('<path d="' + s + '" stroke="#cfc8b9" stroke-width="1" fill="none" stroke-linecap="round"/>'); }
+          var marcaH = Object.keys(e.hecho).length || Object.keys(e.caras).length, marcaP = Object.keys(e.pendiente).length || Object.keys(e.carasPend).length;
+          if ((marcaH || marcaP) && !hay('corona')) g.push(contorno('fill="none" stroke="' + (marcaP ? col.pendiente : col.hecho) + '" stroke-width="1.5"' + (marcaP && !marcaH ? ' stroke-dasharray="3 2"' : '') + ' opacity=".85"'));
           if (hay('corona')) g.push(contorno('fill="none" stroke="' + (hay('corona') === 'h' ? col.hecho : col.pendiente) + '" stroke-width="2.4"' + (hay('corona') === 'p' ? ' stroke-dasharray="3 2"' : '')));
         }
         g.push('</g>');
@@ -276,18 +284,21 @@
         if (!k && ortoAuto[q.pieza] && !ausente && !Object.keys(e.caras).length && !Object.keys(e.carasPend).length) { k = ortoAuto[q.pieza]; estado = 'o'; }
         if (k && !(ausente && k === 'extraccion' && !e.pendiente.extraccion && false)) {
           var c = estado === 'h' ? col.hecho : estado === 'p' ? col.pendiente : col.orto;
-          var t = q.w > 26 ? 16 : 13;
-          g.push('<rect x="' + (-t / 2 - 3) + '" y="' + (-t / 2 - 3) + '" width="' + (t + 6) + '" height="' + (t + 6) + '" rx="5" fill="#fff" stroke="' + c + '" stroke-width="1.3"' + (estado === 'p' ? ' stroke-dasharray="2.5 2"' : '') + '/>');
+          var t = (q.w > 26 * E ? 16 : 13) * Math.min(E, 1.5);
+          if (estado === 'o') t *= 0.85;
+          else g.push('<rect x="' + (-t / 2 - 3) + '" y="' + (-t / 2 - 3) + '" width="' + (t + 6) + '" height="' + (t + 6) + '" rx="5" fill="#fff" stroke="' + c + '" stroke-width="1.3"' + (estado === 'p' ? ' stroke-dasharray="2.5 2"' : '') + '/>');
           g.push(icono(k, c, t, estado === 'p'));
         }
         g.push('</g>');
         partes.push(g.join(''));
         // Número afuera del arco, con pastilla de color si hay algo.
         var dx = Math.sin(q.th), dy = a[1] ? -Math.cos(q.th) : Math.cos(q.th);
-        var lx = q.x + dx * 31, ly = q.y + dy * 31;
+        var d0 = q.h * 0.62, d1 = q.h * 0.62 + 6 * E, dl = q.h * 0.62 + 17 * E;
+        numeros.push('<line x1="' + (q.x + dx * d0).toFixed(1) + '" y1="' + (q.y + dy * d0).toFixed(1) + '" x2="' + (q.x + dx * d1).toFixed(1) + '" y2="' + (q.y + dy * d1).toFixed(1) + '" class="og-guia"/>');
+        var lx = q.x + dx * dl, ly = q.y + dy * dl;
         var hecho = Object.keys(e.hecho).length || Object.keys(e.caras).length; var pend = Object.keys(e.pendiente).length || Object.keys(e.carasPend).length;
         var clase = pend ? 'pend' : hecho ? 'hecho' : '';
-        numeros.push((clase ? '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="10.5" class="og-pastilla ' + clase + '"/>' : '') + '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3.8).toFixed(1) + '" text-anchor="middle" class="og-num ' + clase + '">' + q.pieza + '</text>');
+        numeros.push((clase ? '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="' + (10.5 * Math.min(E, 1.4)).toFixed(1) + '" class="og-pastilla ' + clase + '"/>' : '') + '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3.8 * Math.min(E, 1.4)).toFixed(1) + '" text-anchor="middle" class="og-num ' + clase + '" style="font-size:' + (10.5 * Math.min(E, 1.4)).toFixed(1) + 'px">' + q.pieza + '</text>');
       });
     });
     // Puentes y contenciones: línea que une las piezas.
@@ -300,13 +311,14 @@
       [ps[0], ps[ps.length - 1]].forEach(function (p) { partes.push('<circle cx="' + posicion[p].x.toFixed(1) + '" cy="' + posicion[p].y.toFixed(1) + '" r="3.4" fill="' + c + '"/>'); });
       etiquetas[esSuperior(ps[0]) ? 'sup' : 'inf'].push({ txt: INFO[u.tipo].nombre + (u.pendiente ? ' (pendiente)' : ''), de: ps[0] + ' a ' + ps[ps.length - 1], c: c });
     });
-    var cy1 = leche ? 205 : 190, cy2 = leche ? 438 : 452;
-    partes.push('<text x="' + W / 2 + '" y="' + cy1 + '" text-anchor="middle" class="og-arc">ARCADA</text><text x="' + W / 2 + '" y="' + (cy1 + 21) + '" text-anchor="middle" class="og-arc-n">Superior</text>');
-    partes.push('<text x="' + W / 2 + '" y="' + cy2 + '" text-anchor="middle" class="og-arc">ARCADA</text><text x="' + W / 2 + '" y="' + (cy2 + 21) + '" text-anchor="middle" class="og-arc-n">Inferior</text>');
-    [['sup', cy1 + 46], ['inf', cy2 + 46]].forEach(function (z) {
-      etiquetas[z[0]].slice(0, 2).forEach(function (t, i) { partes.push('<text x="' + W / 2 + '" y="' + (z[1] + i * 30) + '" text-anchor="middle" class="og-union" fill="' + t.c + '">' + esc(t.txt) + '</text><text x="' + W / 2 + '" y="' + (z[1] + i * 30 + 14) + '" text-anchor="middle" class="og-union-de">' + esc(t.de) + '</text>'); });
-    });
-    partes.push('<text x="14" y="325" class="og-lado">← Derecha</text><text x="' + (W - 14) + '" y="325" text-anchor="end" class="og-lado">Izquierda →</text>');
+    var tit = function (x, y, nombre, lista) {
+      var fs = lado ? 30 : 20;
+      partes.push('<text x="' + x + '" y="' + y + '" text-anchor="middle" class="og-arc" style="font-size:' + (lado ? 12 : 9) + 'px">ARCADA</text><text x="' + x + '" y="' + (y + fs + 2) + '" text-anchor="middle" class="og-arc-n" style="font-size:' + fs + 'px">' + nombre + '</text>');
+      partes.push('<text x="' + (x - 8) + '" y="' + (y + fs + 24) + '" text-anchor="end" class="og-lado">← Derecha</text><line x1="' + x + '" y1="' + (y + fs + 14) + '" x2="' + x + '" y2="' + (y + fs + 28) + '" stroke="#c9c2b2"/><text x="' + (x + 8) + '" y="' + (y + fs + 24) + '" text-anchor="start" class="og-lado">Izquierda →</text>');
+      lista.slice(0, 2).forEach(function (t, i) { var yy = y + fs + 50 + i * 30; partes.push('<text x="' + x + '" y="' + yy + '" text-anchor="middle" class="og-union" fill="' + t.c + '">' + esc(t.txt) + '</text><text x="' + x + '" y="' + (yy + 14) + '" text-anchor="middle" class="og-union-de">' + esc(t.de) + '</text>'); });
+    };
+    if (lado) { tit(arcos[0][2], arcos[0][3] - arcos[0][5] * 0.42, 'Superior', etiquetas.sup); tit(arcos[1][2], arcos[1][3] + arcos[1][5] * 0.28, 'Inferior', etiquetas.inf); }
+    else { tit(W / 2, arcos[0][3] - arcos[0][5] * 0.5, 'Superior', etiquetas.sup); tit(W / 2, arcos[1][3] + arcos[1][5] * 0.22, 'Inferior', etiquetas.inf); }
     return '<svg class="og-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Odontograma">' + defs + partes.join('') + numeros.join('') + '</svg>';
   }
 

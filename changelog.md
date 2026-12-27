@@ -5,6 +5,12 @@
 
 # Changelog
 
+## 2026-12-27 — Chat de visita: cancelar, dictado por voz y recuadro "Para este turno"
+- Dictado más robusto: cartel rojo "Escuchando… hablá ahora / Te escucho…" con botón Parar y la caja marcada; se reinicia solo cuando el navegador corta (Safari frase por frase) y avisa por qué no anda (permiso, sin micrófono, sin internet, no escuchó nada).
+- Chat "¿Qué se hizo hoy?": botón Cancelar en el resumen (no guarda nada) y micrófono para dictar (Web Speech API, es-AR; se oculta si el navegador no lo soporta).
+- La IA anota varias cosas hechas en la misma pieza como trabajos separados.
+- Ficha: recuadro "Para este turno" arriba de Tratamientos: cuándo vino por última vez, qué se hizo y qué quedó para hacer (campo proximoTurno o lo escrito después de "p.t"). Sin montos ni pagos (`Tratamientos.ultimaVisita`/`sinPlata`).
+
 ## 2026-11-26 — /pacientes: el cuadro de confirmar "Borrar foto" quedaba tapado por el visor
 - `#confirm-overlay` pasa a `z-index: 1000` (antes 998, el visor de fotos era 999) y el aviso (toast) a 1001. Test nuevo que cuida el orden de capas (105 tests en verde).
 
@@ -859,3 +865,17 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - Panel "Tratamientos" arriba de la ficha: varios a la vez, cada uno con "En tratamiento de X hace Y", botón "Finalizar tratamiento" (pide la fecha) e historial con inicio, fin y duración. Se puede editar, reabrir y eliminar.
 - Se guarda en `tratamientos: [{ id, nombre, inicio, fin }]` (fechas `aaaa-mm-dd`, `fin` vacío = en curso) dentro de `ficha_json`; sin migración de base. Acciones `tratamiento-agregar|editar|finalizar|reabrir|eliminar` en `api/gestion/pacientes.js` + `lib/fichaMotor.js`. Solo Supabase: la planilla de Google no tiene dónde guardarlo. Fusionar fichas conserva los de ambas.
 - No toca saldos ni movimientos. El campo "Plan de tratamiento" sigue igual. Cálculo del tiempo en `assets/tratamientos.js`. Tests: `tests/tratamientos.test.js`.
+
+## 2026-12-21 — Intérprete de visitas con Claude (sin pantalla todavía)
+- `lib/interpreteVisita.js` + acción `interpretar-visita` en `api/gestion/pacientes.js` (GESTION_KEY): convierte lo que cuenta el odontólogo en motivo, trabajos (tipo, piezas, caras), costo, pago, forma de pago y próximo turno. No escribe en la ficha. Saca nombre y DNI antes de mandar el texto. Requiere `ANTHROPIC_API_KEY` en Vercel; opcional `VISITA_MODELO`.
+## 2026-12-21 — /pacientes: sin Lucía, "Motivo" y ancho completo
+- Se sacó el asistente público (Lucía) de `/pacientes`: es solo para la web pública.
+- En Movimientos la columna y el campo "Tratamiento" pasan a llamarse "Motivo" (solo texto en pantalla; el dato sigue siendo `tratamiento`).
+- La página usa hasta 1760 px de ancho (antes 1240).
+
+## 2026-12-21 — Chat "+" en la ficha
+- Botón "+" abajo al medio: el odontólogo cuenta la visita con sus palabras, la IA pregunta lo que falta y muestra un resumen; recién con "Confirmar y guardar" pasa a Movimientos. Si la IA falla, ofrece cargarlo a mano.
+- Se guarda con la acción `visita-guardar` (solo Supabase, nunca cae a la planilla): un movimiento por forma de pago, todos con el mismo `visitaId`, que hace que reintentar o corregir reemplace en vez de duplicar.
+- El primer movimiento lleva `trabajos` (tipo, piezas, caras) y `proximoTurno`. Para leer trabajos usar siempre `trabajosVigentes()` (`lib/fichaMotor.js`): descarta anulados y motivos cambiados a mano.
+- Con dólares de por medio se muestra y se puede cambiar de qué deuda se descuenta el pago. El formulario manual suma "Próximo turno".
+- Si la IA falla se muestra el código del motivo y se avisa (`avisarFallo`), sin el texto de la visita.

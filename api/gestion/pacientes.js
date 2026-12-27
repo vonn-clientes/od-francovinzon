@@ -1,4 +1,5 @@
 import '../../lib/guardiaSupabase.js';
+import { interpretarVisita } from '../../lib/interpreteVisita.js';
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
 // CLAUDE.md). Lecturas van por GET con `modo`, escrituras por POST con `accion` —
@@ -254,7 +255,7 @@ export default async function handler(req, res) {
 async function despacharPost(req, res) {
   if (!claveValida(req.body.key)) return res.status(401).json({ error: 'unauthorized' });
   const { accion } = req.body;
-  const mutadoras = new Set(['crear','actualizar-campo','actualizar-paciente-central','fusionar','confirmar-match','movimiento-agregar','movimiento-editar','movimiento-anular','movimiento-limpiar','prestacion-agregar','prestacion-editar','prestacion-eliminar','completar-telefono-turno']);
+  const mutadoras = new Set(['crear','actualizar-campo','actualizar-paciente-central','fusionar','confirmar-match','visita-guardar','movimiento-agregar','movimiento-editar','movimiento-anular','movimiento-limpiar','prestacion-agregar','prestacion-editar','prestacion-eliminar','completar-telefono-turno']);
   if (process.env.SUPABASE_SYNC_ON_WRITE !== '1' || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY || !mutadoras.has(accion)) {
     return despacharPostOriginal(req, res);
   }
@@ -279,7 +280,7 @@ async function despacharPost(req, res) {
       if (ids.size === 0) {
         try { await conTimeout(sincronizarDelta({ limite: 5 }), 4000); } catch {}
       }
-      if (['completar-telefono-turno','confirmar-match','movimiento-agregar','movimiento-editar','movimiento-anular','movimiento-limpiar','prestacion-agregar','prestacion-editar','prestacion-eliminar'].includes(accion)) await espejarTurnosBestEffort();
+      if (['completar-telefono-turno','confirmar-match','visita-guardar','movimiento-agregar','movimiento-editar','movimiento-anular','movimiento-limpiar','prestacion-agregar','prestacion-editar','prestacion-eliminar'].includes(accion)) await espejarTurnosBestEffort();
     }
   } catch { /* la respuesta del handler conserva prioridad */ }
   if (!capturado) return res.status(500).json({ error: 'Error inesperado.' });
@@ -304,6 +305,22 @@ async function despacharPostOriginal(req, res) {
   const handlers = { 'movimiento-agregar': movimientoAgregar, 'movimiento-editar': movimientoEditar, 'movimiento-anular': movimientoAnular, 'movimiento-limpiar': movimientoLimpiar, 'prestacion-agregar': prestacionAgregar, 'prestacion-editar': prestacionEditar, 'prestacion-eliminar': prestacionEliminar };
   if (handlers[a]) return handlers[a](req, res);
   if (ACCIONES_TRATAMIENTO.has(a)) return guardarTratamiento(req, res);
+  if (a === 'visita-guardar') {
+    const { id, visitaId, fecha, movimientos, trabajos, proximoTurno } = req.body;
+    if (!id) return res.status(400).json({ success: false, message: 'Falta la ficha.' });
+    if (await intentarEscrituraFicha(id, a, { visitaId, fecha, movimientos, trabajos, proximoTurno }, res, { success: true })) return;
+    // Sin Supabase no se cae a la planilla de Google: ahí no se podría evitar un duplicado.
+    return res.status(503).json({ success: false, message: 'No se pudo guardar. Reintentá en unos segundos.' });
+  }
+  if (a === 'interpretar-visita') {
+    // Solo entiende el texto y lo devuelve ordenado; no escribe en la ficha.
+    const r = await interpretarVisita({ mensajes: req.body.mensajes, paciente: req.body.paciente });
+    if (r.ok) return res.status(200).json({ success: true, visita: r.visita });
+    // El motivo técnico (nunca el texto de la visita) se muestra y se avisa, para poder arreglarlo.
+    console.error('[interpretar-visita]', r.motivo, r.detalle || '');
+    if (r.motivo !== 'sin_texto') await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: `interpretar-visita: ${r.motivo}`, error: new Error(r.detalle || r.motivo) });
+    return res.status(503).json({ success: false, motivo: r.motivo, detalle: r.detalle || '', message: 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.' });
+  }
   return res.status(400).json({ error: 'acción inválida' });
 }
 
@@ -722,7 +739,10 @@ async function intentarEscrituraFicha(id, accion, body, res, respuestaOk) {
     const ficha = { ...resultado.ficha, fichaJson: resultado.ficha };
     await conTimeout(cliente.sincronizarFicha(construirPayload(id, ficha, { driveModifiedTime: resultado.ficha.driveModifiedTime })), 2500);
   } catch { /* La escritura primaria ya quedó confirmada; la sincronización derivada es best-effort. */ }
-  if (accion === 'movimiento-agregar' && (body.tratamiento || Number(body.debe) > 0 || Number(body.haber) > 0 || body.formaPago)) {
+  if (accion === 'visita-guardar') {
+    const fechaISO = fechaMovimientoAISO(body.fecha || '');
+    if (fechaISO) await confirmarTurnosDeFichaEnFecha({ fichaId: id, fechaISO }).catch(() => {});
+  } else if (accion === 'movimiento-agregar' && (body.tratamiento || Number(body.debe) > 0 || Number(body.haber) > 0 || body.formaPago)) {
     const fechaISO = fechaMovimientoAISO(body.fecha || '');
     if (fechaISO) await confirmarTurnosDeFichaEnFecha({ fichaId: id, fechaISO }).catch(() => {});
   } else if (accion === 'movimiento-editar' && body.confirmarAuto) {
@@ -1773,6 +1793,7 @@ async function guardarTratamiento(req, res) {
 async function movimientoAgregar(req, res) {
   const { id, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion } = req.body;
   const moneda = { monedaDebe, monedaHaber, aplicaA, cotizacion };
+  const proximo = req.body.proximoTurno !== undefined ? { proximoTurno: req.body.proximoTurno } : {};
   // Fecha obligatoria para movimientos NUEVOS (ver el pedido, 2026-08-20) — elimina la
   // posibilidad de que exista una fila con datos reales pero sin fecha, que fue
   // justamente el patrón que causó el incidente de Karen Schneider. No aplica a editar
@@ -1780,7 +1801,7 @@ async function movimientoAgregar(req, res) {
   // protegidos por el fix de primeraFilaLibre() sin necesitar migración.
   if (!id || !fecha || !String(fecha).trim()) return res.status(400).json({ success: false, message: 'Falta fecha.' });
 
-  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
+  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...proximo }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
 
   const sheets = getPacientesSheetsClient();
   let fila;
@@ -1818,7 +1839,7 @@ async function movimientoEditar(req, res) {
   const { id, fila, fecha, tratamiento, debe, haber, formaPago, confirmarAuto, monedaDebe, monedaHaber, aplicaA, cotizacion } = req.body;
   const moneda = { monedaDebe, monedaHaber, aplicaA, cotizacion };
   if (!id || (!fila && !req.body.idRegistro)) return res.status(400).json({ success: false, message: 'Falta fila.' });
-  const body = { fila, idRegistro: req.body.idRegistro, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion, confirmarAuto };
+  const body = { fila, idRegistro: req.body.idRegistro, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion, confirmarAuto, ...(req.body.proximoTurno !== undefined ? { proximoTurno: req.body.proximoTurno } : {}) };
   if (await intentarEscrituraFicha(id, 'movimiento-editar', body, res, { success: true })) return;
 
   try {

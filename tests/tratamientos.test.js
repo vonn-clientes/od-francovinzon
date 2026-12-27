@@ -59,3 +59,22 @@ test('duración en palabras', () => {
   assert.equal(haceCuanto('2026-12-21', '2026-12-21'), 'desde hoy');
   assert.equal(haceCuanto('2026-04-21', '2026-12-21'), 'hace 8 meses');
 });
+test('para este turno: última visita y lo pendiente, sin plata', () => {
+  const { ultimaVisita } = globalThis.Tratamientos;
+  const movs = [
+    { fecha: '1/11/2026', fila: 18, tratamiento: 'Extracción de 48' },
+    { fecha: '10/12/2026', fila: 19, tratamiento: 'tallado p perno 300000 total p.t cementar perno en 15' },
+    { fecha: '15/12/2026', fila: 20, tratamiento: 'Entrega de dinero' },
+    { fecha: '20/12/2026', fila: 21, tratamiento: 'Rest 36', anulado: true },
+  ];
+  const u = ultimaVisita(movs, '2026-12-21');
+  assert.equal(u.fecha, '2026-12-10');
+  assert.equal(u.hecho, 'Tallado p perno');
+  assert.equal(u.pendiente, 'Cementar perno en 15');
+  assert.equal(u.hace, 'hace 11 días');
+  const v = ultimaVisita([{ fecha: '20/12/2026', tratamiento: 'Restauración estética en pieza 36', proximoTurno: 'Raspaje y alisado inferior' }], '2026-12-21');
+  assert.deepEqual([v.hecho, v.pendiente], ['Restauración estética en pieza 36', 'Raspaje y alisado inferior']);
+  assert.equal(ultimaVisita([{ fecha: '1/12/2026', tratamiento: 'Entrego' }], '2026-12-21'), null);
+  const w = ultimaVisita([{ fecha: '1/12/2026', tratamiento: '16x22 niti sup, debe 100 dolares { el costo es 100000 }' }], '2026-12-21');
+  assert.equal(w.hecho, '16x22 niti sup');
+});

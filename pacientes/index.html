@@ -31,7 +31,7 @@
   .login-box button { width: 100%; background: var(--navy); color: var(--white); border: none; padding: 11px; border-radius: 10px; font-weight: 600; }
   .login-error { color: var(--bloqueo); font-size: 12.5px; margin-top: 10px; min-height: 16px; }
 
-  #app { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; opacity: 0; }
+  #app { max-width: 1760px; margin: 0 auto; padding: 20px 16px 60px; opacity: 0; }
   #app.fade-in { opacity: 1; transition: opacity .2s ease; }
   .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .topbar img { width: 190px; max-width: 50vw; height: auto; }
@@ -57,7 +57,7 @@
       display: block; width: 260px; flex-shrink: 0; position: sticky; top: 20px;
       background: var(--white); border-radius: 16px; padding: 20px; box-shadow: 0 1px 8px rgba(30,58,95,.06);
     }
-    .main-content { max-width: 900px; margin: 0; flex: 1; min-width: 0; }
+    .main-content { max-width: none; margin: 0; flex: 1; min-width: 0; }
   }
   .sidebar h1 { font-size: 19px; margin-bottom: 4px; }
   .sidebar-date { color: var(--muted); font-size: 12.5px; text-transform: capitalize; margin-bottom: 16px; }
@@ -78,9 +78,10 @@
   /* Detalle de ficha: "Datos del paciente" a la izquierda, Estado financiero +
      Movimientos a la derecha, en vez de todo apilado — mismo breakpoint que el sidebar. */
   .ficha-columns { display: block; }
-  @media (min-width: 1000px) {
-    .ficha-columns { display: grid; grid-template-columns: 296px 1fr; gap: 20px; align-items: start; }
+  @media (min-width: 1200px) {
+    .ficha-columns { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 20px; align-items: start; }
   }
+  @media (min-width: 1500px) { .ficha-columns { grid-template-columns: 400px minmax(0, 1fr); } }
 
   .search-box { flex: 1; background: var(--white); border-radius: 14px; padding: 4px 4px 4px 14px; display: flex; align-items: center; box-shadow: 0 1px 8px rgba(30,58,95,.06); }
   .search-box input { flex: 1; border: none; background: transparent; padding: 10px 6px; }
@@ -154,6 +155,12 @@
   /* Tratamientos con inicio y fin: van arriba de todo en la ficha, en letra grande (Franco
      usa lupa). Un renglón por tratamiento en curso; los terminados quedan en el historial. */
   .trat-panel { padding: 16px 18px; }
+  .prox-panel { padding: 16px 18px; border-left: 5px solid var(--gold); }
+  .prox-panel h2 { margin: 0 0 8px; }
+  .prox-linea { font-size: 17px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+  .prox-linea + .prox-linea { margin-top: 6px; }
+  .prox-linea strong { color: var(--navy); }
+  .prox-cuando { color: var(--muted); font-size: 14px; }
   .trat-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .trat-cabecera h2 { margin: 0; }
   .trat-vacio { color: var(--muted); font-size: 14px; margin-top: 8px; }
@@ -169,6 +176,60 @@
   .trat-historial td { overflow-wrap: anywhere; }
   .trat-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
   .trat-form h3 { font-size: 15px; margin-bottom: 12px; }
+
+  /* Chat "+" de la ficha: se cuenta la visita con palabras y pasa a Movimientos. Letra grande. */
+  .visita-abrir { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70; width: 68px; height: 68px; border-radius: 50%; border: 4px solid var(--white); background: var(--gold); color: var(--white); font-size: 34px; line-height: 1; font-weight: 600; box-shadow: 0 8px 26px rgba(30,58,95,.32); }
+  .visita-abrir:hover { filter: brightness(1.05); }
+  .visita-abrir:active:not(:disabled) { transform: translateX(-50%) scale(.95); }
+  .visita-abrir:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+  #vista-ficha { padding-bottom: 90px; }
+  .visita { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 80; width: min(640px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 40px)); display: flex; flex-direction: column; background: var(--white); border-radius: 22px; box-shadow: 0 18px 60px rgba(30,58,95,.34); overflow: hidden; }
+  .visita-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; background: var(--navy); }
+  .visita-cabecera h2 { color: var(--white); font-size: 18px; }
+  .visita-cabecera p { color: rgba(255,255,255,.78); font-size: 13.5px; margin-top: 1px; }
+  .visita-cerrar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; border: none; background: rgba(255,255,255,.16); color: var(--white); font-size: 16px; }
+  .visita-mensajes { flex: 1; overflow-y: auto; padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 10px; background: var(--cream); }
+  .visita-msj { max-width: 86%; padding: 11px 15px; border-radius: 18px; font-size: 17px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .visita-msj.el { align-self: flex-start; background: var(--white); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .visita-msj.yo { align-self: flex-end; background: var(--navy); color: var(--white); border-bottom-right-radius: 6px; }
+  .visita-msj.pensando { color: var(--muted); }
+  .visita-resumen { background: var(--white); border: 1.5px solid var(--gold); border-radius: 18px; padding: 16px 18px; }
+  .visita-resumen dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; font-size: 17px; line-height: 1.35; align-items: baseline; }
+  .visita-resumen dt { color: var(--muted); font-size: 14px; }
+  .visita-resumen dd { color: var(--navy); font-weight: 600; overflow-wrap: anywhere; }
+  .visita-resumen input { font-size: 16px; padding: 6px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--cream); color: var(--navy); }
+  .visita-guardar { width: 100%; margin-top: 15px; padding: 15px; border: none; border-radius: 13px; background: var(--confirmado); color: var(--white); font-size: 17px; font-weight: 700; }
+  .visita-nota { color: var(--muted); font-size: 13.5px; text-align: center; margin-top: 9px; }
+  .visita-manual { align-self: flex-start; }
+  .visita-form { display: flex; align-items: flex-end; gap: 10px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .visita-form textarea { flex: 1; min-height: 50px; max-height: 150px; resize: none; padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 15px; background: var(--cream); font-size: 17px; line-height: 1.35; }
+  .visita-form textarea:focus { outline: none; border-color: var(--gold); }
+  .visita-mic { width: 50px; height: 50px; flex-shrink: 0; border: 1.5px solid var(--line); border-radius: 15px; background: var(--white); color: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .visita-mic svg { width: 22px; height: 22px; }
+  .visita-mic.grabando { background: #c0392b; border-color: #c0392b; color: var(--white); animation: latido 1.2s ease-in-out infinite; }
+  @keyframes latido { 50% { box-shadow: 0 0 0 7px rgba(192,57,43,.18); } }
+  .visita-escuchando { display: flex; align-items: center; gap: 10px; margin: 0 14px 10px; padding: 11px 15px; border-radius: 13px; background: #c0392b; color: var(--white); font-size: 16px; font-weight: 700; }
+  .visita-escuchando .ondas { display: flex; gap: 3px; align-items: center; height: 20px; }
+  .visita-escuchando .ondas i { display: block; width: 4px; height: 6px; border-radius: 2px; background: var(--white); animation: onda 0.9s ease-in-out infinite; }
+  .visita-escuchando .ondas i:nth-child(2) { animation-delay: .15s; } .visita-escuchando .ondas i:nth-child(3) { animation-delay: .3s; } .visita-escuchando .ondas i:nth-child(4) { animation-delay: .45s; }
+  .visita-escuchando.esperando .ondas i { animation: none; opacity: .6; }
+  .visita-escuchando .parar { margin-left: auto; padding: 7px 13px; border: 1.5px solid var(--white); border-radius: 10px; background: transparent; color: var(--white); font-size: 15px; font-weight: 700; }
+  @keyframes onda { 50% { height: 20px; } }
+  .visita-form.dictando textarea { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192,57,43,.15); }
+  @media (prefers-reduced-motion: reduce) { .visita-mic.grabando, .visita-escuchando .ondas i { animation: none; } }
+  .visita-botones { display: flex; gap: 10px; margin-top: 15px; }
+  .visita-botones .visita-guardar { margin-top: 0; flex: 1; }
+  .visita-cancelar { padding: 15px 18px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
+  .visita-enviar { height: 50px; padding: 0 20px; border: none; border-radius: 15px; background: var(--gold); color: var(--white); font-size: 16px; font-weight: 700; }
+  .visita-resumen select { font-size: 16px; padding: 6px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--cream); color: var(--navy); }
+  .visita-codigo { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+  /* En pantallas angostas "Solucionar problema" (abajo a la derecha) taparía el "+" y Enviar. */
+  @media (max-width: 1199px) {
+    .visita-abrir { bottom: 96px; }
+    .visita { bottom: 96px; max-height: min(720px, calc(100dvh - 108px)); }
+    #vista-ficha { padding-bottom: 170px; }
+  }
+  .mov-proximo { color: var(--muted); font-size: 13px; margin-top: 3px; }
 
   /* Tabla de movimientos agrandada, mismo motivo. */
   .mov-table { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -572,6 +633,10 @@
       <span id="ficha-load-error-text">No se pudo cargar la ficha.</span>
       <button type="button" id="ficha-retry">Reintentar</button>
     </div>
+    <div class="panel prox-panel hidden" id="panel-proximo" aria-live="polite">
+      <h2>Para este turno</h2>
+      <div id="prox-contenido"></div>
+    </div>
     <div class="panel trat-panel" id="panel-tratamientos">
       <div class="trat-cabecera">
         <h2>Tratamientos</h2>
@@ -669,7 +734,7 @@
       <div class="mov-table-wrap">
         <table class="mov-table">
           <thead>
-            <tr><th>Fecha</th><th>Tratamiento</th><th>Debe</th><th>Haber</th><th>Saldo</th><th>Forma de pago</th><th></th></tr>
+            <tr><th>Fecha</th><th>Motivo</th><th>Debe</th><th>Haber</th><th>Saldo</th><th>Forma de pago</th><th></th></tr>
           </thead>
           <tbody id="mov-tbody"></tbody>
         </table>
@@ -687,10 +752,13 @@
       </div>
       <p class="mov-fecha-hint">Para registrar algo anterior, cambiá la fecha antes de cargar el movimiento.</p>
       <div class="field-row">
-        <div class="field full"><label for="mov-tratamiento">Tratamiento / descripción</label><input type="text" id="mov-tratamiento" list="lista-tratamientos"></div>
+        <div class="field full"><label for="mov-tratamiento">Motivo</label><input type="text" id="mov-tratamiento" list="lista-tratamientos"></div>
+      </div>
+      <div class="field-row">
+        <div class="field full"><label for="mov-proximo">Próximo turno (opcional)</label><input type="text" id="mov-proximo" maxlength="300" autocomplete="off"></div>
       </div>
       <div class="field-row mov-montos">
-        <div class="field"><label for="mov-debe">Tratamiento (se suma al saldo)</label><div class="monto-moneda"><input type="number" id="mov-debe" min="0" step="0.01"><select id="mov-moneda-debe" aria-label="Moneda del tratamiento"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
+        <div class="field"><label for="mov-debe">Costo (se suma al saldo)</label><div class="monto-moneda"><input type="number" id="mov-debe" min="0" step="0.01"><select id="mov-moneda-debe" aria-label="Moneda del costo"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
         <div class="field"><label for="mov-haber">Pago recibido (reduce el saldo)</label><div class="monto-moneda"><input type="number" id="mov-haber" min="0" step="0.01"><select id="mov-moneda-haber" aria-label="Moneda del pago recibido"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select></div></div>
       </div>
       <div id="mov-dolar-wrap" class="dolar-box hidden">
@@ -844,6 +912,20 @@
     </div>
   </div>
 </div>
+<button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy" aria-label="Contar qué se hizo hoy">+</button>
+<section class="visita hidden" id="visita" role="dialog" aria-labelledby="visita-titulo">
+  <div class="visita-cabecera">
+    <div><h2 id="visita-titulo">¿Qué se hizo hoy?</h2><p id="visita-paciente"></p></div>
+    <button type="button" class="visita-cerrar" id="visita-cerrar" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="visita-mensajes" id="visita-mensajes" aria-live="polite"></div>
+  <div class="visita-escuchando esperando hidden" id="visita-escuchando" role="status" aria-live="polite"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="visita-escuchando-texto">Activando el micrófono…</span><button type="button" class="parar" id="visita-parar">Parar</button></div>
+  <form class="visita-form" id="visita-form">
+    <textarea id="visita-texto" rows="1" maxlength="1000" placeholder="Escribí o tocá el micrófono…" aria-label="Contá qué se hizo hoy"></textarea>
+    <button type="button" class="visita-mic hidden" id="visita-mic" title="Dictar con la voz" aria-label="Dictar con la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="visita-enviar" id="visita-enviar">Enviar</button>
+  </form>
+</section>
 <div class="confirm-overlay hidden" id="confirm-overlay">
   <div class="confirm-box">
     <h3 id="confirm-title"></h3>
@@ -890,6 +972,7 @@
   }
   let pacientes = [];
   let fichaActual = null; // { id, campos, financiero, movimientos, driveModifiedTime }
+  let fichaLista = false; // la ficha abierta terminó de cargar
   let formulariosListos = false; // pasa a true cuando los const de los forms existen
   let pollTimer = null;
   let campoConFoco = null;
@@ -925,6 +1008,9 @@
   keyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); });
 
   function onUnauthorized() {
+    fichaLista = false;
+    if (formulariosListos) reiniciarVisita();
+    document.getElementById('visita-abrir').classList.add('hidden');
     sessionStorage.removeItem('gestionKey');
     gestionKey = '';
     appEl.classList.add('hidden');
@@ -1014,17 +1100,20 @@
     vistasOcultar.forEach((v) => ocultarAnimado(v));
     mostrarAnimado(vistaMostrar);
     document.querySelector('.sticky-bar').classList.toggle('hidden', vistaMostrar.id !== 'vista-lista');
+    // El chat y el "+" son solo de la ficha: en obra social, lista y demás no se ven.
+    document.getElementById('visita').classList.add('hidden');
+    document.getElementById('visita-abrir').classList.toggle('hidden', vistaMostrar.id !== 'vista-ficha' || !fichaLista);
   }
 
   // ---------- Toast / confirm (mismo patrón que /gestion) ----------
   const toastContainer = document.getElementById('toast-container');
-  function toast(mensaje) {
+  function toast(mensaje, ms = Math.max(2600, mensaje.length * 65)) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = mensaje;
     toastContainer.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, 2600);
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, ms);
   }
   const confirmOverlay = document.getElementById('confirm-overlay');
   function confirmDialog({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false }) {
@@ -1043,10 +1132,13 @@
         setTimeout(() => confirmOverlay.classList.add('hidden'), 180);
         okBtn.removeEventListener('click', onOk);
         cancelBtn.removeEventListener('click', onCancel);
+        document.removeEventListener('keydown', onTecla, true);
         resolve(r);
       }
       function onOk() { cerrar(true); }
       function onCancel() { cerrar(false); }
+      function onTecla(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(false); } }
+      document.addEventListener('keydown', onTecla, true);
       okBtn.addEventListener('click', onOk);
       cancelBtn.addEventListener('click', onCancel);
     });
@@ -1701,13 +1793,14 @@
   function limpiarFormulariosAlNavegar() {
     if (!formulariosListos) return;
     cerrarFormTrat();
+    reiniciarVisita();
     // Cerrar con flush hacia el dueño de cada form (misma semántica que Cancelar).
     cerrarFormMov();
     cerrarFormPres();
     // Vaciar campos y estado por más que los paneles ya estén ocultos.
     clearTimeout(movAutosaveTimer); movAutosaveTimer = null;
     clearTimeout(presAutosaveTimer); presAutosaveTimer = null;
-    movFecha.value = ''; movTratamiento.value = ''; movDebe.value = ''; movHaber.value = ''; setFormaPago('');
+    movFecha.value = ''; movTratamiento.value = ''; movProximo.value = ''; movDebe.value = ''; movHaber.value = ''; setFormaPago('');
     movMsg.classList.add('hidden');
     movTipoHint.textContent = '';
     // El indicador de autosave del encabezado también es por-ficha: no puede quedar el
@@ -1733,10 +1826,12 @@
     fichaIdSolicitada = id;
     const timeout = setTimeout(() => controller.abort(), 30000);
     limpiarFormulariosAlNavegar(); // el form del paciente anterior no puede seguir vivo
+    fichaLista = false;
     cambiarVista(vistaFicha, vistaLista, vistaDuplicados, vistaFusion, vistaObraSocial);
     document.getElementById('f-titulo').textContent = 'Cargando…';
     // Lo de arriba de la ficha no puede quedar mostrando el tratamiento del paciente anterior.
     document.getElementById('trat-activos').innerHTML = '';
+    document.getElementById('panel-proximo').classList.add('hidden');
     document.getElementById('trat-historial').classList.add('hidden');
     document.getElementById('ficha-load-error').hidden = true;
     bloquearEdicionFicha(true);
@@ -1746,6 +1841,8 @@
       fichaActual = datos;
       renderFicha();
       bloquearEdicionFicha(false);
+      fichaLista = true;
+      mostrarBotonVisita();
       iniciarPolling(id);
       autocompletarTelefonoDesdeTurnos();
     } catch (e) {
@@ -1836,8 +1933,20 @@
     }
 
     renderTratamientos();
+    renderProximo();
     renderMovimientos();
     renderPrestaciones();
+  }
+
+  // ---------- "Para este turno": última visita y lo que quedó pendiente, sin plata ----------
+  function renderProximo() {
+    const u = Tratamientos.ultimaVisita(fichaActual.movimientos, todayStr());
+    const panel = document.getElementById('panel-proximo');
+    panel.classList.toggle('hidden', !u);
+    if (!u) return;
+    document.getElementById('prox-contenido').innerHTML =
+      (u.hecho ? `<p class="prox-linea">Última vez <span class="prox-cuando">(${u.hace}, ${Tratamientos.fechaCorta(u.fecha)})</span>: ${escapeHtml(u.hecho)}.</p>` : `<p class="prox-linea"><span class="prox-cuando">Última vez ${u.hace}, ${Tratamientos.fechaCorta(u.fecha)}.</span></p>`)
+      + (u.pendiente ? `<p class="prox-linea"><strong>Quedó para hacer:</strong> ${escapeHtml(u.pendiente)}.</p>` : '');
   }
 
   // ---------- Tratamientos con inicio y fin (2026-12-21) ----------
@@ -2080,7 +2189,7 @@
     tbody.innerHTML = visibles.map((m) => `
       <tr class="${m.anulado ? 'anulado' : ''}" data-fila="${m.fila}" data-id-registro="${m.idRegistro || ''}">
         <td>${escapeHtml(m.fecha)}</td>
-        <td>${escapeHtml(m.tratamiento)}</td>
+        <td>${escapeHtml(m.tratamiento)}${m.proximoTurno && !m.anulado ? `<div class="mov-proximo">Próximo turno: ${escapeHtml(m.proximoTurno)}</div>` : ''}</td>
         <td class="num">${escapeHtml(m.monedaDebe === 'USD' ? String(m.debe || '').replace('$', 'US$') : m.debe)}</td>
         <td class="num">${escapeHtml(m.monedaHaber === 'USD' ? String(m.haber || '').replace('$', 'US$') : m.haber)}</td>
         <td class="num">${escapeHtml(m.saldo)}</td>
@@ -2206,6 +2315,7 @@
   const panelMov = document.getElementById('panel-mov');
   const movFecha = document.getElementById('mov-fecha');
   const movTratamiento = document.getElementById('mov-tratamiento');
+  const movProximo = document.getElementById('mov-proximo');
   const movDebe = document.getElementById('mov-debe');
   const movHaber = document.getElementById('mov-haber');
   const movFormaPago = document.getElementById('mov-forma-pago');
@@ -2287,8 +2397,8 @@
   function actualizarHintTipo() {
     const formaWrap = document.getElementById('mov-forma-pago-wrap');
     const tipo = tipoInferido();
-    const etiquetas = { tratamiento: 'Tratamiento', pago: 'Pago', 'tratamiento-pago': 'Tratamiento + Pago', 'sin-monto': 'Tratamiento (sin cobro)' };
-    movTipoHint.textContent = tipo ? `Se va a guardar como: ${etiquetas[tipo]}` : 'Cargá un monto de tratamiento, de pago, o una descripción.';
+    const etiquetas = { tratamiento: 'Costo', pago: 'Pago', 'tratamiento-pago': 'Costo + Pago', 'sin-monto': 'Motivo (sin cobro)' };
+    movTipoHint.textContent = tipo ? `Se va a guardar como: ${etiquetas[tipo]}` : 'Cargá un costo, un pago o un motivo.';
     movTipoHint.className = 'mov-tipo-hint';
     formaWrap.style.display = (Number(movHaber.value) || 0) > 0 ? '' : 'none';
   }
@@ -2347,6 +2457,7 @@
       movFecha.value = fechaSheetAInput(mov.fecha);
       movFechaGuardada = movFecha.value;
       movTratamiento.value = mov.tratamiento;
+      movProximo.value = mov.proximoTurno || '';
       movDebe.value = montoSheetANumero(mov.debe);
       movHaber.value = montoSheetANumero(mov.haber);
       setFormaPago(mov.formaPago);
@@ -2359,6 +2470,7 @@
       movFecha.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
       movFechaGuardada = null; // todavía no se guardó nada: el alta confirmará solo
       movTratamiento.value = '';
+      movProximo.value = '';
       movDebe.value = '';
       movHaber.value = '';
       setFormaPago('');
@@ -2372,6 +2484,7 @@
     const modoEntrega = !!entrega && !fila;
     modoEntregaActivo = modoEntrega;
     movTratamiento.closest('.field-row').style.display = modoEntrega ? 'none' : '';
+    movProximo.closest('.field-row').style.display = modoEntrega ? 'none' : '';
     movDebe.closest('.field').style.display = modoEntrega ? 'none' : '';
     movHaber.closest('.field').querySelector('label').textContent = modoEntrega ? 'Monto entregado' : 'Haber (pago)';
     actualizarHintTipo();
@@ -2429,6 +2542,7 @@
       debe: movDebe.value ? Number(movDebe.value) : 0,
       haber,
       formaPago: movFormaPago.value.trim(),
+      proximoTurno: movProximo.value.trim(),
       ...datosDolarMov(),
     };
   }
@@ -2530,8 +2644,8 @@
       // actualizaría el turno correspondiente (pedido 2026-08-25).
       const fechaCambio = !!(filaDestino && movFechaGuardada && d.fecha && d.fecha !== movFechaGuardada);
       const r = filaDestino
-        ? await apiPost({ accion: 'movimiento-editar', id: idFicha, ...(typeof filaDestino === 'number' ? { fila: filaDestino } : { idRegistro: filaDestino }), fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, confirmarAuto: fechaCambio })
-        : await apiPost({ accion: 'movimiento-agregar', id: idFicha, fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion });
+        ? await apiPost({ accion: 'movimiento-editar', id: idFicha, ...(typeof filaDestino === 'number' ? { fila: filaDestino } : { idRegistro: filaDestino }), fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, proximoTurno: d.proximoTurno, confirmarAuto: fechaCambio })
+        : await apiPost({ accion: 'movimiento-agregar', id: idFicha, fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, proximoTurno: d.proximoTurno });
       if (r.success) movFechaGuardada = d.fecha;
       if (r.success) {
         // El guardado en sí siempre se completa (para no perder lo tipeado), pero la
@@ -2554,7 +2668,7 @@
     clearTimeout(movAutosaveTimer);
     movAutosaveTimer = setTimeout(autosaveMovAhora, 1200);
   }
-  [movFecha, movTratamiento, movDebe, movHaber, movFormaPago, movMonedaDebe, movMonedaHaber, movAplica, movCotizacion].forEach((el) => {
+  [movFecha, movTratamiento, movProximo, movDebe, movHaber, movFormaPago, movMonedaDebe, movMonedaHaber, movAplica, movCotizacion].forEach((el) => {
     el.addEventListener('input', programarAutosaveMov);
     el.addEventListener('change', programarAutosaveMov);
   });
@@ -3157,6 +3271,295 @@
     }
   }
 
+  // ---------- Chat "+": contar la visita con palabras (2026-12-21) ----------
+  // La IA solo entiende y ordena (accion interpretar-visita). Nada se guarda hasta tocar
+  // "Confirmar y guardar". La charla es de UNA ficha: se reinicia al cambiar de paciente.
+  const visitaEl = document.getElementById('visita');
+  const visitaMensajes = document.getElementById('visita-mensajes');
+  const visitaTexto = document.getElementById('visita-texto');
+  let visita = null; // { fichaId, mensajes, resultado, id, ocupada, fecha, preguntas }
+  function mostrarBotonVisita() {
+    document.getElementById('visita-abrir').classList.toggle('hidden', !fichaLista || vistaFicha.classList.contains('hidden') || !visitaEl.classList.contains('hidden'));
+  }
+  const plata = (n, moneda) => (moneda === 'USD' ? formatoUsd(n) : formatoImporte(n));
+
+  // Cancelar: se descarta todo lo charlado (no se guardó nada) y se cierra.
+  function cancelarVisita() {
+    reiniciarVisita();
+    mostrarBotonVisita();
+    document.getElementById('visita-abrir').focus();
+    toast('Se canceló. No se guardó nada.');
+  }
+  function reiniciarVisita() {
+    pararDictado();
+    visita = null;
+    visitaEl.classList.add('hidden');
+    visitaMensajes.innerHTML = '';
+    visitaTexto.value = '';
+    visitaTexto.readOnly = false;
+    micBtn.disabled = false;
+    document.getElementById('visita-enviar').disabled = false;
+  }
+  function abrirVisita() {
+    if (!fichaActual) return;
+    if (!visita || visita.fichaId !== fichaActual.id) {
+      reiniciarVisita();
+      visita = { fichaId: fichaActual.id, mensajes: [], resultado: null, ocupada: false, fecha: '', preguntas: 0, id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') };
+      agregarBurbuja('Contame qué se hizo hoy, cuánto sale y si pagó algo. Escribilo como quieras.', 'el');
+    }
+    document.getElementById('visita-paciente').textContent = `${fichaActual.campos.nombre} ${fichaActual.campos.apellido}`.trim();
+    visitaEl.classList.remove('hidden');
+    document.getElementById('visita-abrir').classList.add('hidden');
+    visitaTexto.focus();
+  }
+  // Cerrar no borra lo charlado: al volver a tocar "+" en la misma ficha sigue ahí.
+  function cerrarVisita() {
+    pararDictado();
+    visitaEl.classList.add('hidden');
+    mostrarBotonVisita();
+    document.getElementById('visita-abrir').focus();
+  }
+  function agregarBurbuja(texto, clase) {
+    const el = document.createElement('div');
+    el.className = `visita-msj ${clase}`;
+    el.textContent = texto;
+    visitaMensajes.appendChild(el);
+    visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
+    return el;
+  }
+  // Dictado por voz con el reconocimiento del navegador (gratis). Escribe en la caja; se revisa y
+  // se manda con Enviar. Donde el navegador no lo tiene (Firefox), el botón no aparece.
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('visita-mic');
+  let dictado = null;
+  if (Reconocimiento) micBtn.classList.remove('hidden');
+  const escuchando = document.getElementById('visita-escuchando');
+  const escuchandoTexto = document.getElementById('visita-escuchando-texto');
+  const formVisita = document.getElementById('visita-form');
+  // Safari corta el modo continuo y a veces no devuelve nada: ahí se escucha frase por frase y se reinicia solo.
+  const esSafari = /Apple/.test(navigator.vendor || '') && !/CriOS|Chrome/.test(navigator.userAgent);
+  function estadoDictado(texto, oyendo) {
+    escuchandoTexto.textContent = texto;
+    escuchando.classList.toggle('esperando', !oyendo);
+  }
+  function pararDictado(aviso) {
+    if (!dictado) return;
+    const d = dictado;
+    dictado = null;
+    try { d.rec.stop(); } catch (e) { /* ya estaba parado */ }
+    micBtn.classList.remove('grabando');
+    micBtn.setAttribute('aria-pressed', 'false');
+    micBtn.title = 'Dictar con la voz';
+    escuchando.classList.add('hidden');
+    formVisita.classList.remove('dictando');
+    if (aviso) toast(aviso);
+  }
+  function escucharTramo(d) {
+    const rec = new Reconocimiento();
+    d.rec = rec;
+    rec.lang = 'es-AR';
+    rec.continuous = !esSafari;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    const base = visitaTexto.value.trim();
+    let oyoAlgo = false;
+    rec.onaudiostart = () => { if (dictado === d) { d.audio = true; estadoDictado('Escuchando… hablá ahora', true); } };
+    rec.onspeechstart = () => { if (dictado === d) estadoDictado('Te escucho…', true); };
+    rec.onresult = (e) => {
+      if (dictado !== d) return;
+      let dicho = '';
+      for (let i = 0; i < e.results.length; i += 1) dicho += e.results[i][0].transcript;
+      if (dicho.trim()) { oyoAlgo = true; d.silencios = 0; }
+      visitaTexto.value = `${base}${base && dicho.trim() ? ' ' : ''}${dicho.trim()}`.slice(0, 1000);
+      visitaTexto.dispatchEvent(new Event('input'));
+    };
+    rec.onerror = (e) => {
+      if (dictado !== d) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') pararDictado('El navegador no deja usar el micrófono. Tocá el candado al lado de la dirección y permitilo.');
+      else if (e.error === 'audio-capture') pararDictado('No se encontró un micrófono. Revisá que esté conectado y elegido.');
+      else if (e.error === 'network') pararDictado('El dictado necesita internet. Probá de nuevo o escribilo.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') pararDictado('No se pudo usar el micrófono. Probá de nuevo o escribilo.');
+    };
+    rec.onend = () => {
+      if (dictado !== d) return;
+      if (!d.audio) { pararDictado('El micrófono no llegó a escuchar. Revisá que esté permitido para esta página y que sea el correcto.'); return; }
+      if (!oyoAlgo) d.silencios += 1;
+      if (d.silencios >= 3) { pararDictado(visitaTexto.value.trim() ? '' : 'No te escuché. Hablá más cerca o revisá el micrófono.'); return; }
+      if ((d.tramos += 1) > 40) { pararDictado(); return; }
+      try { escucharTramo(d); } catch (err) { pararDictado('Se cortó el dictado. Tocá el micrófono de nuevo.'); }
+    };
+    rec.start();
+  }
+  function empezarDictado() {
+    if (dictado) { pararDictado(); visitaTexto.focus(); return; }
+    if (!visita || visita.ocupada) return;
+    const d = { rec: null, audio: false, silencios: 0, tramos: 0 };
+    dictado = d;
+    try { escucharTramo(d); } catch (e) { dictado = null; toast('No se pudo usar el micrófono.'); return; }
+    micBtn.classList.add('grabando');
+    micBtn.setAttribute('aria-pressed', 'true');
+    micBtn.title = 'Dejar de dictar';
+    estadoDictado('Activando el micrófono…', false);
+    escuchando.classList.remove('hidden');
+    formVisita.classList.add('dictando');
+  }
+  micBtn.addEventListener('click', empezarDictado);
+  document.getElementById('visita-parar').addEventListener('click', () => { pararDictado(); visitaTexto.focus(); });
+
+  function ocuparVisita(si) {
+    visita.ocupada = si;
+    visitaTexto.readOnly = si; // no disabled: perdería el foco y Escape dejaría de andar
+    micBtn.disabled = si;
+    document.getElementById('visita-enviar').disabled = si;
+  }
+
+  document.getElementById('visita-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texto = visitaTexto.value.trim();
+    pararDictado();
+    if (!texto || !visita || visita.ocupada) return;
+    const v = visita;
+    visitaMensajes.querySelectorAll('.visita-resumen, .visita-manual').forEach((el) => el.remove()); // lo nuevo reemplaza el resumen anterior
+    v.resultado = null;
+    v.mensajes.push({ rol: 'usuario', texto });
+    agregarBurbuja(texto, 'yo');
+    visitaTexto.value = '';
+    visitaTexto.style.height = '';
+    ocuparVisita(true);
+    const pensando = agregarBurbuja('Un segundo…', 'el pensando');
+    let r = null;
+    try {
+      const { nombre, apellido, dni } = fichaActual.campos;
+      r = await apiPost({ accion: 'interpretar-visita', mensajes: v.mensajes, paciente: { nombre, apellido, dni } });
+    } catch (err) { r = null; }
+    if (visita !== v) return; // se cambió de paciente mientras pensaba
+    pensando.remove();
+    ocuparVisita(false);
+    if (!r || !r.success) {
+      agregarBurbuja((r && r.message) || 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.', 'el');
+      if (r && r.motivo) agregarBurbuja(`Código: ${r.motivo}${r.detalle ? ` · ${r.detalle}` : ''}`, 'el visita-codigo');
+      v.mensajes.pop(); // no se entendió: queda escrito abajo para reintentar sin volver a tipear
+      if (!visitaTexto.value) visitaTexto.value = texto;
+      ofrecerManual();
+    } else if (r.visita.listo) {
+      v.resultado = r.visita;
+      const pagos = r.visita.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
+      v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.visita.motivo}. Costo ${r.visita.costo} ${r.visita.monedaCosto}. Pagó ${pagos}. Próximo turno: ${r.visita.proximoTurno || 'nada'}. ¿Está bien?` });
+      mostrarResumenVisita(v);
+    } else {
+      v.mensajes.push({ rol: 'asistente', texto: r.visita.pregunta });
+      agregarBurbuja(r.visita.pregunta, 'el');
+      v.preguntas += 1;
+      if (v.preguntas >= 4) ofrecerManual(); // que nunca quede atrapado en preguntas
+    }
+    if (!visitaEl.classList.contains('hidden')) visitaTexto.focus();
+  });
+
+  function ofrecerManual() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-add-mov secondary visita-manual';
+    btn.textContent = 'Cargarlo a mano';
+    btn.addEventListener('click', () => { cerrarVisita(); abrirFormMov(null); movTratamiento.focus({ preventScroll: true }); });
+    visitaMensajes.appendChild(btn);
+    visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
+  }
+
+  // De qué deuda se descuenta un pago. Con costo hoy: la de hoy. Si solo entregó plata y la única
+  // deuda está en la otra moneda, esa. Se muestra y se puede cambiar cuando hay dólares de por medio.
+  function deudaDelPago(r, pago) {
+    if (r.costo > 0) return r.monedaCosto;
+    const c = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy), otra = pago.moneda === 'USD' ? 'ARS' : 'USD';
+    return c[pago.moneda].saldo <= 0.005 && c[otra].saldo > 0.005 ? otra : pago.moneda;
+  }
+
+  function mostrarResumenVisita(v) {
+    const r = v.resultado;
+    const fila = (nombre, valor) => `<dt>${nombre}</dt><dd>${valor}</dd>`;
+    const hayDolares = r.monedaCosto === 'USD' || r.pagos.some((p) => p.moneda === 'USD') || cuentaEnDolares(fichaActual.movimientos);
+    r.pagos.forEach((p) => { p.aplica = deudaDelPago(r, p); });
+    const piezas = [...new Set(r.trabajos.flatMap((t) => t.piezas))];
+    const caja = document.createElement('div');
+    caja.className = 'visita-resumen';
+    caja.innerHTML = `<dl>
+      ${fila('Motivo', escapeHtml(r.motivo))}
+      ${piezas.length ? fila(piezas.length > 1 ? 'Piezas' : 'Pieza', piezas.join(', ')) : ''}
+      ${fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : 'Sin costo')}
+      ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)} · ${escapeHtml(p.forma)}`)
+        + (hayDolares ? fila('Descuenta de', `<select data-pago="${i}" aria-label="De qué deuda se descuenta"><option value="ARS">Deuda en pesos</option><option value="USD">Deuda en dólares</option></select> <span data-dolar="${i}"></span>`) : '')).join('') : fila('Pagó hoy', 'Nada')}
+      ${r.proximoTurno ? fila('Próximo turno', escapeHtml(r.proximoTurno)) : ''}
+      ${fila('Fecha', `<input type="date" aria-label="Fecha de la visita" value="${v.fecha || todayStr()}" max="${todayStr()}">`)}
+    </dl>
+    <div class="visita-botones"><button type="button" class="visita-cancelar">Cancelar</button><button type="button" class="visita-guardar">Confirmar y guardar</button></div>
+    <p class="visita-nota" role="status">¿Algo está mal? Escribilo abajo y lo corrijo.</p>`;
+    const btn = caja.querySelector('.visita-guardar'), nota = caja.querySelector('.visita-nota');
+    caja.querySelector('input').addEventListener('change', (e) => { v.fecha = e.target.value; });
+    // Pago y deuda en distinta moneda: se convierte al blue promedio, igual que en el formulario.
+    async function actualizarDolar() {
+      const cruzados = r.pagos.filter((p) => p.aplica !== p.moneda);
+      if (cruzados.length && !cotizacionBlueHoy) { btn.disabled = true; await cargarDolarBlue(); }
+      r.pagos.forEach((p, i) => {
+        p.cotizacion = p.aplica !== p.moneda ? cotizacionBlueHoy || '' : '';
+        const el = caja.querySelector(`[data-dolar="${i}"]`);
+        if (el) el.textContent = p.cotizacion ? `(dólar a ${formatoImporte(p.cotizacion)})` : '';
+      });
+      const falta = cruzados.some((p) => !p.cotizacion);
+      if (btn.dataset.contenidoOriginal === undefined || !btn.querySelector('.btn-spinner')) btn.disabled = falta;
+      if (falta) nota.textContent = 'No pude traer el valor del dólar. Cargalo con "+ Agregar movimiento".';
+    }
+    caja.querySelectorAll('select').forEach((sel) => {
+      const p = r.pagos[Number(sel.dataset.pago)];
+      sel.value = p.aplica;
+      sel.addEventListener('change', () => { p.aplica = sel.value; actualizarDolar(); });
+    });
+    btn.addEventListener('click', () => guardarVisita(v, caja, btn));
+    caja.querySelector('.visita-cancelar').addEventListener('click', () => { if (!v.ocupada) cancelarVisita(); });
+    visitaMensajes.appendChild(caja);
+    visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
+    actualizarDolar();
+  }
+
+  async function guardarVisita(v, caja, btn) {
+    if (v.ocupada || visita !== v) return;
+    const r = v.resultado, fecha = caja.querySelector('input').value, nota = caja.querySelector('.visita-nota');
+    if (!fecha || fecha > todayStr()) { nota.textContent = 'Revisá la fecha.'; return; }
+    ocuparVisita(true);
+    caja.querySelectorAll('select, input').forEach((el) => { el.disabled = true; });
+    setBtnLoading(btn, 'Guardando…');
+    // Un movimiento por cada forma de pago; el primero lleva el costo.
+    const movimientos = (r.pagos.length ? r.pagos : [null]).map((p, i) => {
+      const costo = i ? 0 : r.costo;
+      const usd = (costo > 0 && r.monedaCosto === 'USD') || (p && (p.moneda === 'USD' || p.aplica === 'USD'));
+      return {
+        tratamiento: i ? 'Entrega de dinero' : r.motivo, debe: costo, haber: p ? p.monto : 0, formaPago: p ? p.forma : '',
+        ...(usd ? { monedaDebe: costo > 0 ? r.monedaCosto : 'ARS', monedaHaber: p ? p.moneda : r.monedaCosto, aplicaA: p && p.cotizacion ? p.aplica : '', cotizacion: (p && p.cotizacion) || '' } : {}),
+      };
+    });
+    let res = null;
+    try {
+      res = await apiPost({ accion: 'visita-guardar', id: v.fichaId, visitaId: v.id, fecha: fechaInputASheet(fecha), movimientos, trabajos: r.trabajos, proximoTurno: r.proximoTurno });
+    } catch (e) { /* se avisa abajo; reintentar con el mismo id reemplaza, no duplica */ }
+    if (res && res.success) {
+      toast('✅ Guardado en Movimientos');
+      if (visita === v) { reiniciarVisita(); mostrarBotonVisita(); document.getElementById('visita-abrir').focus(); }
+      refetchFichaSilencioso(v.fichaId).catch(() => {});
+      return;
+    }
+    if (visita !== v) { toast('No pudimos confirmar la visita. Fijate en Movimientos antes de cargarla de nuevo.'); return; }
+    ocuparVisita(false);
+    caja.querySelectorAll('select, input').forEach((el) => { el.disabled = false; });
+    quitarBtnLoading(btn);
+    nota.textContent = (res && res.message) || 'No se pudo guardar. Tocá de nuevo para reintentar.';
+  }
+
+  document.getElementById('visita-abrir').addEventListener('click', abrirVisita);
+  document.getElementById('visita-cerrar').addEventListener('click', cerrarVisita);
+  visitaEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarVisita(); });
+  visitaTexto.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); document.getElementById('visita-form').requestSubmit(); }
+  });
+  visitaTexto.addEventListener('input', () => { visitaTexto.style.height = 'auto'; visitaTexto.style.height = `${Math.min(visitaTexto.scrollHeight + 3, 150)}px`; });
+
   formulariosListos = true; // acá ya existen panelMov/panelPres y sus campos
   const panelPres = document.getElementById('panel-pres');
   const presFecha = document.getElementById('pres-fecha');
@@ -3728,8 +4131,6 @@
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
-<link rel="stylesheet" href="/asistente.css">
-<script defer src="/asistente.js"></script>
 
 <script>
 // DNI: se escribe con o sin puntos, siempre queda "12.345.678" (solo cuentan los números).

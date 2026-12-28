@@ -2790,7 +2790,7 @@
   }
   function afAplicarLocal(fichaId) {
     const base = afItem;
-    const dni = (base.dni || '').replace(/\D/g, '');
+    const dni = (base.dni || '').replace(/\D/g, '').replace(/^(\d)\1*$/, ''); // 22222222 lo comparten muchos
     agendaItems.forEach((it) => {
       if (it.tipo === 'bloqueo' || it.fichaId) return;
       const mismo = it.id === base.id || (dni && (it.dni || '').replace(/\D/g, '') === dni);

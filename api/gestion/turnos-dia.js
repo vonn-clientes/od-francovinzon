@@ -7,15 +7,13 @@ import {
 import { avisarFallo } from '../../lib/alertas.js';
 import { conReintentos } from '../../lib/retry.js';
 import { listarPacientesConsolidados } from '../../lib/pacientesConsolidados.js';
-import { mismaPersonaEstricta } from '../../lib/identidadTurno.js';
-import { buscarVinculos } from '../../lib/vinculosFicha.js';
-import { normalizarDni } from '../../lib/pacientesSheet.js';
+import { buscarVinculos, armarResolver } from '../../lib/vinculosFicha.js';
 import { eventosAgenda } from '../../lib/agendaSupabase.js';
 import { marcarCumples } from '../../lib/cumples.js';
 
 // Ficha confirmada (para el botón QR "Mis datos" y para no mostrar "Crear ficha"): SOLO si el
 // DNI coincide EXACTO con una persona del registro consolidado que ya tiene ficha (o, sin DNI, nombre
-// completo exacto + teléfono: lib/identidadTurno.js). El teléfono solo NUNCA alcanza (los chicos usan el
+// completo exacto + teléfono: lib/vinculosFicha.js, armarResolver). El teléfono solo NUNCA alcanza (los chicos usan el
 // de sus padres). Con duda no se marca nada: esos casos los asigna Fausto a mano en /admin.
 async function asignarFichaId(items) {
   try {
@@ -23,31 +21,8 @@ async function asignarFichaId(items) {
     if (!candidatos.length) return;
     const persona = (it) => ({ id: it.id, dni: it.dni, nombre: it.title, telefono: it.telefono });
     const [filas, vinculo] = await Promise.all([listarPacientesConsolidados({ cache: true }), buscarVinculos(candidatos.map(persona))]);
-    // Mapas valor -> fichaId; null si el valor está en más de una ficha (ambiguo).
-    const mapa = (clave) => {
-      const m = new Map();
-      for (const f of filas) {
-        const k = clave(f);
-        if (!k || !f.fichaId) continue;
-        m.set(k, m.has(k) && m.get(k) !== f.fichaId ? null : f.fichaId);
-      }
-      return m;
-    };
-    const porDni = mapa((f) => f.dni && normalizarDni(f.dni));
-    for (const it of candidatos) {
-      // Lo asignado a mano manda y es permanente (lib/vinculosFicha.js).
-      const aMano = vinculo(persona(it));
-      if (aMano) { it.fichaId = aMano; continue; }
-      if (it.dni) {
-        const fichaId = porDni.get(normalizarDni(it.dni));
-        if (fichaId) it.fichaId = fichaId;
-        continue;
-      }
-      // Turno sin DNI: solo nombre completo exacto + mismo teléfono (lib/identidadTurno.js), p. ej.
-      // una persona que se asignó a mano en /admin. Si da más de una ficha, es duda: no se asigna.
-      const ids = new Set(filas.filter((f) => f.fichaId && mismaPersonaEstricta({ nombre: it.title, telefono: it.telefono }, { nombre: f.nombre, apellido: f.apellido, telefono: f.telefono, dni: '' })).map((f) => f.fichaId));
-      if (ids.size === 1) it.fichaId = [...ids][0];
-    }
+    const resolver = armarResolver(filas, vinculo);
+    for (const it of candidatos) { const fichaId = resolver(persona(it)); if (fichaId) it.fichaId = fichaId; }
   } catch { /* sin fichaId: no se muestra el botón QR */ }
 }
 

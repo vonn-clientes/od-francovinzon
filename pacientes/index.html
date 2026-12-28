@@ -1712,12 +1712,16 @@
       const telTurno = normalizarTelefonoComparacion(it.telefono);
 
       // Nivel 1: DNI exacto.
-      const dniTurno = normalizarDni(it.dni || '');
-      let ficha = dniTurno ? pacientes.find((p) => normalizarDni(p.dni) === dniTurno) : null;
+      const dniReal = (d) => normalizarDni(d).replace(/^(\d)\1*$/, ''); // 22222222 = sin DNI
+      const dniTurno = dniReal(it.dni);
+      const otroDni = (p) => dniTurno && dniReal(p.dni) && dniReal(p.dni) !== dniTurno;
+      // Lo que ya resolvió el servidor (DNI o asignada a mano) manda.
+      let ficha = it.fichaId ? pacientes.find((p) => p.id === it.fichaId) : null;
+      if (!ficha && dniTurno) ficha = pacientes.find((p) => dniReal(p.dni) === dniTurno);
 
       // Nivel 2: nombre y apellido exactos.
       if (!ficha) {
-        ficha = pacientes.find((p) => normalizarNombreCompleto(p.nombre, p.apellido) === nombreTurno);
+        ficha = pacientes.find((p) => normalizarNombreCompleto(p.nombre, p.apellido) === nombreTurno && !otroDni(p));
       }
 
       // Nivel 3: teléfono con un "Sí" ya guardado antes -> match directo automático,
@@ -1726,7 +1730,8 @@
       if (!ficha && telTurno) {
         const dnisConfirmados = mapeosPositivos.get(telTurno);
         if (dnisConfirmados) {
-          ficha = pacientes.find((p) => !vistos.has(p.id) && dnisConfirmados.has(normalizarDni(p.dni)));
+          ficha = pacientes.find((p) => !vistos.has(p.id) && dnisConfirmados.has(normalizarDni(p.dni)) && !otroDni(p)
+            && similitudNombre(nombreTurno, normalizarNombreCompleto(p.nombre, p.apellido)) >= UMBRAL_SIMILITUD_NOMBRE); // el celular solo no alcanza
           if (ficha) esMatchPorMapeo = true;
         }
       }

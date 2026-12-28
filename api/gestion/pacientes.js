@@ -55,7 +55,7 @@ import { Readable } from 'node:stream';
 import crypto from 'node:crypto';
 import { logActividad } from '../../lib/adminConfig.js';
 import { buscarPacienteConsolidadoPorTelefono, buscarPacienteConsolidadoPorDni } from '../../lib/pacientesConsolidados.js';
-import { upsertPacienteConsolidado, actualizarPacienteConsolidado, listarPacientesConsolidados, asignarFilaAFicha, asignarPersonaNuevaAFicha, PACIENTES_CONSOLIDADOS_NAME } from '../../lib/pacientesConsolidados.js';
+import { upsertPacienteConsolidado, actualizarPacienteConsolidado, listarPacientesConsolidados, moverFichaConsolidada, asignarFilaAFicha, asignarPersonaNuevaAFicha, PACIENTES_CONSOLIDADOS_NAME } from '../../lib/pacientesConsolidados.js';
 // Confirmación automática de turnos por movimientos (pedido 2026-08-25, ver
 // lib/confirmarTurnosPorMovimiento.js): al guardar/editar un movimiento con fecha, si ese
 // paciente tiene un turno ese día, queda "Confirmado: Sí". Best-effort, nunca rompe el
@@ -963,11 +963,22 @@ async function sincronizarSupabaseModo(req, res) {
 
 // ---------- "Mis datos" (autoficha por QR) ----------
 const AUTOFICHA_ORDEN = ['nombre', 'apellido', 'dni', 'fechaNacimiento', 'domicilio', 'localidad', 'obraSocial', 'nAfiliado', 'plan', 'telefono'];
+// Guarda un dato en la ficha: en Supabase (donde viven todas); Sheets solo si Supabase no la tiene.
+// Las fichas viejas se escribían en Sheets y, si ya se habían editado en Supabase, el cambio se perdía.
+async function guardarCampoFicha(id, campo, valor) {
+  const soloSb = String(id).startsWith('sb-');
+  if (soloSb || escrituraPrimariaActiva(process.env)) {
+    const r = await aplicarEnSupabase({ id, accion: 'actualizar-campo', body: { campo, valor }, ahora: new Date() });
+    if (r.ok || soloSb || r.motivo !== 'sin_snapshot') return r;
+  }
+  await escribirCampoEnSheet(id, campo, valor);
+  return { ok: true };
+}
 async function leerCamposAutoficha(fichaId) {
-  if (String(fichaId).startsWith('sb-')) {
+  if (String(fichaId).startsWith('sb-') || escrituraPrimariaActiva(process.env)) {
     const ficha = await leerFichaSupabase(fichaId);
-    if (!ficha) throw new Error('Ficha Supabase no disponible');
-    return Object.fromEntries(AUTOFICHA_ORDEN.map((k) => [k, ficha.campos?.[k] || '']));
+    if (!ficha && String(fichaId).startsWith('sb-')) throw new Error('Ficha Supabase no disponible');
+    if (ficha) return Object.fromEntries(AUTOFICHA_ORDEN.map((k) => [k, ficha.campos?.[k] || '']));
   }
   const sheets = getPacientesSheetsClient();
   const { data } = await conReintentos(() => sheets.spreadsheets.values.get({ spreadsheetId: fichaId, range: `${SHEET_NAME}!C5:C15` }));
@@ -1016,14 +1027,7 @@ async function autofichaGuardar(req, res) {
     }
     if (Object.keys(errores).length) return res.status(400).json({ ok: false, errores });
     if (!cambios.length) return res.status(200).json({ ok: true, guardados: [] });
-    if (String(v.fichaId).startsWith('sb-')) {
-      for (const { campo, valor } of cambios) {
-        const r = await aplicarEnSupabase({ id: v.fichaId, accion: 'actualizar-campo', body: { campo, valor }, ahora: new Date() });
-        if (!r.ok) return res.status(503).json({ ok: false, error: 'No se pudieron guardar los datos.' });
-      }
-    } else {
-      for (const { campo, valor } of cambios) await escribirCampoEnSheet(v.fichaId, campo, valor);
-    }
+    for (const { campo, valor } of cambios) if (!(await guardarCampoFicha(v.fichaId, campo, valor)).ok) return res.status(503).json({ ok: false, error: 'No se pudieron guardar los datos.' });
     await espejarFichaBestEffort(v.fichaId);
     logActividad({ tipo: 'autoficha', detalle: `Paciente completó sus datos (${cambios.map((c) => c.campo).join(', ')})`, actor: 'paciente-qr' }).catch(() => {});
     return res.status(200).json({ ok: true, guardados: cambios.map((c) => c.campo) });
@@ -1062,14 +1066,7 @@ async function datosFichaGuardar(req, res) {
     }
     if (Object.keys(errores).length) return res.status(400).json({ ok: false, errores });
     if (!cambios.length) return res.status(200).json({ ok: true, guardados: [] });
-    if (String(fichaId).startsWith('sb-')) {
-      for (const { campo, valor } of cambios) {
-        const r = await aplicarEnSupabase({ id: fichaId, accion: 'actualizar-campo', body: { campo, valor }, ahora: new Date() });
-        if (!r.ok) return res.status(503).json({ ok: false, error: 'No se pudieron guardar los datos.' });
-      }
-    } else {
-      for (const { campo, valor } of cambios) await escribirCampoEnSheet(fichaId, campo, valor);
-    }
+    for (const { campo, valor } of cambios) if (!(await guardarCampoFicha(fichaId, campo, valor)).ok) return res.status(503).json({ ok: false, error: 'No se pudieron guardar los datos.' });
     await espejarFichaBestEffort(fichaId);
     logActividad({ tipo: 'datos-ficha', detalle: `Secretaria editó datos (${cambios.map((c) => c.campo).join(', ')})`, actor: 'gestion' }).catch(() => {});
     return res.status(200).json({ ok: true, guardados: cambios.map((c) => c.campo) });
@@ -1504,16 +1501,7 @@ async function confirmarMatch(req, res) {
     }
 
     if (decision === 'si' && turnoTitulo) {
-      let nombreFicha = '', apellidoFicha = '';
-      if (String(fichaId).startsWith('sb-')) {
-        const ficha = await leerFichaSupabase(fichaId);
-        if (!ficha) return res.status(503).json({ success: false, message: 'No se pudo leer la ficha.' });
-        nombreFicha = ficha.campos?.nombre || ''; apellidoFicha = ficha.campos?.apellido || '';
-      } else {
-        const sheets = getPacientesSheetsClient();
-        const { data } = await conReintentos(() => sheets.spreadsheets.values.get({ spreadsheetId: fichaId, range: `${SHEET_NAME}!C5:C6` }));
-        [nombreFicha, apellidoFicha] = (data.values || []).map((r) => r[0] || '');
-      }
+      const { nombre: nombreFicha = '', apellido: apellidoFicha = '' } = await leerCamposAutoficha(fichaId);
       const nombreCompletoFicha = `${nombreFicha} ${apellidoFicha}`.trim();
       const turno = (turnoTitulo || '').trim();
 
@@ -1521,14 +1509,8 @@ async function confirmarMatch(req, res) {
         const partes = turno.split(/\s+/);
         const nuevoNombre = partes.shift() || '';
         const nuevoApellido = partes.join(' ');
-        if (String(fichaId).startsWith('sb-')) {
-          const n = await aplicarEnSupabase({ id: fichaId, accion: 'actualizar-campo', body: { campo: 'nombre', valor: nuevoNombre } });
-          const a = n.ok ? await aplicarEnSupabase({ id: fichaId, accion: 'actualizar-campo', body: { campo: 'apellido', valor: nuevoApellido } }) : n;
-          if (!a.ok) return res.status(503).json({ success: false, message: 'No se pudo actualizar la ficha.' });
-        } else {
-          await escribirCampoEnSheet(fichaId, 'nombre', nuevoNombre);
-          await escribirCampoEnSheet(fichaId, 'apellido', nuevoApellido);
-        }
+        const n = await guardarCampoFicha(fichaId, 'nombre', nuevoNombre), a = n.ok ? await guardarCampoFicha(fichaId, 'apellido', nuevoApellido) : n;
+        if (!a.ok) return res.status(503).json({ success: false, message: 'No se pudo actualizar la ficha.' });
       } else if (nombreCompletoFicha && esMasCompleto(nombreCompletoFicha, turno) && esExtensionDeNombre(turno, nombreCompletoFicha) && eventId && calendarId) {
         const calendar = getCalendarClient();
         await conReintentos(() => calendar.events.patch({
@@ -1774,7 +1756,11 @@ async function fusionarPacientes(req, res) {
         escribirGoogle: async () => null,
       });
       resultado = decision.resultado;
-      if (decision.ruta === 'supabase' && resultado?.ok) await moverVinculos(idEliminar, idMantener);
+      if (decision.ruta === 'supabase' && resultado?.ok) {
+        // La fusión ya está hecha: si esto falla, los turnos de la ficha vieja quedan sin ficha y hay que saberlo.
+        const pasos = [() => moverVinculos(idEliminar, idMantener), () => moverFichaConsolidada(idEliminar, idMantener)];
+        for (const paso of pasos) if (!(await paso()) && !(await paso())) await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: 'fusionar: turnos de la ficha vieja', error: new Error(`No se pudieron pasar de ${idEliminar} a ${idMantener}`) }).catch(() => {});
+      }
       if (decision.ruta === 'supabase' && resultado?.ok) return res.status(200).json({ success: true, id: idMantener, version: resultado.version });
       if (decision.ruta !== 'google') return res.status(503).json({ success: false, message: 'No pudimos confirmar la fusión en Supabase. Reintentá luego.' });
     } catch {
@@ -2814,7 +2800,7 @@ async function actualizarPacienteCentral(req, res) {
     const filas = await listarPacientesConsolidados();
     const paciente = dni
       ? filas.find((f) => f.dni && normalizarDni(f.dni) === normalizarDni(dni))
-      : filas.find((f) => f.telefono && normalizarTelefonoMapeo(f.telefono) === normalizarTelefonoMapeo(telefono));
+      : (() => { const l = filas.filter((f) => f.telefono && normalizarTelefonoMapeo(f.telefono) === normalizarTelefonoMapeo(telefono)), s = l.filter((f) => !normalizarDni(f.dni)), u = s.length ? s : l; return u.length === 1 ? u[0] : null; })(); // celular de varios: no se adivina
     if (!paciente) return res.status(200).json({ success: false, message: 'Paciente no encontrado.' });
 
     // 1. Registro central.
@@ -2823,10 +2809,7 @@ async function actualizarPacienteCentral(req, res) {
     // 2. Ficha (si existe) — el autosave de la ficha también sincroniza la planilla, no
     // se pisa nada: la ficha es la fuente de verdad para sus propios campos.
     if (paciente.fichaId && ['nombre', 'apellido', 'dni', 'telefono'].includes(campo)) {
-      if (String(paciente.fichaId).startsWith('sb-')) {
-        const guardado = await aplicarEnSupabase({ id: paciente.fichaId, accion: 'actualizar-campo', body: { campo, valor } });
-        if (!guardado.ok) return res.status(503).json({ success: false, message: 'No se pudo actualizar la ficha.' });
-      } else await escribirCampoEnSheet(paciente.fichaId, campo, valor);
+      if (!(await guardarCampoFicha(paciente.fichaId, campo, valor)).ok) return res.status(503).json({ success: false, message: 'No se pudo actualizar la ficha.' });
     }
 
     // 3. Turnos futuros del paciente (teléfono/email).

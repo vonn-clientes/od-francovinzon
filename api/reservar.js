@@ -145,7 +145,7 @@ async function buscarEmailGuardado(req, res) {
   try {
     const { dni, telefono } = req.body;
     const dniNorm = String(dni || '').replace(/\D/g, '');
-    if (!dniNorm || !telefono) return res.status(200).json({ email: null });
+    if (!dniNorm || /^(\d)\1*$/.test(dniNorm) || !telefono) return res.status(200).json({ email: null });
 
     if (agendaPrimariaActiva()) {
       const filas = await leerAgendaRpc('consultorio_agenda_buscar_por_dni', { p_dni: dniNorm }, { timeoutMs: 2200 });

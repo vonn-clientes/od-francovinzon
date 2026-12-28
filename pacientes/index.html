@@ -641,6 +641,9 @@
   .mov-table th:nth-child(6) { width: 128px; }
   .mov-table th:nth-child(7) { width: 84px; }
   .mov-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Cuentas en pesos y dólares: el saldo baja de renglón en vez de taparse con la forma de pago. */
+  .mov-table td.num[data-label="Saldo"] { white-space: normal; }
+  @media (max-width: 899px) { .chip-saldo { height: auto; min-height: 32px; padding: 5px 12px; white-space: normal; } }
   .mov-table td { padding: 12px 10px; }
   .mov-table th { padding: 8px 10px; }
   .mov-items li { align-items: baseline; }
@@ -2222,8 +2225,15 @@
       if (!cotizacionBlueHoy) cargarDolarBlue().then(() => { if (cotizacionBlueHoy) renderFicha(); });
     }
     const estadoEl = document.getElementById('fin-estado');
-    const alDia = /AL DÍA/i.test(fin.alDiaTexto);
-    estadoEl.textContent = fin.alDiaTexto || '—';
+    // Con pesos y dólares el texto guardado suma las dos monedas como si fueran una sola.
+    let estadoTexto = fin.alDiaTexto || '—';
+    if (cuentaEnDolares(fichaActual.movimientos)) {
+      const cu = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy);
+      const debe = [cu.ARS.saldo > 0.005 && formatoImporte(cu.ARS.saldo), cu.USD.saldo > 0.005 && formatoUsd(cu.USD.saldo)].filter(Boolean);
+      estadoTexto = debe.length ? `🔴 DEBE ${debe.join(' · ')}` : '✅ AL DÍA';
+    }
+    const alDia = /AL DÍA/i.test(estadoTexto);
+    estadoEl.textContent = estadoTexto;
     estadoEl.className = 'estado-pill ' + (alDia ? 'al-dia' : 'debe');
     const diasEl = document.getElementById('fin-dias');
     if (fin.diasSinPagoTexto) {

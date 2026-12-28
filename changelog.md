@@ -1,3 +1,15 @@
+## 2026-12-28 (11) — Auditoría antes de abrir
+- Seguridad: el celular escrito en un turno web con la identidad en duda ya no prueba que alguien sea el paciente de ese DNI (`celularConfiable`). Para crear la cuenta desde ese turno hay que confirmar el celular que tiene el consultorio, o esperar el Sí en /gestion.
+- Turnos: si se corta la conexión al reservar, el reintento devuelve el mismo turno (antes podía duplicarlo). Una falla de la agenda ya no se muestra como "turno cancelado".
+- Feriados con límite de tiempo y lista de respaldo; Lucía sabe que el 24, 25 y 31/12 y el 1/1 no se atiende.
+- App: una urgencia siempre muestra el botón a Franco, aunque falle la IA. Los turnos dados sin DNI aparecen si coinciden celular completo y nombre. El hijo se suma antes de instalar la app. Los datos completados pasan a la ficha aunque la cree el consultorio (solo en campos vacíos).
+- Cartel "Activá las notificaciones" al abrir la app, antes de que pregunte el celular.
+- Página principal: sección "El consultorio, en tu celular" debajo de la portada y "Mi cuenta" en el menú. `/cuenta/#crear` abre directo la creación.
+- Al reservar ya no se abre sola la ventana para guardar: la misma pantalla dice "Falta guardarlo" y, sin cuenta, ofrece crearla. Si va a sacar otro sin guardar el primero, se le recuerda.
+- App: la barra de abajo es una isla de vidrio flotante, con una pastilla que corre a la sección elegida.
+- /gestion: "＋ Ficha" recuerda el turno y no su lugar en la lista (un refresco podía asignar la ficha a otro). Un cartel por vez. El resumen no espera a la lista de cuentas. "Agregar DNI/teléfono" de Tareas vuelve a abrir.
+- /pacientes: con pesos y dólares, el saldo no se encima y la deuda se muestra por moneda.
+
 ## 2026-12-28 (10) — Cuenta para cualquiera, ficha automática, recordatorios y Lucía personal
 - Alta con la foto del DNI, sea o no paciente (`supabase/cuentas_abiertas.sql`). Si ya es paciente y no tiene el celular de la ficha, entra y saca turnos pero no ve su historia hasta que se aprueba en /gestion ("¿Es Fulano?").
 - Bienvenida al crear la cuenta y tarjeta "Completá tus datos". Sin ficha, los datos quedan en la cuenta y pasan a la ficha.

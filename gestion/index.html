@@ -1145,6 +1145,7 @@
   }
 
   // ---------- Resumen del sidebar ----------
+  let cuentasPendientes = [];
   function cargarResumenSidebar() {
     const hoy = todayStr();
     Promise.all([
@@ -1152,9 +1153,7 @@
       fetch(`/api/disponibilidad?modo=dia&date=${hoy}`).then((r) => (r.ok ? r.json() : [])),
       fetch(`/api/gestion/buscar?modo=proximo-bloqueo&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : { date: null })),
       fetch(`/api/gestion/buscar?modo=tareas&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : { sinTelefono: [], sinDni: [], reorganizar: [] })),
-      fetch(`/api/gestion/pacientes?modo=cuentas&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
-    ]).then(([turnosHoy, huecosHoy, proximoBloqueo, tareas, cuentas]) => {
-      tareas = { ...(tareas || {}), cuentas: Array.isArray(cuentas) ? cuentas : [] };
+    ]).then(([turnosHoy, huecosHoy, proximoBloqueo, tareas]) => {
       const cantidadTurnos = (turnosHoy || []).filter((it) => it.tipo !== 'bloqueo').length;
       const cantidadHuecos = (huecosHoy || []).length;
       document.getElementById('sum-turnos').textContent = cantidadTurnos;
@@ -1179,7 +1178,12 @@
         lineaBloqueoM.classList.add('hidden');
       }
 
-      renderTareasSidebar(tareas);
+      renderTareasSidebar({ ...(tareas || {}), cuentas: cuentasPendientes });
+      // Aparte: si esto tarda o falla, el resumen del día ya está a la vista.
+      fetch(`/api/gestion/pacientes?modo=cuentas&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : null)).then((c) => {
+        if (!Array.isArray(c) || JSON.stringify(c) === JSON.stringify(cuentasPendientes)) return;
+        cuentasPendientes = c; renderTareasSidebar({ ...(tareas || {}), cuentas: c });
+      }).catch(() => {});
     }).catch(() => {});
   }
 
@@ -1418,7 +1422,7 @@
     dateInput.value = currentDate;
     updateTodayBtn();
     cambiarVista('dia').then(() => {
-      const idx = agendaItems.findIndex((it) => it.id === t.id && it.calendarId === t.calendarId);
+      const idx = agendaItems.findIndex((it) => it.id === t.id);
       if (idx === -1) return;
       const rowEl = agendaEl.querySelector(`.row[data-row-idx="${idx}"]`);
       if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1436,7 +1440,7 @@
     dateInput.value = currentDate;
     updateTodayBtn();
     cambiarVista('dia').then(() => {
-      const idx = agendaItems.findIndex((it) => it.id === t.id && it.calendarId === t.calendarId);
+      const idx = agendaItems.findIndex((it) => it.id === t.id);
       if (idx === -1) return;
       const rowEl = agendaEl.querySelector(`.row[data-row-idx="${idx}"]`);
       if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2141,7 +2145,14 @@
 
   // ---------- Diálogo de confirmación propio (reemplaza confirm() nativo) ----------
   const confirmOverlay = document.getElementById('confirm-overlay');
-  function confirmDialog({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' }) {
+  // De a un cartel por vez: comparten la misma ventana y un solo toque respondía a los dos.
+  let colaCarteles = Promise.resolve();
+  function confirmDialog(op) {
+    const r = colaCarteles.then(() => abrirCartel(op));
+    colaCarteles = r.then(() => new Promise((ok) => setTimeout(ok, 200)));
+    return r;
+  }
+  function abrirCartel({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' }) {
     return new Promise((resolve) => {
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-msg').textContent = message;
@@ -2176,7 +2187,7 @@
   // Busca en agendaItems (ya cargados para currentDate) el evento por id y resalta su fila.
   function resaltarEvento(eventId, calendarId) {
     if (!eventId) return;
-    const idx = agendaItems.findIndex((it) => it.id === eventId && it.calendarId === calendarId);
+    const idx = agendaItems.findIndex((it) => it.id === eventId);
     if (idx !== -1) resaltarFila(idx);
   }
 
@@ -2697,7 +2708,7 @@
   // o crear una nueva (el servidor frena si el DNI ya tiene ficha: api/gestion/pacientes.js
   // accion 'crear'). Nunca se asigna ni se crea nada sin que Ayelen toque el botón.
   const afOverlay = document.getElementById('af-overlay');
-  let afIdx = -1, afFichas = null, afSel = '', afModo = 'buscar', afOcupado = false;
+  let afItem = null, afFichas = null, afSel = '', afModo = 'buscar', afOcupado = false;
   const afEl = (id) => document.getElementById(id);
   const afNorm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function afMsg(texto, error) { const m = afEl('af-msg'); m.textContent = texto || ''; m.classList.toggle('error', !!error); }
@@ -2717,7 +2728,7 @@
     if (!afFichas) { lista.innerHTML = '<div class="af-msg">Cargando fichas…</div>'; return; }
     const palabras = q.split(/\s+/).filter(Boolean);
     // Al abrir se proponen las fichas que pueden ser la misma persona, aunque haya un dato mal escrito.
-    const it = agendaItems[afIdx] || {}, inicial = q === afNorm(String(it.title || '').trim());
+    const it = afItem || {}, inicial = q === afNorm(String(it.title || '').trim());
     const cerca = inicial && window.Parecidos ? window.Parecidos.buscar({ nombre: it.title || '', dni: it.dni, telefono: it.telefono }, afFichas) : [];
     const ya = new Set(cerca.map((x) => x.ficha.id)), item = (x, por) => `<button type="button" class="af-item${x.id === afSel ? ' sel' : ''}" data-af-id="${escapeHtml(x.id)}">${escapeHtml(`${x.nombre} ${x.apellido}`.trim())}<small>${x.dni ? 'DNI ' + escapeHtml(x.dni) : 'Sin DNI'}${por ? ` · ${escapeHtml(por)}` : ''}</small></button>`;
     const f = (q ? afFichas.filter((x) => { const t = afNorm(`${x.nombre} ${x.apellido} ${x.dni}`); return palabras.every((w) => t.includes(w)); }) : afFichas).slice(0, 40);
@@ -2726,7 +2737,8 @@
   }
   function abrirAsignarFicha(idx) {
     const item = agendaItems[idx];
-    afIdx = idx; afSel = ''; afOcupado = false;
+    afItem = item; afSel = ''; // el turno, no su lugar en la lista: la agenda se refresca sola cada minuto
+    afOcupado = false;
     afEl('af-buscar').value = item.title || '';
     const partes = String(item.title || '').trim().split(/\s+/);
     const apellido = partes.length > 1 ? partes[partes.length - 1] : '';
@@ -2752,12 +2764,14 @@
   // DNI escrito a mano que se parece al de una ficha con el mismo nombre: se pregunta antes de guardar.
   function cuidarDni(dniId, nombreId, apellidoId) {
     const campo = document.getElementById(dniId); let visto = '';
+    const traer = async () => { if (afFichas) return; try { const r = await fetch(`/api/gestion/pacientes?modo=listar&key=${encodeURIComponent(gestionKey)}`); const d = r.ok ? await r.json() : []; if (!afFichas && Array.isArray(d) && d.length) afFichas = d; } catch { /* sin aviso */ } };
+    campo.addEventListener('focus', traer);
     campo.addEventListener('blur', async () => {
       const dni = campo.value.replace(/\D/g, ''), nombre = `${document.getElementById(nombreId).value} ${document.getElementById(apellidoId).value}`.trim();
       if (!window.Parecidos || dni.length < 7 || nombre.split(/\s+/).length < 2 || visto === dni + nombre) return; visto = dni + nombre;
-      if (!afFichas) { try { const r = await fetch(`/api/gestion/pacientes?modo=listar&key=${encodeURIComponent(gestionKey)}`); const d = r.ok ? await r.json() : []; if (Array.isArray(d) && d.length) afFichas = d; } catch { return; } }
+      if (!afFichas) await traer();
       const x = window.Parecidos.buscar({ nombre, dni }, afFichas || [])[0];
-      if (!x || x.puntos !== 5 || campo.value.replace(/\D/g, '') !== dni) return;
+      if (!x || x.puntos !== 5 || campo.value.replace(/\D/g, '') !== dni || !campo.offsetParent) return;
       const ok = await confirmDialog({ title: '¿No será este paciente?', message: `${`${x.ficha.nombre} ${x.ficha.apellido || ''}`.trim()} tiene ficha con el DNI ${x.ficha.dni}. El que escribiste tiene un número distinto.`, confirmLabel: `Sí, usar ${x.ficha.dni}`, cancelLabel: 'No, es otro' });
       if (ok) campo.value = x.ficha.dni;
     });
@@ -2775,11 +2789,11 @@
     setTimeout(() => afOverlay.classList.add('hidden'), 180);
   }
   function afAplicarLocal(fichaId) {
-    const base = agendaItems[afIdx];
+    const base = afItem;
     const dni = (base.dni || '').replace(/\D/g, '');
-    agendaItems.forEach((it, i) => {
+    agendaItems.forEach((it) => {
       if (it.tipo === 'bloqueo' || it.fichaId) return;
-      const mismo = i === afIdx || (dni && (it.dni || '').replace(/\D/g, '') === dni);
+      const mismo = it.id === base.id || (dni && (it.dni || '').replace(/\D/g, '') === dni);
       if (mismo) it.fichaId = fichaId;
     });
     renderAgenda();
@@ -2790,7 +2804,7 @@
     return r.json();
   }
   async function afAsignar(fichaId) {
-    const item = agendaItems[afIdx];
+    const item = afItem;
     const r = await afPost({ accion: 'asignar-turno-a-ficha', fichaId, virtual: { id: item.id || '', nombre: item.title || '', dni: item.dni || '', telefono: item.telefono || '' } });
     if (!r.success) throw new Error(r.message || 'No se pudo asignar la ficha.');
     afAplicarLocal(fichaId);
@@ -2836,10 +2850,10 @@
           try { await afAsignar(r.id); } catch { afAplicarLocal(r.id); }
           afCerrar();
         } else if (r.duplicado) {
-          afSel = r.id; afFichas = null;
+          afSel = r.id;
           afVista('buscar');
           afEl('af-buscar').value = `${r.nombre || ''} ${r.apellido || ''}`.trim();
-          afFichas = [{ id: r.id, nombre: r.nombre || '', apellido: r.apellido || '', dni: campos.dni }];
+          afFichas = [{ id: r.id, nombre: r.nombre || '', apellido: r.apellido || '', dni: campos.dni }, ...(afFichas || []).filter((x) => x.id !== r.id)];
           afPintar();
           afEl('af-confirmar').disabled = false;
           afMsg('Ya existe una ficha con ese DNI. Tocá "Asignar ficha" para usarla.', true);

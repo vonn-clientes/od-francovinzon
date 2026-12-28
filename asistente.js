@@ -135,14 +135,15 @@ try {
     b.onclick = () => { if (window.GuardarTurno) window.GuardarTurno.abrir(t); };
     pie.append(b);
     if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; pie.append(a); }
-    caja.append(pie); body.append(caja);
+    // Sin ventana que se abra sola: se le pide en el mismo ticket.
+    const falta = el('p', 'asis-tk-aviso asis-falta', 'Falta guardarlo: agregalo al calendario o guardalo como imagen.'); caja.append(falta, pie); body.append(caja);
+    window.addEventListener('turno-guardado', () => { falta.remove(); b.textContent = 'Turno guardado ✓'; }, { once: true });
     if (t.codigo) {
       const k = el('div', 'asis-ticket asis-cuenta'), c = el('a', 'asis-accion', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo;
       k.append(el('b', '', 'Creá tu cuenta'), el('p', '', 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tus hijos.'), c); body.append(k);
       window.addEventListener('turno-hoja-cerrada', () => k.scrollIntoView({ block: 'end', behavior: 'smooth' }), { once: true });
     }
     bajar();
-    setTimeout(() => { if (window.GuardarTurno) window.GuardarTurno.abrir({ ...t, ultimoPaso: true }); }, 1400);
     try { if (typeof gtag === 'function') gtag('event', 'turno_online', { origen: 'lucia' }); } catch (e) {}
   }
 

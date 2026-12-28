@@ -58,3 +58,8 @@ test('ortodoncia: cuenta los ajustes desde la última colocación y desaparece s
   assert.deepEqual(bocaDePaciente({ movimientos: m }).ortodoncia, { desde: '2024-02-01', ajustes: 2, ultimo: '2024-04-12' });
   assert.equal(bocaDePaciente({ movimientos: [{ fecha: '20/03/2026', tratamiento: 'Limpieza' }] }).ortodoncia, null);
 });
+test('el celular de un turno web con la identidad en duda no prueba quién es', async () => {
+  const { celularConfiable } = await import('../lib/turnosOnline.js');
+  for (const m of ['Consulta · revisar DNI', 'Consulta · tiene otro celular', 'Arreglo · verificar identidad', 'Consulta · escribió mal el DNI · dice que ya tuvo la consulta']) assert.equal(celularConfiable({ motivo: m }), false, m);
+  for (const m of ['Consulta', 'Ajuste de ortodoncia · dice que ya tuvo la consulta', '', null]) assert.equal(celularConfiable({ motivo: m }), true, String(m));
+});

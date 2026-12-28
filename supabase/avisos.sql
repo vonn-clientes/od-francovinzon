@@ -30,10 +30,13 @@ begin
     -- Marca y devuelve en un solo paso: dos corridas a la vez no mandan el aviso dos veces.
     delete from consultorio.avisos_enviados where enviado < now() - interval '60 days';
       with gente as (
-        select c.id as cuenta, c.dni, c.nombre, true as titular, c.verificada, right(regexp_replace(c.telefono,'\D','','g'),10) as tel from consultorio.cuentas c where c.eliminada_en is null
-        union all select c.id, x.dni, x.nombre, false, true, '' from consultorio.cuentas c join consultorio.cuenta_personas x on x.cuenta_id=c.id where c.eliminada_en is null
+        select c.id as cuenta, c.dni, c.nombre, c.apellido, true as titular, c.verificada, right(regexp_replace(c.telefono,'\D','','g'),10) as tel from consultorio.cuentas c where c.eliminada_en is null
+        union all select c.id, x.dni, x.nombre, x.apellido, false, true, right(regexp_replace(c.telefono,'\D','','g'),10) from consultorio.cuentas c join consultorio.cuenta_personas x on x.cuenta_id=c.id where c.eliminada_en is null
       ), toca as (
         select t.id::text as turno, t.inicio, t.confirmado, t.tipo, g.cuenta, g.nombre, g.titular from consultorio.turnos t join gente g on regexp_replace(coalesce(t.dni,''),'\D','','g')=g.dni
+          -- Turno que dio el consultorio sin cargar el DNI: mismo celular completo y mismo nombre.
+          or (length(regexp_replace(coalesce(t.dni,''),'\D','','g'))<7 and length(g.tel)=10 and right(regexp_replace(coalesce(t.telefono,''),'\D','','g'),10)=g.tel and trim(t.paciente_nombre) like '% %'
+            and regexp_split_to_array(translate(lower(trim(t.paciente_nombre)),'áéíóúü','aeiouu'),'\s+') <@ regexp_split_to_array(translate(lower(trim(g.nombre||' '||g.apellido)),'áéíóúü','aeiouu'),'\s+'))
         where t.estado<>'cancelado' and t.en_origen is not false and t.inicio >= (p->>'desde')::timestamptz and t.inicio < (p->>'hasta')::timestamptz
           and (g.verificada or right(regexp_replace(coalesce(t.telefono,''),'\D','','g'),10)=g.tel)
           and exists (select 1 from consultorio.avisos_celular a where a.cuenta_id=g.cuenta)

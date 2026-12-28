@@ -14,9 +14,9 @@ function avisoIAUnaVez(clave) { const ahora = Date.now(); if (ahora - (ultimosAv
 // Nombre y DNI para ocultarlos antes de mandar el texto a la IA: se toman de la ficha guardada, no del navegador.
 async function pacienteParaIA(req) {
   const id = req.body?.id;
-  if (id) { const f = await leerFichaSupabase(id).catch(() => null); if (f?.campos) return { nombre: f.campos.nombre || '', apellido: f.campos.apellido || '', dni: f.campos.dni || '' }; }
+  if (id) { const f = await leerFichaSupabase(id).catch(() => null); if (f?.campos) return { nombre: f.campos.nombre || '', apellido: f.campos.apellido || '', dni: f.campos.dni || '', obraSocial: f.campos.obraSocial || '' }; }
   const p = req.body?.paciente || {};
-  return { nombre: String(p.nombre || ''), apellido: String(p.apellido || ''), dni: String(p.dni || '') };
+  return { nombre: String(p.nombre || ''), apellido: String(p.apellido || ''), dni: String(p.dni || ''), obraSocial: String(p.obraSocial || '') };
 }
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
@@ -1884,7 +1884,7 @@ async function movimientoEditar(req, res) {
   const { id, fila, fecha, tratamiento, debe, haber, formaPago, confirmarAuto, monedaDebe, monedaHaber, aplicaA, cotizacion } = req.body;
   const moneda = { monedaDebe, monedaHaber, aplicaA, cotizacion };
   if (!id || (!fila && !req.body.idRegistro)) return res.status(400).json({ success: false, message: 'Falta fila.' });
-  const body = { fila, idRegistro: req.body.idRegistro, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion, confirmarAuto, ...(req.body.proximoTurno !== undefined ? { proximoTurno: req.body.proximoTurno } : {}) };
+  const body = { fila, idRegistro: req.body.idRegistro, fecha, tratamiento, debe, haber, formaPago, monedaDebe, monedaHaber, aplicaA, cotizacion, confirmarAuto, ...(req.body.cobertura ? { cobertura: req.body.cobertura } : {}), ...(req.body.proximoTurno !== undefined ? { proximoTurno: req.body.proximoTurno } : {}) };
   if (await intentarEscrituraFicha(id, 'movimiento-editar', body, res, { success: true })) return;
 
   try {

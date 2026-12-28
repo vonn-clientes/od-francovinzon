@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aplicarAccion, trabajosVigentes } from '../lib/fichaMotor.js';
-import { interpretarVisita, piezaValida, sinIdentidad, validar } from '../lib/interpreteVisita.js';
+import { interpretarVisita, piezaValida, sinIdentidad, tieneObraSocial, validar } from '../lib/interpreteVisita.js';
 
 const completa = { listo: true, pregunta: '', motivo: 'Restauración estética en pieza 36', trabajos: [{ tipo: 'restauracion', piezas: [36], caras: ['oclusal'], detalle: '' }], costo: 80000, monedaCosto: 'ARS', pagoRespondido: true, pagos: [{ monto: 50000, moneda: 'ARS', forma: 'Efectivo' }], proximoTurno: '' };
 const responde = (obj, extra = {}) => ({ ok: true, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(obj) }], ...extra }) });
@@ -89,4 +89,39 @@ test('editar solo la plata conserva los trabajos; cambiar el motivo a mano los d
   assert.equal(editar(m.tratamiento).tratamiento, m.tratamiento);
   assert.equal(trabajosVigentes(editar(m.tratamiento)).length, 1);
   assert.equal(trabajosVigentes(editar('Extracción de 46')).length, 0);
+});
+
+test('particular no es obra social, aunque esté mal escrito', () => {
+  for (const x of ['', 'Particular', 'particuar', 'PARTIULAR', 'Sin obra social', 'No tiene', '-']) assert.equal(tieneObraSocial(x), false, x);
+  for (const x of ['OSPE', 'Sancor Salud (Iva Gravado)', 'PAMI', 'Sanos', 'Sancor', 'Swiss Medical', 'Farmacia']) assert.equal(tieneObraSocial(x), true, x);
+});
+test('con obra social no se exige el costo: una pregunta con botones', () => {
+  const falta = { ...completa, listo: false, costo: null, pagos: [], pagoRespondido: false, plata: 'sin_decir' }, os = { conObraSocial: true };
+  for (const pregunta of ['', '¿Cuánto sale lo de hoy?']) {
+    const r = validar({ ...falta, pregunta }, os);
+    assert.match(r.pregunta, /lo cubre la obra social/); assert.equal(r.sobrePlata, true);
+  }
+  assert.equal(validar({ ...falta, pregunta: '¿Qué pieza era?' }, os).pregunta, '¿Qué pieza era?');
+  assert.equal(validar({ ...falta, pregunta: '¿Qué pieza era?' }, os).sobrePlata, undefined);
+  const c = validar({ ...falta, plata: 'cubre_obra_social' }, os);
+  assert.equal(c.listo, true); assert.equal(c.costo, 0); assert.equal(c.cobertura, 'obra_social');
+  const pago = validar({ ...falta, plata: 'dicha', pagoRespondido: true, pagos: [{ monto: 20000, moneda: 'ARS', forma: 'Efectivo' }] }, os);
+  assert.equal(pago.listo, true); assert.equal(pago.costo, 20000); assert.equal(pago.cobertura, undefined);
+});
+test('si no sabe el valor queda para completar, también sin obra social', () => {
+  const r = validar({ ...completa, costo: null, pagos: [], pagoRespondido: false, plata: 'no_sabe', pregunta: '¿Cuánto sale?' });
+  assert.equal(r.listo, true); assert.equal(r.cobertura, 'a_completar');
+  assert.match(validar({ ...completa, costo: null, pagos: [], pagoRespondido: false }).pregunta, /Cuánto/);
+});
+test('a la IA le llega que tiene obra social, nunca cuál', async () => {
+  let cuerpo = '';
+  await interpretarVisita({ mensajes: [{ rol: 'usuario', texto: 'rest en 36' }], pausa: 0, paciente: { obraSocial: 'Sancor Salud' }, env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async (u, i) => { cuerpo = i.body; return responde(completa); } });
+  assert.match(cuerpo, /\[con obra social\] rest en 36/); assert.doesNotMatch(cuerpo, /sancor/i);
+});
+test('la cobertura se guarda y se va cuando se carga el valor', () => {
+  let f = guardar(vacia(), visita({ movimientos: [{ tratamiento: 'Restauración en 36', debe: 0, haber: 0, cobertura: 'a_completar' }] }));
+  const m = f.movimientos[0]; assert.equal(m.cobertura, 'a_completar');
+  const editar = (x) => aplicarAccion(f, 'movimiento-editar', { idRegistro: m.id, fecha: m.fecha, tratamiento: m.tratamiento, debe: 0, haber: 0, ...x }, { ahora }).ficha.movimientos[0].cobertura;
+  assert.equal(editar({}), 'a_completar'); assert.equal(editar({ cobertura: 'obra_social' }), 'obra_social');
+  assert.equal(editar({ debe: 30000 }), undefined); assert.equal(editar({ cobertura: 'x' }), 'a_completar');
 });

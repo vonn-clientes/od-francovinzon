@@ -245,6 +245,8 @@
   .row .nombre { font-weight: 600; font-size: 13.5px; }
   .cumple-badge { display: inline-block; font-size: 10.5px; font-weight: 700; color: #8a6d1a; background: rgba(212,162,76,.18); border-radius: 100px; padding: 1.5px 7px; margin-left: 5px; white-space: nowrap; }
   .row .detalle { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .row .conto { font-style: italic; }
+  .online-badge { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: 99px; background: #E6EDF6; color: var(--navy); font-size: 11px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
   .row .detalle-telefono { color: var(--navy); font-size: 16px; font-weight: 700; margin-top: 2px; letter-spacing: .2px; }
   .badge { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; padding: 3px 8px; border-radius: 100px; flex-shrink: 0; color: var(--white); }
   .badge.turno { background: var(--turno); }
@@ -1822,12 +1824,16 @@
       ? `<button type="button" class="confirmado-badge ${it.confirmado ? 'confirmado-si' : 'confirmado-no'}" data-action="confirmar-toggle" data-idx="${idx}" title="Click para marcar ${it.confirmado ? 'sin confirmar' : 'como confirmado'}">${it.confirmado ? '✓ Confirmado' : '● Sin confirmar'}</button>`
       : '';
 
+    // Turnos que sacó el paciente solo (web o Lucía), y lo que contó con sus palabras.
+    const origen = it.tipo !== 'bloqueo' && /^Origen: (web|Lucía)$/m.exec(it.description || ''), conto = it.tipo !== 'bloqueo' && /^Contó: (.+)$/m.exec(it.description || '');
+    const onlineBadge = origen ? `<span class="online-badge" title="Lo sacó el paciente ${origen[1] === 'web' ? 'desde la web' : 'hablando con Lucía'}">${origen[1] === 'web' ? 'Online' : 'Online · Lucía'}</span>` : '';
     return `
       <div class="row${esNuevo ? ' row-nuevo' : ''}" data-row-idx="${idx}">
         <div class="hora">${hora}</div>
         <div class="info">
-          <div class="nombre${it.fichaId ? ' nombre-link' : ''}"${it.fichaId ? ` data-action="datos" data-idx="${idx}" role="button" tabindex="0"` : ''}>${escapeHtml(it.title || '(sin título)')}${cumpleBadge}${fichaChip}</div>
+          <div class="nombre${it.fichaId ? ' nombre-link' : ''}"${it.fichaId ? ` data-action="datos" data-idx="${idx}" role="button" tabindex="0"` : ''}>${escapeHtml(it.title || '(sin título)')}${cumpleBadge}${onlineBadge}${fichaChip}</div>
           <div class="detalle">${escapeHtml(desc)}</div>
+          ${conto ? `<div class="detalle conto">“${escapeHtml(conto[1].trim())}”</div>` : ''}
           ${telefonoLine}
         </div>
         <span class="badge ${it.tipo}">${badgeLabel}</span>

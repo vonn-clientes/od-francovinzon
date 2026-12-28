@@ -57,7 +57,7 @@
     const t = h('h1', { cls: 't-grande', tabindex: '-1' }, titulo);
     app.replaceChildren(h('div', { cls: 'puerta entra' },
       volver ? h('div', { cls: 'paso' }, boton('redondo', I('atras'), volver, { 'aria-label': 'Volver' }), paso && h('div', { cls: 'tramos', 'aria-hidden': 'true' }, [1, 2, 3].map((n) => h('i', { cls: n < paso ? 'ya' : n === paso ? 'ahora' : '' }))), paso && h('span', { cls: 'oculto' }, `Paso ${paso} de 3`))
-        : h('div', { cls: 'arriba' }, h('a', { cls: 'al-inicio', href: '/', 'aria-label': 'Volver a la página principal' }, I('atras')), h('a', { cls: 'marca-arriba', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo', width: 114, height: 33 }))),
+        : h('div', { cls: 'arriba' }, !window.Instalar.enApp() && h('a', { cls: 'al-inicio', href: '/', 'aria-label': 'Volver a la página principal' }, I('atras')), h('a', { cls: 'marca-arriba', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo', width: 114, height: 33 }))),
       t, bajada && h('p', { cls: 'bajada' }, bajada), ...x));
     scrollTo(0, 0); t.focus({ preventScroll: true });
     // El botón atrás del teléfono, desde cualquier paso, vuelve a la entrada en vez de salir de la página.
@@ -148,7 +148,7 @@
   function pasoCorreo(r, hijo) {
     puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), cClave('Contraseña', 'clave', true)], 'Crear mi cuenta', async (d) => {
       const x = await pedir('crear', { ...d, token: r.token });
-      if (x.ok) { await inicio(); if (hijo) agregar(hijo); return null; }
+      if (x.ok) { await inicio(); if (hijo && yo) agregar(hijo); return null; }
       if (x.existe) { entrar(aviso(x, true)); return null; } if (x.reiniciar) { porDni(aviso(x)); return null; }
       return x;
     }));
@@ -173,6 +173,8 @@
     const r = await pedir('yo');
     if (r.pausada) return puerta({ titulo: 'Todavía no está disponible', bajada: 'Muy pronto vas a poder manejar tus turnos desde acá.' }, h('a', { cls: 'btn ancho', href: WA }, 'Escribir por WhatsApp'));
     if (!r.ok) { if (r.sesion === false) recordar(false); return entrar(r.sesion === false ? null : aviso(r)); }
+    // En el celular la cuenta se usa como aplicación: desde el navegador se explica cómo agregarla y no se muestra nada más.
+    if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', location.pathname);
     vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
     await cargar();
@@ -338,7 +340,7 @@
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
+      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 

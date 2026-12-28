@@ -1,3 +1,7 @@
+## 2026-12-28 (8) — La cuenta del paciente es una aplicación
+- "Mi Consultorio" (`cuenta/app.webmanifest`, íconos en `assets/app/`): en el celular la cuenta solo se usa desde la pantalla de inicio. Desde el navegador, `cuenta/instalar.js` muestra los pasos según el teléfono y el navegador, y no se puede cerrar. En la compu sigue abriendo normal. Sacar turnos no lo pide.
+- /gestion: los turnos que sacó el paciente solo llevan la marca "Online" (o "Online · Lucía") y muestran lo que contó.
+
 ## 2026-12-28 (7) — Logo, volver al inicio y recetas
 - Logo un 10 % más grande en /turnos, /turno, /cuenta y /mis-datos (la letra queda igual); flecha para volver a la home en /turnos, /turno y la entrada de /cuenta.
 - /turnos en computadora vuelve a los tamaños de la versión anterior (barra lateral de 340 px, pregunta de 30 px, pasos con círculos). El celular sigue compacto.

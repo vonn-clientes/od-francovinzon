@@ -287,6 +287,8 @@
     animado(p.el, 'vuelve'); pintarBarra(); pintarRuta(); campo.value = p.escrito || ''; enviar.disabled = !campo.value; pintarPie(true); alInicio(); $('voz').textContent = p.el.querySelector('h2').textContent; return true;
   }
   $('atras').onclick = () => history.back();
+  // Dentro de la aplicación, volver lleva a la cuenta y no al sitio.
+  if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) ['inicio', 'logo'].forEach((x) => { $(x).href = '/cuenta/'; });
   // El gesto de volver del teléfono va a la pregunta anterior; si no hay, sale de la página.
   window.addEventListener('popstate', () => { if (ocupado) { history.pushState({ paso: 1 }, ''); return; } if (!atras()) history.back(); });
 

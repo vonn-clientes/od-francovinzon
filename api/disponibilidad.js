@@ -2,6 +2,7 @@ import '../lib/guardiaSupabase.js';
 import { getCalendarClient, getDisponibilidadMes, getHorariosLibresDia, toArgDate } from '../lib/googleCalendar.js';
 import { avisarFallo } from '../lib/alertas.js';
 import { getConfig, obtenerHorariosConfig } from '../lib/adminConfig.js';
+import { manejarCuenta } from '../lib/cuentas.js';
 import { esPrueba, conModoPrueba, turnosOnlineActivos } from '../lib/turnosOnline.js';
 import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js';
 
@@ -16,6 +17,8 @@ import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js'
 // son páginas públicas sin ADMIN_KEY/GESTION_KEY, y este archivo ya es público.
 export default conModoPrueba(handler);
 async function handler(req, res) {
+  // /api/cuenta entra por acá (vercel.json): el plan de Vercel no permite más de 12 funciones.
+  if (req.query?.cuenta) return manejarCuenta(req, res);
   const esModoDia = req.query.modo === 'dia';
   const esModoEstado = req.query.modo === 'estado';
   try {

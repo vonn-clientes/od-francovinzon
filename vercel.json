@@ -17,6 +17,10 @@
     {
       "source": "/c/:codigo",
       "destination": "/api/reservar?codigo=:codigo&confirmar=1"
+    },
+    {
+      "source": "/api/cuenta",
+      "destination": "/api/disponibilidad?cuenta=1"
     }
   ],
   "functions": {
@@ -29,6 +33,9 @@
     },
     "api/asistente.js": {
       "maxDuration": 30
+    },
+    "api/disponibilidad.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [
@@ -38,7 +45,7 @@
       "permanent": true
     },
     {
-      "source": "/((?!api/|gestion|admin|pacientes|turno|turnos|mobilephotouploader|t/|assets/).*)",
+      "source": "/((?!api/|gestion|admin|pacientes|turno|turnos|mobilephotouploader|t/|cuenta|assets/).*)",
       "has": [
         {
           "type": "host",
@@ -56,6 +63,19 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/cuenta/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     }

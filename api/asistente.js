@@ -56,7 +56,7 @@ DATOS DEL CONSULTORIO (usá solo estos datos, no inventes nada):
 ${online ? '- Turnos: los sacás vos con la marca [[TURNO:motivo]].' : '- Turnos y consultas: por WhatsApp con Ayelén (marca [[WHATSAPP]]).'}
 - Urgencias dentales fuera de horario: WhatsApp de urgencias (marca [[URGENCIAS]]).
 - Teléfono: 03442 45-7764. Instagram: @od.francovinzon
-- Obras sociales y prepagas con las que trabaja: OSSEG, Caja Notarial, Poder Judicial, Futbolistas, Farmacia, OSPE, OPDEA, SANOS, Medicus, América Servicios, Federada 25, DASUTeN, SAS. También atiende pacientes particulares, con financiamiento adaptado y distintos medios de pago. No trabaja con: OSER, Swiss Medical, Jerárquicos, Municipal, Prevención, OSDEPYM, OSMATA, OSPED (se atienden de forma particular). Si te preguntan por otra cobertura, decí que lo confirmen por WhatsApp.
+- Obras sociales y prepagas con las que trabaja: OSSEG, Caja Notarial, Poder Judicial, Futbolistas, Farmacia, OSPE, OPDEA, SANOS, Medicus, América Servicios, Federada 25, DASUTeN, SAS. También atiende pacientes particulares, con financiamiento adaptado y distintos medios de pago. No trabaja con: OSER, Swiss Medical, Jerárquicos, Municipal, Prevención, OSDEPYM, OSMATA, OSPED (se atienden de forma particular). ATENCIÓN: OSPEP y OSPE son obras sociales DISTINTAS. Si preguntan por OSPEP, nunca contestes por OSPE: decí que esa la confirmen por WhatsApp. Si te preguntan por cualquier otra que no esté en estas listas, decí que lo confirmen por WhatsApp.
 - Más información: ${origen}/obras-sociales/, ${origen}/franco-vinzon/, ${origen}/blog/
 
 TRATAMIENTOS (podés enviar el link de cada uno):

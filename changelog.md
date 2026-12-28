@@ -1,3 +1,12 @@
+## 2026-12-27 (4) — Cuenta del paciente (/cuenta)
+- Alta con el link del turno, o DNI + últimos 4 del celular; en los dos casos, foto del DNI leída con la API de Claude (`lib/lectorDni.js`). La foto no se guarda. Tope mensual de 400 lecturas.
+- Adentro: próximos y anteriores, sacar/cambiar/cancelar, "Mi boca" (`lib/bocaPaciente.js`, filtrado en el servidor: nunca plata), recetas, datos personales y familia con selector de personas.
+- Lo pendiente se ve solo si se tilda "El paciente ve lo pendiente en su cuenta" en el odontograma de la ficha.
+- `lib/cuentas.js` atiende `/api/cuenta` desde `api/disponibilidad.js` (tope de 12 funciones). Recuperar contraseña por Resend (`lib/correo.js`, `RESEND_API_KEY`).
+- Base: `supabase/cuentas_pacientes.sql` (aplicar ANTES de publicar).
+- Al sacar un turno se abre "Último paso: guardá tu turno", con opción de guardarlo como imagen.
+- Con la reserva online pausada, /cuenta funciona igual, pero sacar, cambiar o cancelar pasa a WhatsApp y ninguna página la enlaza todavía.
+
 ## 2026-12-27 (4) — Atajo "Guardar receta" y títulos
 
 - `accion=receta-subir-original` (en `api/gestion/pacientes.js`, sin archivo nuevo): recibe el PDF de la receta emitida (Receto, MisRx…), lo lee con el OCR existente, encuentra la ficha por DNI (o nombre si hay una sola coincidencia) y guarda el PDF **tal cual** en Recetas. Exige `x-gestion-key`. Si no encuentra una única ficha, no guarda y lo explica.

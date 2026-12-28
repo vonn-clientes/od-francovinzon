@@ -133,6 +133,7 @@
       <button type="button" class="post-action-btn" id="btn-guardar">Guardar mi turno</button>
       <button type="button" class="post-action-btn hidden" id="btn-cambiar">Cambiar día u horario</button>
       <button type="button" class="post-action-btn cancelar hidden" id="btn-cancelar">Cancelar el turno</button>
+      <a class="post-action-btn hidden" id="btn-cuenta" href="/cuenta/">Crear mi cuenta</a>
       <p class="nota-poco hidden" id="nota-poco">Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</p>
     </div>
   </div>
@@ -338,6 +339,9 @@
         // Cambiar y cancelar solo aparecen con los turnos online activados.
         $('btn-cambiar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
         $('btn-cancelar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
+        const deCuenta = new URLSearchParams(location.search).get('cuenta');
+        $('btn-cuenta').classList.toggle('hidden', !(res.online && (deCuenta || turno.codigo)));
+        $('btn-cuenta').textContent = deCuenta ? 'Volver a mi cuenta' : 'Crear mi cuenta'; $('btn-cuenta').href = deCuenta ? '/cuenta/' : '/cuenta/#c=' + turno.codigo;
         $('nota-poco').classList.toggle('hidden', !(res.online && !res.puedeCambiar && turno.ini > Date.now()));
         marcarBotonConfirmado(!!res.confirmado);
         // Excepción a la ventana de 72hs (ver el pedido, 2026-08-14): si Ayelen ya mandó

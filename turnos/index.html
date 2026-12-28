@@ -226,7 +226,7 @@
     }
     // Relectura de los datos: cada uno se corrige tocándolo.
     if (r.datos) {
-      const QUE = { nombre: 'el nombre', dni: 'el DNI', tel: 'el celular' }, g = el('div', 'grupo releer');
+      const QUE = { nombre: 'el nombre', apellido: 'el apellido', dni: 'el DNI', tel: 'el celular' }, g = el('div', 'grupo releer');
       r.datos.forEach((d) => { const f = boton('fila', null, () => mandar({ valor: d.c }, `Corregir ${QUE[d.c]}`)); f.setAttribute('aria-label', `${d.k}: ${d.v}. Corregir`); const c = el('span', 'cuerpo-fila'); c.append(el('small', '', d.k), el('b', 'num', d.v)); f.append(c, el('span', 'cambia', 'Corregir')); g.append(f); });
       const si = B.find((b) => b.v === 'si') || { v: 'si', t: 'Sí, está bien' }; caja.append(g, boton('btn ancho', si.t, () => mandar({ valor: 'si' }, si.t))); return caja;
     }

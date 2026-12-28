@@ -14,7 +14,7 @@ import { obtenerHorariosConfig, logActividad } from '../lib/adminConfig.js';
 import { espejarTurnosBestEffort } from '../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../lib/agendaSupabase.js';
 import { charlar } from '../lib/charlaTurnos.js';
-import { estadoCharlaDeCuenta } from '../lib/cuentas.js';
+import { estadoCharlaDeCuenta, fichaTrasTurno } from '../lib/cuentas.js';
 import {
   esPrueba, conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
   turnoPorId, opcionesParaMover, sePuedeMoverA,
@@ -73,6 +73,8 @@ async function handler(req, res) {
     if (['dni', 'tel', 'nombre'].includes(estado?.paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
     const deps = await armarDeps();
     const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), nombre: String(req.body.nombre || '').slice(0, 60), apellido: String(req.body.apellido || '').slice(0, 60), voz: 'guia', deps });
+    // Con cuenta y sin ficha: se crea sola con el primer turno. Si falla, el turno queda igual.
+    if (r.turno && req.body.cuenta && !r.turno.prueba) await fichaTrasTurno(req, String(req.body.persona || 'yo')).catch((e) => avisarFallo({ endpoint: 'api/reservar.js', detalle: 'ficha automática', error: e }).catch(() => {}));
     if (r.turno) r.turno.datos = req.body.cuenta ? '' : linkDatos(r.estado);
     return res.status(200).json({ ...r, estado: cerrarEstado(r.estado), vencido: Boolean(req.body.estado) && !estado });
   } catch (err) {

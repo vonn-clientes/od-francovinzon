@@ -1,0 +1,6 @@
+-- Cada hora, de 9 a 21 (Argentina), pide que se manden los recordatorios que toquen. Usa pg_cron y pg_net, ya instalados.
+insert into consultorio.avisos_config(clave,valor) values ('reloj', replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','')) on conflict (clave) do nothing;
+select cron.schedule('avisos-turnos', '5 12-23,0 * * *', $$
+  select net.http_post(url := 'https://odfrancovinzon.vonn.com.ar/api/cuenta?avisos=1',
+    headers := jsonb_build_object('Content-Type','application/json','x-avisos',(select valor from consultorio.avisos_config where clave='reloj')), body := '{}'::jsonb, timeout_milliseconds := 30000)
+$$);

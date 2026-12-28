@@ -9,12 +9,14 @@ import {
 import { avisarFallo } from '../lib/alertas.js';
 import { rpcAdmin } from '../lib/adminSupabase.js';
 import { firmarToken, secretoAutoficha } from '../lib/autoficha.js';
+import { MOTIVOS, REGLAS } from '../lib/motorTurnos.js';
 import { conReintentos } from '../lib/retry.js';
 import { obtenerHorariosConfig, logActividad } from '../lib/adminConfig.js';
 import { espejarTurnosBestEffort } from '../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../lib/agendaSupabase.js';
 import { charlar } from '../lib/charlaTurnos.js';
-import { estadoCharlaDeCuenta, fichaTrasTurno } from '../lib/cuentas.js';
+import { isValidAdminKey } from '../lib/adminAuth.js';
+import { estadoCharlaDeCuenta, estadoDeFicha, fichaTrasTurno } from '../lib/cuentas.js';
 import {
   esPrueba, conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
   turnoPorId, opcionesParaMover, sePuedeMoverA,
@@ -68,7 +70,8 @@ async function handler(req, res) {
     let estado = abrirEstado(req.body.estado);
     if (estado?.v !== 1) estado = null;
     // Desde la cuenta: la identidad sale de la sesión, nunca de lo que mande el navegador.
-    if (req.body.cuenta && !estado) { estado = await estadoCharlaDeCuenta(req, String(req.body.persona || 'yo')); if (!estado) return res.status(200).json({ sesion: false }); }
+    if (req.body.cuenta && !estado && req.headers['x-ver-ficha']) { estado = isValidAdminKey(req.headers['x-prueba-key']) && await estadoDeFicha(String(req.headers['x-ver-ficha']).slice(0, 80), sugeridoDe(req.body)); if (!estado) return res.status(200).json({ sesion: false }); }
+    if (req.body.cuenta && !estado) { estado = await estadoCharlaDeCuenta(req, String(req.body.persona || 'yo'), sugeridoDe(req.body)); if (!estado) return res.status(200).json({ sesion: false }); }
     // Probar muchos DNI seguidos no es algo que haga un paciente.
     if (['dni', 'tel', 'nombre'].includes(estado?.paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
     const deps = await armarDeps();
@@ -82,6 +85,14 @@ async function handler(req, res) {
     await avisarFallo({ endpoint: 'api/reservar.js', detalle: 'charla de turnos', error: err });
     return res.status(500).json({ error: 'servicio_no_disponible' });
   }
+}
+
+// Fecha y motivo que trae el botón de la app. Solo ordenan la búsqueda: las reglas de la agenda se aplican igual.
+function sugeridoDe({ fecha, motivo, elegido }) {
+  const d = /^20\d\d-\d\d-\d\d$/.test(fecha) ? Date.parse(`${fecha}T12:00:00-03:00`) : NaN;
+  if (!(d > Date.now() - 864e5 && d < Date.now() + REGLAS.horizonteDias * 864e5)) return null;
+  const m = Object.hasOwn(MOTIVOS, String(motivo)) ? motivo : '';
+  return { desde: fecha, motivo: m, elegido: Boolean(elegido && m) };
 }
 
 async function opcionesMover(req, res) {

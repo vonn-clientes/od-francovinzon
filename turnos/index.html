@@ -167,11 +167,12 @@
   // pasos: lo que se ve en pantalla. Cada uno guarda la respuesta del servidor, así se puede volver atrás.
   let pasos = [], estado = '', ocupado = false, terminado = false, reintento = false;
   // Modo prueba (?prueba=1, con la sesión del panel abierta en esta pestaña): los turnos no se guardan.
-  let kPrueba = '';
-  try { if (q.get('prueba')) kPrueba = sessionStorage.getItem('gestionKey') || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
+  let kPrueba = ''; const VER = q.get('ver') || '', CUENTA = '/cuenta/' + (VER ? '?ver=' + encodeURIComponent(VER) : ''); // ver: la app de un paciente, desde /admin
+  try { if (q.get('prueba')) kPrueba = (!VER && sessionStorage.getItem('gestionKey')) || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
   // Desde la cuenta del paciente: ya se sabe quién es.
-  const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo' } : {};
-  const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}) });
+  const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo', fecha: q.get('d') || '', motivo: q.get('m') || '', elegido: q.get('ya') === '1' } : {};
+  const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}), ...(VER ? { 'X-Ver-Ficha': VER } : {}) });
+  if (VER) $('micuenta').href = CUENTA;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const boton = (c, x, f) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };
   const link = (c, x, href, afuera) => { const a = el('a', c, x); a.href = href; if (afuera) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
@@ -262,21 +263,22 @@
     const m = el('div', 'grupo mas'), fila = (x, href) => { const a = href ? link('fila', null, href) : boton('fila', null, seguirCon); a.append(el('span', 'cuerpo-fila', x), window.Icono('chevron', 'chev')); m.append(a); };
     // Sin cuenta, si se va a sacar otro sin guardar este, se le recuerda una vez.
     const seguirCon = () => { if (deCuenta.cuenta || G.guardado(t)) { otroTurno(); return; } window.addEventListener('turno-hoja-cerrada', otroTurno, { once: true }); G.abrir({ ...t, antesDeSeguir: true }); };
-    if (deCuenta.cuenta) fila('Volver a mi cuenta', '/cuenta/');
+    if (deCuenta.cuenta) fila('Volver a mi cuenta', CUENTA);
     if (t.datos) fila('Revisar mis datos', t.datos);
     fila('Sacar otro turno');
     // Lo que sigue: la cuenta. Va con el código del turno, así no tiene que cargar todo de nuevo.
     if (!deCuenta.cuenta && t.codigo) {
       let tiene = false; try { tiene = localStorage.getItem('cuenta-abierta') === '1'; } catch (e) {}
       c = el('section', 'tarjeta crear-cuenta'); const img = el('img'); img.src = '/assets/app/icono-192.png'; img.alt = ''; img.width = img.height = 44;
-      const x = el('div'); x.append(el('h3', 't-titulo', tiene ? 'Seguí tu turno en Mi Consultorio' : 'Creá tu cuenta'), el('p', 't-sec', tiene ? 'Ahí lo podés ver, cambiar o cancelar.' : 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tus hijos.'));
+      const x = el('div'); x.append(el('h3', 't-titulo', tiene ? 'Seguí tu turno en Mi Consultorio' : 'Creá tu cuenta'), el('p', 't-sec', tiene ? 'Ahí lo podés ver, cambiar o cancelar.' : 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tu familia.'));
       const a = link('btn ancho', tiene ? 'Abrir mi cuenta' : 'Crear mi cuenta', tiene ? '/cuenta/' : '/cuenta/#c=' + t.codigo); c.append(img, x, a);
     }
     pintar();
     p.append(l, G.ticket(t), g, ...(c ? [c] : []), m, el('p', 't-nota final', t.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : deCuenta.cuenta ? 'Si no podés venir, cambialo o cancelalo desde tu cuenta.' : 'Si no podés venir, avisá desde el link del turno.'));
     try { gtag('event', 'turno_online', { origen: 'turnos' }); } catch (e) {}
   }
-  function otroTurno() { estado = ''; terminado = false; pasos = []; charla.replaceChildren(); mandar({}); }
+  // Desde la cuenta se vuelve a elegir para quién es.
+  function otroTurno() { if (deCuenta.cuenta) { location.href = CUENTA + '#sacar'; return; } estado = ''; terminado = false; pasos = []; charla.replaceChildren(); mandar({}); }
 
   function pintar(paso) {
     const r = paso.r, m = [...(r.mensajes || [])], p = paso.el;
@@ -329,7 +331,7 @@
     try {
       const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...deCuenta, ...datos }) });
       r = x.status === 429 ? { mensajes: ['Fueron muchos intentos seguidos. Probá en un rato o escribile a Ayelén.'], enlaces: ['whatsapp'] } : await x.json();
-      if (r.sesion === false) { location.replace('/cuenta/'); return; }
+      if (r.sesion === false) { location.replace(CUENTA); return; }
       if (x.status === 429) paso.falla = true;
       if (!r.mensajes && !r.pausada) throw new Error('respuesta');
     } catch (e) {

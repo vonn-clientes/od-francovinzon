@@ -4068,7 +4068,10 @@
     } else if (r.visita.listo) {
       v.resultado = r.visita;
       const pagos = r.visita.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
-      v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.visita.motivo}. Costo ${r.visita.costo} ${r.visita.monedaCosto}. Pagó ${pagos}. Próximo turno: ${r.visita.proximoTurno || 'nada'}. ¿Está bien?` });
+      v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.visita.motivo}. Costo ${r.visita.costo} ${r.visita.monedaCosto}. Pagó ${pagos}. Próximo turno: ${r.visita.proximoTurno || 'nada'}. ¿Está bien?${!r.visita.proximoTurno && !v.ofrecioProximo ? ' ¿Querés anotar algo para el próximo turno?' : ''}` });
+      // Opcional y una sola vez: se puede contestar acá, escribirlo en el resumen o guardar sin poner nada.
+      if (!r.visita.proximoTurno && !v.ofrecioProximo) agregarBurbuja('¿Querés anotar algo para el próximo turno? Es opcional: si no, guardá directamente.', 'el');
+      v.ofrecioProximo = true;
       mostrarResumenVisita(v);
     } else {
       v.mensajes.push({ rol: 'asistente', texto: r.visita.pregunta });
@@ -4111,13 +4114,15 @@
       ${fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : 'Sin costo')}
       ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)} · ${escapeHtml(p.forma)}`)
         + (hayDolares ? fila('Descuenta de', `<select data-pago="${i}" aria-label="De qué deuda se descuenta"><option value="ARS">Deuda en pesos</option><option value="USD">Deuda en dólares</option></select> <span data-dolar="${i}"></span>`) : '')).join('') : fila('Pagó hoy', 'Nada')}
-      ${r.proximoTurno ? fila('Próximo turno', escapeHtml(r.proximoTurno)) : ''}
+      ${fila('Próximo turno', `<input type="text" class="visita-proximo" maxlength="300" autocomplete="off" aria-label="Qué hacer el próximo turno, opcional" placeholder="Opcional" value="${escapeHtml(r.proximoTurno || '').replace(/"/g, '&quot;')}">`)}
       ${fila('Fecha', `<input type="date" aria-label="Fecha de la visita" value="${v.fecha || todayStr()}" max="${todayStr()}">`)}
     </dl>
     <div class="visita-botones"><button type="button" class="visita-cancelar">Cancelar</button><button type="button" class="visita-guardar">Confirmar y guardar</button></div>
     <p class="visita-nota" role="status">¿Algo está mal? Escribilo abajo y lo corrijo.</p>`;
     const btn = caja.querySelector('.visita-guardar'), nota = caja.querySelector('.visita-nota');
-    caja.querySelector('input').addEventListener('change', (e) => { v.fecha = e.target.value; });
+    caja.querySelector('input[type=date]').addEventListener('change', (e) => { v.fecha = e.target.value; });
+    caja.querySelector('.visita-proximo').addEventListener('input', (e) => { r.proximoTurno = e.target.value.trim(); });
+    caja.querySelector('.visita-proximo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.focus(); } });
     // Pago y deuda en distinta moneda: se convierte al blue promedio, igual que en el formulario.
     async function actualizarDolar() {
       const cruzados = r.pagos.filter((p) => p.aplica !== p.moneda);
@@ -4145,7 +4150,7 @@
 
   async function guardarVisita(v, caja, btn) {
     if (v.ocupada || visita !== v) return;
-    const r = v.resultado, fecha = caja.querySelector('input').value, nota = caja.querySelector('.visita-nota');
+    const r = v.resultado, fecha = caja.querySelector('input[type=date]').value, nota = caja.querySelector('.visita-nota');
     if (!fecha || fecha > todayStr()) { nota.textContent = 'Revisá la fecha.'; return; }
     ocuparVisita(true);
     caja.querySelectorAll('select, input').forEach((el) => { el.disabled = true; });

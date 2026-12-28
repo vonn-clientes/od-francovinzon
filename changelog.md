@@ -1,3 +1,14 @@
+## 2026-12-28 (14) — La app revisada con las 499 fichas reales
+- Se armó la app de cada paciente con sus datos y se corrigió lo que se leía mal. Cuándo volver (`proximoControl`): ortodoncia colocada antes del sistema cuenta como en curso; tratamiento sin terminar, 15 días; cuenta también el último turno al que vino. Un "posible" o una impresión no figuran como trabajo hecho. Dos turnos pegados son una sola visita (y un solo aviso). Motivos de la agenda en palabras claras. Las notas junto al nombre no se muestran.
+- /admin → App de pacientes: ver Mi Consultorio como la ve cualquier paciente. Solo con la clave de admin y solo lectura (`verComo` en `lib/cuentas.js`); queda registrado en Actividad.
+- /pacientes, asistente de visita: después del pago ofrece anotar algo para el próximo turno. Es opcional. Esa nota decide cuándo le toca volver al paciente; el texto no se le muestra.
+- App: al sacar un turno con más de una persona en la cuenta se elige para quién es. "Agregar a un hijo u otra persona". Botón para mandarse una notificación de prueba (Cuenta → Recordatorios activados).
+- /datosqr con la estética de Mi Consultorio (solo estilo).
+
+## 2026-12-28 (13) — Métricas de uso y fecha para volver
+- /admin → Dashboard: usuarios activos de Mi Consultorio (hoy, 7 y 30 días), quién agenda los turnos (Ayelén, web, Lucía o la cuenta, con la lista) y los temas que más se le preguntan a Lucía. De las preguntas se guarda el tema, nunca el texto (`supabase/uso_app.sql`, `lib/usoApp.js`).
+- Lucía en la app siempre da una fecha para volver: la del control o ajuste que toca, o el primer lugar libre. El botón abre /turnos buscando desde esa fecha. Las reglas de la agenda no cambian.
+
 ## 2026-12-28 (12) — Inicio de la app y fichas con DNI de relleno
 - App: arriba dice "Mi Consultorio" con la marca y la foto; el próximo turno es la única tarjeta de color, igual que el ticket al reservar.
 - Fichas y turnos: una sola regla para /gestion, /admin, /pacientes y la app (`armarResolver` en `lib/vinculosFicha.js`): asignado a mano a ese turno → DNI exacto → asignado a mano a esa persona → sin DNI, nombre completo + celular. Con duda no se adivina.

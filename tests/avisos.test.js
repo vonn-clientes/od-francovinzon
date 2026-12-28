@@ -35,3 +35,11 @@ test('Lucía personal: conoce la historia, sin DNI, contacto ni plata; sin verif
   assert.deepEqual(limpiarMensajes([{ role: 'assistant', content: 'x' }, { role: 'system', content: 'hola' }]), [{ role: 'user', content: 'hola' }]); assert.deepEqual(limpiarMensajes([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]), []);
   const x = await responder({ contexto: c, mensajes: [{ role: 'user', content: 'hola' }], env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Te conviene **venir**. [[TURNO]]' }] })) }); assert.deepEqual(x, { texto: 'Te conviene venir.', boton: 'turno' });
 });
+test('aviso de prueba y turnos pegados: una sola notificación', async () => {
+  const { avisoDePrueba } = await import('../lib/avisos.js'); const s = suscripcionValida(celular()), k = generateVAPIDKeys(), conf = { publica: k.publicKey, privada: k.privateKey, reloj: 'x' }; let salio = null;
+  const rpc = async (n, { p }) => (p.accion === 'config' ? conf : p.accion === 'tomar' && p.tipo === 'vispera' ? [{ turno: 'b', inicio: '2026-12-29T15:30:00Z', nombre: 'Ana', titular: true, celulares: [celular()] }, { turno: 'a', inicio: '2026-12-29T15:00:00Z', nombre: 'Ana', titular: true, celulares: [celular()] }, { turno: 'c', inicio: '2026-12-29T18:00:00Z', nombre: 'Ana', titular: true, celulares: [celular()] }] : []);
+  assert.deepEqual(await avisoDePrueba(rpc, s, async (sub, d, op) => { await generateRequestDetails(sub, d, op); salio = JSON.parse(d); }), { ok: true }); assert.match(salio.titulo, /funcionan/);
+  assert.equal((await avisoDePrueba(rpc, s, async () => { throw Object.assign(new Error('x'), { statusCode: 410 }); })).ok, false);
+  const horas = []; await mandarAvisos(rpc, a('10:05'), async (sub, d) => { horas.push(JSON.parse(d).titulo); });
+  assert.ok(horas.filter((h) => /12:00/.test(h)).length <= 1); assert.ok(!horas.some((h) => /12:30/.test(h)));
+});

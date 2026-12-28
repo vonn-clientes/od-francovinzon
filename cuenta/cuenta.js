@@ -5,6 +5,10 @@
   const WA = 'https://wa.me/5403442457764', MAPA = 'https://maps.app.goo.gl/JcMe2oVg2H4TuPKJ9';
   const ancha = matchMedia('(min-width: 900px)'), tactil = matchMedia('(pointer: coarse)').matches;
   const afuera = { target: '_blank', rel: 'noopener' };
+  // Desde /admin se mira la app de cualquier paciente (?ver=ficha). Es solo lectura: lo controla el servidor.
+  const VER = new URLSearchParams(location.search).get('ver') || ''; let claveVer = '';
+  try { if (VER) claveVer = sessionStorage.getItem('adminKey') || ''; } catch { /* sin almacenamiento */ }
+  const RUTA = location.pathname + (VER ? `?ver=${encodeURIComponent(VER)}` : ''), soloMira = 'Estás mirando la app de un paciente: acá no se cambia nada.';
 
   // Crea elementos sin innerHTML: los nombres y textos nunca se interpretan como HTML.
   function h(tag, props = {}, ...hijos) {
@@ -15,7 +19,7 @@
   const boton = (cls, txt, click, extra = {}) => h('button', { type: 'button', cls, on: { click }, ...extra }, txt);
   async function pedir(accion, datos = {}) {
     try {
-      const r = await fetch('/api/cuenta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion, ...datos }) });
+      const r = await fetch('/api/cuenta', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(VER ? { 'X-Ver-Ficha': VER, 'X-Prueba-Key': claveVer } : {}) }, body: JSON.stringify({ accion, ...datos }) });
       if (r.status === 413) return { ok: false, message: 'La foto es muy pesada. Probá con otra.' };
       return await r.json();
     } catch { return { ok: false, message: 'No hay conexión. Probá de nuevo.' }; }
@@ -68,12 +72,12 @@
       t, bajada && h('p', { cls: 'bajada' }, bajada), ...x));
     scrollTo(0, 0); t.focus({ preventScroll: true });
     // El botón atrás del teléfono, desde cualquier paso, vuelve a la entrada en vez de salir de la página.
-    if (volver && !history.state?.puerta) history.pushState({ puerta: true }, '', location.pathname);
+    if (volver && !history.state?.puerta) history.pushState({ puerta: true }, '', RUTA);
   }
   const volverAEntrar = () => { if (history.state?.puerta) history.back(); else entrar(); };
 
   function entrar(msg) {
-    if (location.hash) history.replaceState(null, '', location.pathname);
+    if (location.hash) history.replaceState(null, '', RUTA);
     puerta({ titulo: 'Entrá a tu cuenta' }, msg,
       formulario([cEntrar(), cClave('Contraseña', 'clave')], 'Entrar', async (d) => { const r = await pedir('ingresar', d); if (!r.ok) return r; await inicio(); return null; }),
       h('div', { cls: 'pie-puerta' }, boton('enlace', 'Crear mi cuenta', () => porDni()), boton('enlace gris', 'Olvidé mi contraseña', olvide)));
@@ -180,7 +184,7 @@
       [null, `¡Listo, ${nombre}! Te damos la bienvenida a Mi Consultorio`, 'Desde ahora tenés todo lo de tu boca en un solo lugar.'],
       ['calendario', 'Tus turnos, sin llamar', 'Sacá, cambiá o confirmá tu turno a la hora que quieras.'],
       ['diente', 'Tu boca, explicada', 'Mirá qué se te hizo, en qué diente y cuándo te toca volver.'],
-      ['familia', 'También para tus hijos', 'Sumalos a tu cuenta y llevá los turnos de todos juntos.'],
+      ['familia', 'También para tu familia', 'Sumá a tus hijos, a tu pareja o a quien tengas a cargo, y llevá los turnos de todos juntos.'],
     ];
     let i = 0;
     const fin = (b) => { b.disabled = true; seguir(); };
@@ -208,7 +212,7 @@
   const porAnio = (l) => { const m = new Map(); l.forEach((x) => { const a = x.fecha.slice(0, 4); m.set(a, [...(m.get(a) || []), x]); }); return [...m]; };
   const persona = (id = sel) => yo.personas.find((p) => p.id === id) || yo.personas[0], esYo = () => sel === 'yo';
   // Marca sin datos: solo sirve para mostrar el esqueleto de adentro (y no la entrada) mientras carga.
-  const recordar = (v) => { try { if (v) localStorage.setItem('cuenta-abierta', '1'); else localStorage.removeItem('cuenta-abierta'); } catch { /* sin almacenamiento */ } };
+  const recordar = (v) => { if (VER) return; try { if (v) localStorage.setItem('cuenta-abierta', '1'); else localStorage.removeItem('cuenta-abierta'); } catch { /* sin almacenamiento */ } };
   const limpiar = () => { guardados.clear(); yo = null; datos = null; sel = 'yo'; vista = 'inicio'; pieza = null; leche = null; recordar(false); };
 
   async function inicio() {
@@ -216,10 +220,12 @@
     if (r.pausada) return puerta({ titulo: 'Todavía no está disponible', bajada: 'Muy pronto vas a poder manejar tus turnos desde acá.' }, h('a', { cls: 'btn ancho', href: WA }, 'Escribir por WhatsApp'));
     if (!r.ok) { if (r.sesion === false) recordar(false); return entrar(r.sesion === false ? null : aviso(r)); }
     // En el celular la cuenta se usa como aplicación: desde el navegador se explica cómo agregarla y no se muestra nada más.
-    if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
-    yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', location.pathname);
+    if (!VER && window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
+    yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', RUTA);
     renovarAvisos(); vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
+    const quiereTurno = location.hash === '#sacar'; if (quiereTurno) history.replaceState(null, '', RUTA);
     if (pideAvisos()) cartelAvisos(); else await cargar();
+    if (quiereTurno && yo && datos?.ok && datos.online) sacar();
   }
   function armarNav() {
     nav.replaceChildren(h('a', { cls: 'logo', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo' })),
@@ -227,7 +233,7 @@
   }
   function irA(v) {
     if (v === vista) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    history.pushState(null, '', v === 'inicio' ? location.pathname : `#${v}`); vista = v; pieza = null; dibujar(true);
+    history.pushState(null, '', v === 'inicio' ? RUTA : `#${v}`); vista = v; pieza = null; dibujar(true);
   }
   addEventListener('popstate', () => {
     if (dlg.open) cerrar();
@@ -275,8 +281,20 @@
   }
 
   // ---------- Turnos ----------
+  if (VER) addEventListener('click', (e) => { if (e.target.closest?.('a[href^="/turno/"]')) { e.preventDefault(); toast(soloMira); } }, true);
   const cambiar = (t) => `/turno/?eventId=${encodeURIComponent(t.id)}&cuenta=1`;
-  const sacar = () => { location.href = `/turnos/?cuenta=1&p=${encodeURIComponent(sel)}`; };
+  // Con fecha, /turnos busca lugar cerca de ese día. `ya`: el motivo también está decidido.
+  const linkTurno = (id, d, m, ya) => `/turnos/?cuenta=1&p=${encodeURIComponent(id)}${VER ? `&prueba=1&ver=${encodeURIComponent(VER)}` : ''}${d ? `&d=${d}${m ? `&m=${m}` : ''}${ya && m ? '&ya=1' : ''}` : ''}`;
+  // La fecha del control de ESA persona viaja con el link. Si sus datos no están cargados, se piden.
+  async function sacarPara(id) {
+    let d = id === sel ? datos : guardados.get(id); if (!d?.ok) d = await pedirAdentro('persona', { id }); if (!d) return; if (d.ok) guardados.set(id, d);
+    const s = d.control && d.sugerido; location.href = linkTurno(id, s && !s.abre && s.desde, s?.motivo);
+  }
+  // Con más de una persona en la cuenta, primero se elige para quién es.
+  function sacar() {
+    if (yo.personas.length < 2) { sacarPara('yo'); return; }
+    hoja('¿Para quién es el turno?', null, h('div', { cls: 'grupo con-av' }, yo.personas.map((p) => boton('fila', [avatar(p, 40), h('span', { cls: 'cuerpo-fila' }, h('b', { cls: 'una' }, p.completo), p.id === 'yo' && h('span', { cls: 't-sec' }, 'Vos')), I('chevron', 'chev')], (e) => { dlg.querySelectorAll('.con-av button').forEach((b) => { b.disabled = true; }); e.currentTarget.setAttribute('aria-busy', 'true'); sacarPara(p.id); })), filaAccion('Agregar a otra persona', () => agregar(), 'marca')));
+  }
   const botonSacar = () => (datos.online ? boton('btn ancho', 'Sacar un turno', sacar) : h('a', { cls: 'btn ancho', href: WA, ...afuera }, 'Pedir turno por WhatsApp'));
   const filaSacar = () => (datos.online ? boton('fila marca', 'Sacar otro turno', sacar) : h('a', { cls: 'fila marca', href: WA, ...afuera }, 'Pedir otro turno por WhatsApp'));
   const Larga = (iso) => larga(iso)[0].toUpperCase() + larga(iso).slice(1);
@@ -288,19 +306,20 @@
   h('div', { cls: 'acciones' }, boton('btn', 'Guardar', () => { cerrar(); window.GuardarTurno.abrir(t); }), t.puedeCambiar ? h('a', { cls: 'btn plano', href: cambiar(t) }, 'Cambiar o cancelar') : h('a', { cls: 'btn plano', href: WA, ...afuera }, 'Avisar un cambio'))];
   // Avisa que va: en /gestion el turno pasa a "Confirmado".
   async function confirmar(t, b) {
+    if (VER) { toast(soloMira); return; }
     b.disabled = true; b.textContent = 'Un momento…'; let r = null;
-    try { r = await (await fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'confirmar', eventId: t.id }) })).json(); } catch { /* sin conexión */ }
+    try { for (const id of t.ids || [t.id]) { r = await (await fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'confirmar', eventId: id }) })).json(); if (!r?.success) break; } } catch { /* sin conexión */ }
     if (!r?.success) { b.disabled = false; b.textContent = 'Confirmar que voy'; toast('No se pudo confirmar. Probá de nuevo.'); return; }
     t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio');
   }
   const pase = (t) => h('article', { cls: 'tarjeta pase', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
-  const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
+  const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno', t.confirmado ? ' · Confirmado' : ' · Sin confirmar')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
 
   function sinTurno() {
     const c = datos.control, n = persona().nombre;
-    const titulo = c?.vencido ? `${esYo() ? 'Te toca' : `A ${n} le toca`} ${c.motivo === 'ajuste' ? 'un ajuste de ortodoncia' : 'un control'}` : 'Sin turnos';
-    const texto = !c ? '' : c.vencido ? 'Ya pasó el tiempo recomendado.' : `Próximo ${c.texto} desde el ${fecha(c.desde, { day: 'numeric', month: 'long' })}.`;
+    const titulo = c?.vencido ? `${esYo() ? 'Te toca' : `A ${n} le toca`} ${{ ajuste: 'un ajuste de ortodoncia', seguir: esYo() ? 'seguir con tu tratamiento' : 'seguir con el tratamiento' }[c.motivo] || 'un control'}` : 'Sin turnos';
+    const texto = !c ? '' : c.vencido ? 'Ya pasó el tiempo recomendado.' : `${c.motivo === 'seguir' ? 'Para seguir con el tratamiento, volvé' : `Próximo ${c.texto}`} desde el ${fecha(c.desde, { day: 'numeric', month: 'long' })}.`;
     return h('div', { cls: 'tarjeta vacio' }, h('h2', { cls: 't-titulo' }, titulo), texto && h('p', { cls: c.vencido ? 'nota-aviso' : 't-sec' }, texto), botonSacar());
   }
   // Una visita: qué se hizo, dónde y cuándo.
@@ -319,10 +338,13 @@
   function tarjetaPendiente() {
     if (datos.porVerificar) return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, 'Falta confirmar que sos vos'), h('p', { cls: 't-sec' }, 'Ya podés sacar turnos. Tu historia aparece cuando el consultorio lo confirme.'), h('a', { cls: 'btn suave ancho', href: `${WA}?text=${encodeURIComponent('Hola! Creé mi cuenta en Mi Consultorio y necesito que confirmen que soy yo.')}`, ...afuera }, 'Avisar al consultorio'));
     if (!datos.faltan) return null;
+    // Con uno o dos datos alcanza un renglón: la tarjeta grande queda para cuando falta casi todo.
+    const CUAL = { fechaNacimiento: 'la fecha de nacimiento', telefono: 'el celular', domicilio: 'el domicilio', localidad: 'la localidad', obraSocial: 'la obra social' }, cual = (datos.faltaCual || []).map((k) => CUAL[k]).filter(Boolean);
+    if (cual.length && cual.length < 3) return h('div', { cls: 'grupo' }, boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, esYo() ? 'Completá tus datos' : `Completá los datos de ${persona().nombre}`), h('span', { cls: 't-sec' }, `${cual.length > 1 ? 'Faltan' : 'Falta'} ${cual.join(' y ')}`)), I('chevron', 'chev')], (e) => verDatos(persona(), e.currentTarget)));
     return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, esYo() ? 'Completá tus datos' : `Completá los datos de ${persona().nombre}`), h('p', { cls: 't-sec' }, datos.faltan === 1 ? 'Falta un dato. Así no los tenés que dar en el consultorio.' : `Faltan ${datos.faltan}. Así no los tenés que dar en el consultorio.`), boton('btn suave ancho', 'Completar', (e) => verDatos(persona(), e.currentTarget)));
   }
   // ---------- Recordatorios al celular ----------
-  const puedeAvisar = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const puedeAvisar = () => !VER && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const noAhora = () => { try { return Number(localStorage.getItem('avisos-despues') || 0) > Date.now(); } catch { return false; } };
   const deBase64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
   async function suscribir() {
@@ -335,6 +357,13 @@
     b.disabled = true; if (!b.closest('.fila')) b.textContent = 'Un momento…'; const p = await Notification.requestPermission().catch(() => 'default');
     if (p !== 'granted') { b.disabled = false; if (!cartelPropio) dibujar(); if (p === 'denied') cartel('Los recordatorios están bloqueados', 'Prendelos desde los ajustes de tu celular, en Notificaciones, Mi Consultorio.'); return; }
     try { await Promise.race([suscribir(), new Promise((_, no) => setTimeout(no, 10000))]); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo desde Cuenta.'); } if (!cartelPropio) dibujar();
+  }
+  function hojaAvisos() {
+    hoja('Recordatorios activados', 'Te avisamos el día antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.', boton('btn ancho', 'Mandarme una de prueba', async (e) => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Enviando…'; let r = null;
+      try { await Promise.race([suscribir(), new Promise((_, no) => setTimeout(no, 10000))]); const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); r = await pedirAdentro('avisos-probar', { suscripcion: s.toJSON() }); if (!r) return; } catch { /* sin suscripción */ }
+      cerrar(); toast(r?.ok ? 'Enviada: te llega en unos segundos' : r?.message || 'No se pudo enviar. Probá de nuevo.');
+    }), boton('btn plano ancho', 'Cerrar', cerrar));
   }
   // Si ya dio permiso, se renueva en silencio al abrir: los celulares cambian su dirección de avisos cada tanto.
   const renovarAvisos = () => { if (puedeAvisar() && Notification.permission === 'granted') suscribir().catch(() => {}); };
@@ -362,8 +391,8 @@
     const p = persona(), l = charlas.get(p.id) || []; charlas.set(p.id, l);
     const lista = h('div', { cls: 'lu-lista', 'aria-live': 'polite' }), inp = h('input', { type: 'text', name: 'pregunta', maxlength: '600', autocomplete: 'off', placeholder: 'Escribile a Lucía', 'aria-label': 'Tu pregunta', enterkeyhint: 'send' }), env = h('button', { type: 'submit', cls: 'lu-enviar', 'aria-label': 'Enviar', disabled: true }, I('enviar'));
     const abajo = () => { lista.scrollTop = lista.scrollHeight; };
-    const BOTON = { turno: ['Sacar un turno', `/turnos/?cuenta=1&p=${encodeURIComponent(p.id)}`], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
-    const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
+    const BOTON = { turno: ['Sacar un turno', linkTurno(p.id)], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
+    const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = m.boton === 'turno' && m.fecha ? [`Ver turnos desde el ${fecha(m.fecha, { day: 'numeric', month: 'long' })}`, linkTurno(p.id, m.fecha, m.motivo, true)] : BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
     const ideas = () => { const n = esYo() ? '' : ` ${p.nombre}`; return h('div', { cls: 'lu-ideas' }, [esYo() ? '¿Cuándo me toca volver?' : `¿Cuándo le toca volver a${n}?`, '¿Qué se hizo la última vez?', 'Me molesta una muela'].map((t) => boton('', t, () => mandar(t)))); };
     const pintar = () => { lista.replaceChildren(h('div', { cls: 'lu-m' }, h('p', {}, `Hola ${yo.nombre}, soy Lucía. ${esYo() ? 'Conozco tu historia en el consultorio' : `Conozco la historia de ${p.nombre}`}: preguntame lo que quieras.`)), ...l.map(globo), ...(l.length ? [] : [ideas()])); abajo(); };
     let ocupada = false;
@@ -371,7 +400,7 @@
       t = t.trim(); if (!t || ocupada) return; ocupada = true; env.disabled = true; inp.value = ''; l.push({ role: 'user', content: t }); pintar();
       const espera = h('div', { cls: 'lu-m espera', 'aria-label': 'Lucía está escribiendo' }, h('i'), h('i'), h('i')); lista.append(espera); abajo();
       const r = await pedirAdentro('asistente', { id: p.id, mensajes: l.map(({ role, content }) => ({ role, content })) }); ocupada = false; espera.remove(); if (!r) return;
-      if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton }); else { l.pop(); inp.value = t; }
+      if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton, fecha: r.fecha, motivo: r.motivo }); else { l.pop(); inp.value = t; }
       pintar(); if (!r.ok) { lista.append(globo({ content: r.message, boton: r.boton || (r.whatsapp && 'consultorio') })); abajo(); } env.disabled = !inp.value.trim();
     }
     inp.addEventListener('input', () => { env.disabled = ocupada || !inp.value.trim(); });
@@ -383,20 +412,21 @@
   function tarjetaOrto() {
     const o = datos.boca?.ortodoncia; if (!o) return null;
     const meses = o.desde ? Math.max(0, Math.round((Date.parse(hoy()) - Date.parse(o.desde)) / 2629800000)) : 0, dato = (k, v) => h('div', {}, h('dt', {}, k), h('dd', { cls: 'num' }, v));
+    const prox = datos.proximos.find((t) => /ortodoncia|bracket/i.test(t.motivo))?.fecha || (datos.control?.motivo === 'ajuste' && !datos.control.vencido ? datos.control.desde : '');
     return h('section', { cls: 'tarjeta orto' }, h('h2', { cls: 't-titulo' }, esYo() ? 'Tu ortodoncia' : `La ortodoncia de ${persona().nombre}`),
-      h('dl', {}, meses > 0 && dato('Con brackets', meses === 1 ? '1 mes' : `${meses} meses`), dato('Ajustes', String(o.ajustes)), dato('Último ajuste', corta(o.ultimo))));
+      h('dl', {}, meses > 0 && dato('Con brackets', meses === 1 ? '1 mes' : `${meses} meses`), o.desde && dato('Ajustes', String(o.ajustes)), dato('Último ajuste', corta(o.ultimo)), prox && dato('Próximo', corta(prox))));
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, hist = datos.boca?.historia || [], sola = yo.personas.length === 1;
     return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), t ? pase(t) : sinTurno(), !datos.porVerificar && tarjetaPendiente(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), h('div', { cls: 'grupo' }, filaLucia()), tarjetaAvisos(), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
       (hist.length > 0 || sola) && h('div', { cls: 'pila' }, hist.length > 0 && h('section', {}, h('div', { cls: 'con-link' }, h('h2', { cls: 't-titulo' }, 'Lo último que hicimos'), boton('enlace', 'Ver todo', () => irA('boca'), { 'aria-label': 'Ver todo lo que hicimos' })), h('ul', { cls: 'grupo' }, hist.slice(0, 3).map(visita))),
-        sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo', () => agregar()))));
+        sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
   function verTurnos() {
     const { proximos: p, anteriores: a } = datos; const corto = !todos && a.length > 8;
     const ant = porAnio(corto ? a.slice(0, 6) : a).map(([anio, l]) => [h('h3', { cls: 'sub' }, anio), h('ul', { cls: 'grupo' }, l.map((t) => h('li', { cls: 'fila' }, h('span', { cls: 'cuerpo-fila' }, t.motivo), h('span', { cls: 'der num' }, `${corta(t.fecha)}, ${t.hora}`))))]);
-    return h('div', { cls: 'doble' }, h('section', {}, p.length ? h('div', { cls: 'grupo' }, p.map(filaTurno), filaSacar()) : sinTurno()),
+    return h('div', { cls: 'doble' }, h('section', {}, p.length ? [h('h2', { cls: 't-titulo', style: 'margin:0 4px 8px' }, 'Próximos'), h('div', { cls: 'grupo' }, p.map(filaTurno), filaSacar())] : sinTurno()),
       a.length > 0 && h('div', {},
         h('section', { cls: 'bloque' }, h('h2', { cls: 't-titulo' }, 'Anteriores'), ant, corto && boton('btn plano ancho', `Ver los ${a.length}`, () => { todos = true; const y = scrollY; dibujar(); scrollTo(0, y); }))));
   }
@@ -451,6 +481,7 @@
       h('div', { cls: 'clave' }, conAlgo > 0 && clave('#1E3A5F', 'Hecho'), datos.boca.verPendiente && hayFalta && clave('#C1443A', 'Falta hacer'), orto && !ver && clave('#3F7CBF', 'Ortodoncia')), conAlgo > 0 && !ancha.matches && h('p', { cls: 't-nota guia-t' }, 'Tocá un diente marcado para ver qué se hizo.')));
     const historia = hist.length > 0 && h('section', { style: 'margin-top:24px' }, h('h2', { cls: 't-titulo', style: 'margin:0 4px 6px' }, 'Lo que hicimos'), h('div', { cls: 'anios' }, porAnio(hist).map(([anio, l]) => h('div', {}, h('h3', { cls: 'sub' }, anio), h('ul', { cls: 'grupo' }, l.map(visita))))), h('p', { cls: 't-nota', style: 'margin:10px 4px 0' }, 'Es un resumen. Si tenés dudas, consultá con Franco.'));
     if (ancha.matches && conAlgo) { pista = h('p', { cls: 'pista' }, 'Tocá un diente marcado para ver qué se hizo.'); lado.append(pista); caja.classList.add('con-lado'); caja.append(lado); }
+    if (!hist.length && !conAlgo) caja.append(h('p', { cls: 't-sec', style: 'text-align:center' }, 'Todavía no hay trabajos anotados. Acá vas a ver lo que se haga en cada visita.'));
     if (pieza) { const p = pieza; pieza = null; elegir(p); } // al girar el teléfono o achicar la ventana sigue elegida la misma
     if (pista) return h('div', {}, caja, historia);
     return h('div', {}, caja, historia, lado);
@@ -471,8 +502,10 @@
     const p0 = yo.personas[0], otros = yo.personas.slice(1);
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
-      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(Notification.permission === 'granted' ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (Notification.permission === 'granted' ? cartel('Recordatorios activados', 'Te avisamos el día antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.') : activarAvisos(e.currentTarget))), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
+      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Otras personas en tu cuenta'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a otra persona' : 'Agregar a un hijo u otra persona', () => agregar(), 'marca'))),
+      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Tus datos'), h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(Notification.permission === 'granted' ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (Notification.permission === 'granted' ? hojaAvisos() : activarAvisos(e.currentTarget))))),
+      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Ingreso'), h('div', { cls: 'grupo' }, filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave))),
+      !ancha.matches && h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Ayuda'), h('div', { cls: 'grupo' }, filaLink('Escribir al consultorio', null, WA), !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 
@@ -493,7 +526,7 @@
       if (r.pide !== 'ult4') return r;
       hoja(`${r.nombre} ya es paciente`, 'Confirmá el celular que tiene en el consultorio.', formulario([cUlt4()], 'Agregar', async (d) => sigue(await pedirAdentro('agregar-persona', { token: r.token, ult4: d.ult4 })))); return null;
     };
-    hoja(nombre ? `Ahora sumá a ${nombre}` : 'Agregar a alguien', 'Sacale una foto al frente de su DNI.', cajaDni(async (imagen) => sigue(await pedirAdentro('agregar-persona', { imagen }))));
+    hoja(nombre ? `Ahora sumá a ${nombre}` : 'Agregar a un hijo u otra persona', 'Sacale una foto al frente de su DNI.', cajaDni(async (imagen) => sigue(await pedirAdentro('agregar-persona', { imagen }))));
   }
   function hojaPersona(p) {
     hoja(p.completo, null, h('div', { cls: 'centro' }, avatar(p, 76)), h('div', { cls: 'grupo' }, filaAccion(p.foto ? 'Cambiar foto' : 'Poner foto', () => hojaFoto(p)), filaAccion('Datos personales', (e) => verDatos(p, e.currentTarget)), filaAccion('Quitar de mi cuenta', () => quitar(p), 'rojo')));
@@ -515,6 +548,7 @@
     hoja('¿Eliminar tu cuenta?', 'Se borran tu acceso y tu foto. Tus turnos y tu historia siguen en el consultorio.', formulario([cClave('Contraseña', 'clave')], 'Eliminar mi cuenta', async (d) => { const r = await pedirAdentro('eliminar', d); if (!r?.ok) return r; cerrar(); limpiar(); entrar(aviso({ message: 'Tu cuenta se eliminó.' }, true)); return null; }, 'peligro'), boton('btn plano ancho', 'Cancelar', cerrar));
   }
   async function salir() {
+    if (VER) { toast(soloMira); return; }
     // Al cerrar sesión, este celular deja de recibir los avisos de la cuenta.
     try { const s = await (await navigator.serviceWorker?.getRegistration('/cuenta/'))?.pushManager?.getSubscription(); if (s) { await pedir('avisos-sacar', { endpoint: s.endpoint }); await s.unsubscribe(); } } catch { /* sin avisos */ }
     const r = await pedir('salir'); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
@@ -563,7 +597,7 @@
 
   // ---------- Arranque ----------
   const hash = new URLSearchParams(location.hash.slice(1)), clave = hash.get('clave'), codigo = hash.get('c'), alta = location.hash === '#crear'; // desde "Crear mi cuenta" de la página principal
-  if (clave || codigo || alta) history.replaceState(null, '', location.pathname); // el link de un solo uso no queda en la barra ni en el historial
+  if (clave || codigo || alta) history.replaceState(null, '', RUTA); // el link de un solo uso no queda en la barra ni en el historial
   let abierta = false; try { abierta = localStorage.getItem('cuenta-abierta') === '1'; } catch { /* sin almacenamiento */ }
   if (abierta && !clave) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); armarNav(); nav.inert = true; nav.querySelector(`[data-v=${vista}]`).setAttribute('aria-current', 'page'); nav.style.setProperty('--i', String(VISTAS.findIndex(([v]) => v === vista))); app.append(h('div', { cls: 'cabeza' }, h('div', { cls: 'hueso cab' })), esqueleto(vista === 'cuenta' ? 'turnos' : vista)); app.querySelectorAll('.dibujo').forEach(encuadrar); }
   const listo = () => { nav.inert = false; };

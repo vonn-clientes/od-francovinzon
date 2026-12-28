@@ -1,3 +1,7 @@
+## 2026-12-28 (19) — Arreglos en /pacientes
+- La ficha se abre desde arriba (antes quedaba a la altura de la lista) y al volver, la lista queda donde estaba.
+- El botón flotante ya no tapa "Recuperar" en Fichas borradas.
+
 ## 2026-12-28 (18) — Borrar fichas desde /pacientes
 - Tacho en cada fila con confirmación que avisa qué tiene la ficha. Va a la papelera ("Fichas borradas", al final de la lista) y se recupera con sus vínculos. No se destruye nada: la historia clínica se conserva 10 años (ley 26.529). `supabase/papelera_fichas.sql` (aplicar antes de publicar).
 - Nuevo paciente: sin DNI ni teléfono no se guarda.

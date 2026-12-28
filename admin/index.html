@@ -1483,7 +1483,7 @@
   let fichasError = false;
   let modalIdx = -1, modalFila = 0, modalFichaId = '', modalNombrePersona = '';
 
-  const claveSf = (p) => (p.virtual ? `v:${p.dni || p.telefono}` : p.fila);
+  const claveSf = (p) => (p.virtual ? `v:${p.id || p.dni || p.telefono}` : p.fila);
   function turnoSf(p) {
     if (!p.proximoTurno) return '';
     const f = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(p.proximoTurno));
@@ -1639,7 +1639,7 @@
     setMsg('sf-modal-msg', 'Asignando…', '');
     try {
       const persona = sinFichaLista[modalIdx];
-      const virtual = persona?.virtual ? { nombre: persona.nombre, dni: persona.dni, telefono: persona.telefono } : undefined;
+      const virtual = persona?.virtual ? { id: persona.id, nombre: persona.nombre, dni: persona.dni, telefono: persona.telefono } : undefined;
       const r = await apiPost('asignar-ficha', { fila: modalFila, fichaId: modalFichaId, virtual });
       if (r.success) {
         asignadasAhora.set(persona ? claveSf(persona) : modalFila, { id: ficha.id, nombre: `${ficha.nombre} ${ficha.apellido}`.trim(), fila: r.fila || modalFila });
@@ -1685,7 +1685,7 @@
       deshacer.disabled = true;
       try {
         const pv = sinFichaLista.find((p) => p.virtual && String(claveSf(p)) === deshacer.dataset.sfClave);
-        const r = await apiPost('desasignar-ficha', pv ? { virtual: { nombre: pv.nombre, dni: pv.dni, telefono: pv.telefono }, fichaId: asignadasAhora.get(claveSf(pv))?.id } : { fila: Number(deshacer.dataset.sfDeshacer) });
+        const r = await apiPost('desasignar-ficha', pv ? { virtual: { id: pv.id, nombre: pv.nombre, dni: pv.dni, telefono: pv.telefono }, fichaId: asignadasAhora.get(claveSf(pv))?.id } : { fila: Number(deshacer.dataset.sfDeshacer) });
         if (r.success) { asignadasAhora.delete(deshacer.dataset.sfClave.startsWith('v:') ? deshacer.dataset.sfClave : Number(deshacer.dataset.sfClave)); renderSinFicha(); setMsg('sf-msg', 'Asignación cancelada.', 'ok'); }
         else { setMsg('sf-msg', r.error || 'No se pudo cancelar.', 'error'); deshacer.disabled = false; }
       } catch (e) { if (e.message !== 'unauthorized') { setMsg('sf-msg', 'Error de red.', 'error'); deshacer.disabled = false; } }

@@ -240,6 +240,8 @@
   .row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: none; }
   .row.row-nuevo { flex-wrap: wrap; background: rgba(212,162,76,.07); }
+  /* Celular: el nombre arriba, entero, y los botones abajo (antes quedaban encimados o fuera de la pantalla). */
+  @media (max-width: 640px) { .row:not(.ahora-row) { flex-wrap: wrap; } .row:not(.ahora-row) .info { flex: 1 1 calc(100% - 60px); } }
   .row .hora { font-weight: 700; color: var(--navy); width: 46px; flex-shrink: 0; font-size: 13px; }
   .row .info { flex: 1; min-width: 0; }
   .row .nombre { font-weight: 600; font-size: 13.5px; }
@@ -1489,6 +1491,7 @@
     return fetch(`/api/gestion/buscar?modo=feriados&date=${fecha}&key=${encodeURIComponent(gestionKey)}`)
       .then((r) => (r.ok ? r.json() : {}))
       .then((data) => {
+        if (badge.dataset.fecha !== fecha) return; // ya se está mirando otro día
         if (data && data.feriado) {
           texto.textContent = data.bloqueado
             ? `🎉 ${data.feriado.nombre} — no se atiende`
@@ -1532,9 +1535,15 @@
         if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); }
         return r.json();
       })
-      .then((data) => { agendaItems = data; renderAgenda(); cargarResumenSidebar(); })
+      .then((data) => {
+        if (fecha !== currentDate) throw new Error('otro-dia'); // llegó tarde: ya se está mirando otro día
+        if (!Array.isArray(data)) throw new Error('sin-agenda');
+        agendaItems = data; renderAgenda(); cargarResumenSidebar();
+      })
       .then(() => cargarFeriadoBadge(fecha))
       .catch((err) => {
+        if (err.message === 'otro-dia' || fecha !== currentDate) return;
+        agendaItems = [];
         if (err.message !== 'unauthorized') agendaEl.innerHTML = '<div class="agenda-empty">No se pudo cargar la agenda.</div>';
       });
   }
@@ -1987,6 +1996,7 @@
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
         if (!res.success) return;
+        idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) return;
         agendaItems[idx] = { ...agendaItems[idx], confirmado: !!res.confirmado };
         renderAgenda();
         toast(res.confirmado ? '✅ Turno marcado como confirmado' : 'Turno marcado como sin confirmar');
@@ -2050,6 +2060,7 @@
       .then((res) => {
         if (!res.success) return;
         inlineTelInstances.delete(idx);
+        idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) { cargarResumenSidebar(); return; }
         // Parcheo local: no hace falta volver a pedir el día entero para una fila.
         agendaItems[idx] = { ...agendaItems[idx], telefono: res.telefono || '', telefonoVerificado: !!res.telefonoVerificado };
         renderAgenda();
@@ -2101,6 +2112,7 @@
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
         if (!res.success) return;
+        idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) { cargarResumenSidebar(); return; }
         // Parcheo local: no hace falta volver a pedir el día entero para una fila.
         agendaItems[idx] = { ...agendaItems[idx], dni: res.dni || '' };
         renderAgenda();
@@ -2743,7 +2755,9 @@
     const partes = String(item.title || '').trim().split(/\s+/);
     const apellido = partes.length > 1 ? partes[partes.length - 1] : '';
     // Los turnos sacados online traen nombre y apellido por separado.
-    const pila = /^Nombre: (.+)$/m.exec(item.description || ''), ape = /^Apellido: (.+)$/m.exec(item.description || '');
+    let pila = /^Nombre: (.+)$/m.exec(item.description || ''), ape = /^Apellido: (.+)$/m.exec(item.description || '');
+    // Si el nombre se corrigió con "Editar turno", vale el corregido.
+    if (afNorm(`${pila?.[1] || ''} ${ape?.[1] || ''}`).split(/\s+/).filter(Boolean).join(' ') !== afNorm(partes.join(' '))) pila = ape = null;
     afEl('af-nombre').value = pila ? pila[1].trim() : partes.length > 1 ? partes.slice(0, -1).join(' ') : (partes[0] || '');
     afEl('af-apellido').value = ape ? ape[1].trim() : apellido;
     afEl('af-dni').value = item.dni || '';
@@ -2754,12 +2768,12 @@
     afOverlay.classList.remove('hidden');
     requestAnimationFrame(() => afOverlay.classList.add('show'));
     afPintar();
-    if (!afFichas) {
-      fetch(`/api/gestion/pacientes?modo=listar&key=${encodeURIComponent(gestionKey)}`)
-        .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
-        .then((d) => { afFichas = Array.isArray(d) ? d : []; afPintar(); })
-        .catch(() => { afMsg('No se pudieron cargar las fichas. Cerrá y volvé a abrir.', true); });
-    }
+    // Siempre se vuelve a pedir (mientras tanto se ve la lista que ya estaba): puede haber fichas creadas en
+    // /pacientes o solas, y sin verlas se terminaba creando otra.
+    fetch(`/api/gestion/pacientes?modo=listar&key=${encodeURIComponent(gestionKey)}`)
+      .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
+      .then((d) => { if (!Array.isArray(d)) throw new Error('sin lista'); afFichas = d; if (!afOcupado) afPintar(); })
+      .catch(() => { if (!afFichas) afMsg('No se pudieron cargar las fichas. Cerrá y volvé a abrir.', true); });
   }
   // DNI escrito a mano que se parece al de una ficha con el mismo nombre: se pregunta antes de guardar.
   function cuidarDni(dniId, nombreId, apellidoId) {
@@ -2788,9 +2802,8 @@
     afOverlay.classList.remove('show');
     setTimeout(() => afOverlay.classList.add('hidden'), 180);
   }
-  function afAplicarLocal(fichaId) {
-    const base = afItem;
-    const dni = (base.dni || '').replace(/\D/g, '');
+  function afAplicarLocal(fichaId, base) {
+    const dni = (base.dni || '').replace(/\D/g, '').replace(/^(\d)\1*$/, ''); // 22222222 lo comparten muchos
     agendaItems.forEach((it) => {
       if (it.tipo === 'bloqueo' || it.fichaId) return;
       const mismo = it.id === base.id || (dni && (it.dni || '').replace(/\D/g, '') === dni);
@@ -2803,11 +2816,10 @@
     if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); }
     return r.json();
   }
-  async function afAsignar(fichaId) {
-    const item = afItem;
+  async function afAsignar(fichaId, item) {
     const r = await afPost({ accion: 'asignar-turno-a-ficha', fichaId, virtual: { id: item.id || '', nombre: item.title || '', dni: item.dni || '', telefono: item.telefono || '' } });
     if (!r.success) throw new Error(r.message || 'No se pudo asignar la ficha.');
-    afAplicarLocal(fichaId);
+    afAplicarLocal(fichaId, item);
   }
   afEl('af-lista').addEventListener('click', (e) => {
     const b = e.target.closest('[data-af-id]');
@@ -2824,13 +2836,14 @@
   afEl('af-confirmar').addEventListener('click', async () => {
     if (afOcupado) return;
     afOcupado = true;
+    const item = afItem; // si cierra y abre otro turno mientras guarda, la ficha sigue siendo de este
     const btn = afEl('af-confirmar');
     btn.disabled = true;
     try {
       if (afModo === 'buscar') {
         afMsg('Asignando…');
-        await afAsignar(afSel);
-        afCerrar();
+        await afAsignar(afSel, item);
+        if (afItem === item) afCerrar();
       } else {
         const nombre = afEl('af-nombre').value.trim(), apellido = afEl('af-apellido').value.trim();
         if (!nombre || !apellido) { afMsg('Nombre y apellido son obligatorios.', true); return; }
@@ -2847,8 +2860,18 @@
         const r = await afPost({ accion: 'crear', nombre, apellido, campos });
         if (r.success) {
           if (afFichas) afFichas.push({ id: r.id, nombre, apellido, dni: campos.dni });
-          try { await afAsignar(r.id); } catch { afAplicarLocal(r.id); }
-          afCerrar();
+          try { await afAsignar(r.id, item); } catch (e) {
+            if (e.message === 'unauthorized') throw e;
+            // La ficha ya existe: se deja elegida para reintentar solo la asignación y no crear otra.
+            if (afItem !== item) { toast('La ficha se creó, pero no quedó en el turno. Volvé a abrirlo.'); return; }
+            if (!afFichas) afFichas = [{ id: r.id, nombre, apellido, dni: campos.dni }];
+            afSel = r.id; afVista('buscar'); afEl('af-buscar').value = `${nombre} ${apellido}`; afPintar();
+            afMsg('La ficha se creó, pero no se pudo asignar al turno. Tocá "Asignar ficha".', true);
+            return;
+          }
+          if (afItem === item) afCerrar();
+        } else if (afItem !== item) {
+          toast('No se creó la ficha del turno anterior. Volvé a abrirlo.');
         } else if (r.duplicado) {
           afSel = r.id;
           afVista('buscar');
@@ -3029,6 +3052,9 @@
       return;
     }
     if (!data || (!data.telefono && !data.dni)) return;
+    // Si mientras tanto se siguió escribiendo el nombre, estos datos son de otra persona.
+    const mismoNombre = () => nombreCompleto === `${document.getElementById(nombreId).value.trim()} ${document.getElementById(apellidoId).value.trim()}`.trim();
+    if (!mismoNombre()) return;
     const telefonoFinal = !telInput.value.trim() ? (data.telefono || null) : null;
     const dniFinal = dniInput && !dniInput.value.trim() ? (data.dni || null) : null;
     if (!telefonoFinal && !dniFinal) return;
@@ -3038,6 +3064,7 @@
     // "\n" se vería colapsado en un solo espacio de cualquier forma.
     const telefonoParaMostrar = data.telefonoVerificado ? `+${data.telefono}` : data.telefono;
     const mensaje = [
+      data.nombre || '',
       telefonoFinal ? `Teléfono: ${telefonoParaMostrar}` : '',
       dniFinal ? `DNI: ${dniFinal}` : '',
     ].filter(Boolean).join(' · ');
@@ -3047,7 +3074,7 @@
       confirmLabel: 'Sí',
       cancelLabel: 'No',
     });
-    if (!confirmado) return;
+    if (!confirmado || !mismoNombre()) return;
     // Completar únicamente los campos que siguen vacíos; preservar lo que la secretaria
     // haya cargado mientras el diálogo estaba abierto.
     if (telefonoFinal && !telInput.value.trim()) setNumeroAutocompletado(iti, data.telefono, data.telefonoVerificado);
@@ -3060,6 +3087,7 @@
     const dropdownEl = document.getElementById(dropdownId);
     let debounce = null;
     let resultadosActuales = [];
+    let puesto = {}; // lo que completó la selección anterior
 
     function cerrarDropdown() {
       dropdownEl.classList.add('hidden');
@@ -3071,9 +3099,13 @@
       const partes = p.nombre.split(' ');
       document.getElementById(nombreId).value = partes.shift() || '';
       document.getElementById(apellidoId).value = partes.join(' ');
+      // Al elegir otra persona no pueden quedar el teléfono ni el DNI de la elegida antes.
+      const telEl = document.getElementById(telefonoId), dniEl = document.getElementById('mc-dni');
+      if (puesto.telefono && telEl.value === puesto.telefono) iti.setNumber('');
+      if (puesto.dni && dniEl && dniEl.value === puesto.dni) dniEl.value = '';
       setNumeroAutocompletado(iti, p.telefono, p.telefonoVerificado);
-      const dniEl = document.getElementById('mc-dni');
       if (dniEl && p.dni) dniEl.value = p.dni;
+      puesto = { telefono: p.telefono ? telEl.value : '', dni: p.dni && dniEl ? dniEl.value : '' };
       cerrarDropdown();
     }
 
@@ -3274,7 +3306,7 @@
     const panelAbierto = [panelTurno, panelTurnoCalendario, panelHorario, panelMover, panelBloqueoDia]
       .some((p) => !p.classList.contains('hidden'));
     const overlayAbierto = !confirmOverlay.classList.contains('hidden') || !tasksModalOverlay.classList.contains('hidden');
-    const editandoTelefono = inlineTelInstances.size > 0;
+    const editandoTelefono = !!agendaEl.querySelector('.inline-tel-wrap'); // el editor a la vista (teléfono o DNI)
     const activo = document.activeElement;
     const inputActivo = !!activo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activo.tagName);
     return panelAbierto || overlayAbierto || editandoTelefono || inputActivo;
@@ -3284,9 +3316,14 @@
   // "Cargando agenda..." de cargarAgenda() — para que no parpadee cada minuto.
   function refrescarAgendaSilencioso() {
     if (!gestionKey || currentView !== 'dia') return;
-    fetch(`/api/gestion/turnos-dia?date=${currentDate}&key=${encodeURIComponent(gestionKey)}`)
+    const fecha = currentDate;
+    fetch(`/api/gestion/turnos-dia?date=${fecha}&key=${encodeURIComponent(gestionKey)}`)
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
-      .then((data) => { agendaItems = data; renderAgenda(); })
+      .then((data) => {
+        // Una falla, otro día o algo recién abierto: queda lo que está en pantalla hasta el próximo minuto.
+        if (!Array.isArray(data) || fecha !== currentDate || currentView !== 'dia' || haySesionOcupada()) return;
+        agendaItems = data; renderAgenda();
+      })
       .catch(() => {});
   }
 
@@ -3390,7 +3427,7 @@
         : '<div class="paci-asist-det"><span class="paci-asist-det" style="font-size:11px;color:var(--muted);font-weight:600">—</span></div>';
       const sub = p.ultimaVisita ? `<div class="paci-asist-sub">Última visita: ${formatoFechaCorta(p.ultimaVisita)}</div>` : '';
       return `
-      <div class="paci-fila" data-dni="${escapeHtml(p.dni || '')}" data-tel="${escapeHtml(p.telefono || '')}">
+      <div class="paci-fila" data-dni="${escapeHtml(p.dni || '')}" data-tel="${escapeHtml(p.telefono || '')}" data-ficha="${escapeHtml(p.fichaId || '')}" data-nombre="${escapeHtml(`${p.nombre || ''} ${p.apellido || ''}`.trim())}">
         <div class="paci-fila-info">
           <div class="paci-fila-nombre">${escapeHtml(p.nombre || '')} ${escapeHtml(p.apellido || '')}</div>
           <div class="paci-fila-detalle">
@@ -3405,7 +3442,7 @@
       </div>`;
     }).join('');
     listaEl.querySelectorAll('.paci-fila').forEach((el) => {
-      el.addEventListener('click', () => abrirPerfilPaciente(el.dataset.dni, el.dataset.tel));
+      el.addEventListener('click', () => abrirPerfilPaciente(el.dataset.dni, el.dataset.tel, el.dataset.ficha, el.dataset.nombre));
     });
     // Aviso la primera vez (nadie calculado todavía): el % se llena con el cron de 5:30
     // o tocando "Actualizar %" arriba.
@@ -3509,7 +3546,8 @@
     return filtrarEnCache(input.value);
   }
 
-  function abrirPerfilPaciente(dni, telefono) {
+  let perfilSeq = 0;
+  function abrirPerfilPaciente(dni, telefono, fichaId = '', nombre = '') {
     if (!dni && !telefono) return;
     const listaEl = document.getElementById('paci-lista');
     const perfilEl = document.getElementById('paci-perfil');
@@ -3517,14 +3555,26 @@
     perfilEl.classList.remove('hidden');
     listaEl.classList.add('hidden');
     perfilPacienteActual = dni || telefono;
-    fetch(`/api/gestion/buscar?modo=perfil-paciente&dni=${encodeURIComponent(dni || '')}&telefono=${encodeURIComponent(telefono || '')}&key=${encodeURIComponent(gestionKey)}`)
-      .then((r) => r.json())
+    // Hasta que llegue la respuesta no puede quedar a la vista (ni guardarse) el paciente anterior.
+    const seq = ++perfilSeq;
+    valoresOriginalesPerfil = {};
+    document.getElementById('paci-perfil-titulo').textContent = 'Cargando…';
+    ['paci-nombre', 'paci-apellido', 'paci-dni', 'paci-telefono', 'paci-email'].forEach((id) => { document.getElementById(id).value = ''; });
+    ['paci-ficha-estado', 'paci-prestaciones', 'paci-turnos'].forEach((id) => { document.getElementById(id).textContent = ''; });
+    document.getElementById('paci-perfil-error').classList.add('hidden');
+    const botones = ['paci-guardar', 'paci-nuevo-turno', 'paci-abrir-ficha'].map((id) => document.getElementById(id));
+    botones.forEach((b) => { b.disabled = true; });
+    const sinPerfil = (texto) => {
+      document.getElementById('paci-perfil-titulo').textContent = nombre || 'Paciente';
+      document.getElementById('paci-perfil-error').textContent = texto;
+      document.getElementById('paci-perfil-error').classList.remove('hidden');
+    };
+    fetch(`/api/gestion/buscar?modo=perfil-paciente&dni=${encodeURIComponent(dni || '')}&telefono=${encodeURIComponent(telefono || '')}&ficha=${encodeURIComponent(fichaId)}&nombre=${encodeURIComponent(nombre)}&key=${encodeURIComponent(gestionKey)}`)
+      .then((r) => { if (!r.ok) throw new Error('perfil'); return r.json(); })
       .then((data) => {
-        if (!data.encontrado) {
-          document.getElementById('paci-perfil-error').textContent = 'No se encontró el paciente.';
-          document.getElementById('paci-perfil-error').classList.remove('hidden');
-          return;
-        }
+        if (seq !== perfilSeq) return;
+        if (!data.encontrado) { sinPerfil('No se encontró el paciente.'); return; }
+        botones.forEach((b) => { b.disabled = false; });
         document.getElementById('paci-perfil-error').classList.add('hidden');
         const p = data.paciente;
         document.getElementById('paci-perfil-titulo').textContent = `${p.nombre || ''} ${p.apellido || ''}`.trim() || 'Paciente';
@@ -3574,7 +3624,7 @@
           </div>`;
         }).join('');
       })
-      .catch(() => { perfilEl.innerHTML = '<div class="paci-vacio">No se pudo cargar el perfil.</div>'; });
+      .catch(() => { if (seq === perfilSeq) sinPerfil('No se pudo cargar el perfil. Volvé e intentá de nuevo.'); });
   }
 
   document.getElementById('paci-perfil-volver').addEventListener('click', () => {
@@ -3608,11 +3658,11 @@
       msg.classList.remove('hidden');
       return;
     }
-    const base = perfilPacienteActual;
+    const base = perfilPacienteActual, fichaId = document.getElementById('paci-abrir-ficha').dataset.fichaId || '';
     // identidad: DNI preferente, teléfono como respaldo (para pacientes sin DNI)
     const esDni = /^\d{6,9}$/.test(base);
     Promise.all(Object.keys(campos).map((campo) => {
-      const body = { key: gestionKey, accion: 'actualizar-paciente-central', campo, valor: campos[campo] };
+      const body = { key: gestionKey, accion: 'actualizar-paciente-central', campo, valor: campos[campo], fichaId };
       if (esDni) body.dni = base; else body.telefono = base;
       return fetch('/api/gestion/pacientes', {
         method: 'POST',
@@ -3624,7 +3674,7 @@
       msg.textContent = ok ? '✅ Datos guardados y sincronizados.' : 'Hubo un error al guardar.';
       msg.className = 'panel-msg ' + (ok ? 'ok' : 'error');
       msg.classList.remove('hidden');
-      if (ok) abrirPerfilPaciente(campos.dni || (esDni ? base : ''), campos.dni ? '' : (campos.telefono || base));
+      if (ok) abrirPerfilPaciente(campos.dni || (esDni ? base : ''), campos.dni ? '' : (campos.telefono || base), fichaId);
     });
   });
 

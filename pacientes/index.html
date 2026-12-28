@@ -44,7 +44,8 @@
     background: var(--cream); padding: 10px 0 12px; margin: -20px 0 16px;
   }
   .sticky-bar .search-box { padding: 3px 3px 3px 12px; }
-  .sticky-bar .search-box input { padding: 8px 6px; }
+  .sticky-bar .search-box { min-width: 0; }
+  .sticky-bar .search-box input { padding: 8px 6px; min-width: 0; }
 
   /* Desktop ancho (≥1000px, mismo breakpoint que /gestion): sidebar de resumen a la
      izquierda + contenido a la derecha, en vez de todo apilado y centrado en una columna
@@ -1436,6 +1437,7 @@
   async function cargarLista() {
     try {
       const nuevos = await apiGet({ modo: 'listar' });
+      if (!Array.isArray(nuevos)) throw new Error('sin lista');
       // Solo se vuelve a pintar la lista/banner de duplicados si el contenido realmente
       // cambió — evita reemplazar el innerHTML (y perder el estado visual de la fila) en
       // cada vuelta del auto-refresh cuando no pasó nada nuevo.
@@ -1447,7 +1449,8 @@
       }
       cargarDatosDeHoy(); // no se espera: sección secundaria (carrusel + sidebar), no bloquea el resto
     } catch (e) {
-      if (e.message !== 'unauthorized') patientListEl.innerHTML = '<div class="empty-note">No se pudo cargar la lista.</div>';
+      // Si falla un refresco, queda la lista que ya estaba.
+      if (e.message !== 'unauthorized' && !pacientes.length) patientListEl.innerHTML = '<div class="empty-note">No se pudo cargar la lista.</div>';
     }
   }
 
@@ -1665,8 +1668,9 @@
       const r = await fetch(`/api/gestion/turnos-dia?${qs}`);
       if (r.status === 401) { onUnauthorized(); return; }
       const items = await r.json();
-      turnosReales = Array.isArray(items) ? items.filter((it) => it.tipo !== 'bloqueo') : [];
-    } catch (e) { turnosReales = []; }
+      if (!Array.isArray(items)) return; // falló: queda lo que ya estaba a la vista
+      turnosReales = items.filter((it) => it.tipo !== 'bloqueo');
+    } catch (e) { return; }
 
     document.getElementById('sum-turnos').textContent = turnosReales.length;
 
@@ -1697,6 +1701,15 @@
     }
   }
 
+  // Un "Sí" viejo se guardó solo con el teléfono, que puede ser el de toda la familia: además tiene que
+  // coincidir el nombre de pila (o ser parecido). Si no, se vuelve a preguntar.
+  function mismoNombreDePila(nombreTurno, p) {
+    const delTurno = nombreTurno.split(' '), dePila = normalizar(p.nombre).split(/\s+/).filter(Boolean);
+    return dePila.some((a) => delTurno.some((b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a))) || (a.length >= 5 && similitudNombre(a, b) >= 0.8)));
+  }
+  // "No" sobre una ficha sin DNI: no se puede guardar por DNI, se recuerda en este navegador para ese turno.
+  const descartadosSinDni = new Set((() => { try { return JSON.parse(localStorage.getItem('hoyNo') || '[]'); } catch { return []; } })());
+
   async function procesarPacientesDeHoy(turnosReales) {
     const vistos = new Set();
     const directos = [];
@@ -1712,12 +1725,18 @@
       const telTurno = normalizarTelefonoComparacion(it.telefono);
 
       // Nivel 1: DNI exacto.
-      const dniTurno = normalizarDni(it.dni || '');
-      let ficha = dniTurno ? pacientes.find((p) => normalizarDni(p.dni) === dniTurno) : null;
+      const dniReal = (d) => normalizarDni(d || '').replace(/^(\d)\1*$/, ''); // 22222222 = sin DNI
+      const dniTurno = dniReal(it.dni);
+      // Antes que nada, la ficha que ya resolvió el servidor (DNI o asignada a mano): las tres pantallas muestran la misma.
+      let ficha = it.fichaId ? pacientes.find((p) => p.id === it.fichaId) : null;
+      if (!ficha && dniTurno) ficha = pacientes.find((p) => dniReal(p.dni) === dniTurno);
+      // Dos DNI distintos son dos personas, aunque se llamen igual o usen el mismo teléfono.
+      const otroDni = (p) => !!dniTurno && !!dniReal(p.dni) && dniReal(p.dni) !== dniTurno;
 
-      // Nivel 2: nombre y apellido exactos.
+      // Nivel 2: nombre y apellido exactos, de una sola ficha y sin otro DNI.
       if (!ficha) {
-        ficha = pacientes.find((p) => normalizarNombreCompleto(p.nombre, p.apellido) === nombreTurno);
+        const iguales = pacientes.filter((p) => !otroDni(p) && normalizarNombreCompleto(p.nombre, p.apellido) === nombreTurno);
+        if (iguales.length === 1) ficha = iguales[0];
       }
 
       // Nivel 3: teléfono con un "Sí" ya guardado antes -> match directo automático,
@@ -1726,7 +1745,7 @@
       if (!ficha && telTurno) {
         const dnisConfirmados = mapeosPositivos.get(telTurno);
         if (dnisConfirmados) {
-          ficha = pacientes.find((p) => !vistos.has(p.id) && dnisConfirmados.has(normalizarDni(p.dni)));
+          ficha = pacientes.find((p) => !vistos.has(p.id) && !otroDni(p) && dnisConfirmados.has(normalizarDni(p.dni)) && mismoNombreDePila(nombreTurno, p));
           if (ficha) esMatchPorMapeo = true;
         }
       }
@@ -1757,9 +1776,9 @@
 
       const dnisDescartados = mapeosNegativos.get(telTurno) || new Set();
       const candidatos = pacientes
-        .filter((p) => !vistos.has(p.id) && !dnisDescartados.has(normalizarDni(p.dni)))
+        .filter((p) => !vistos.has(p.id) && !dnisDescartados.has(normalizarDni(p.dni)) && !descartadosSinDni.has(`${it.id}|${p.id}`))
         .map((p) => ({ p, sim: similitudNombre(nombreTurno, normalizarNombreCompleto(p.nombre, p.apellido)) }))
-        .filter((c) => c.sim >= UMBRAL_SIMILITUD_NOMBRE && c.sim < 1)
+        .filter((c) => c.sim >= UMBRAL_SIMILITUD_NOMBRE)
         .sort((a, b) => b.sim - a.sim)
         .slice(0, 2); // como mucho 2 candidatos por turno, para no disparar de más fetches
 
@@ -1769,7 +1788,7 @@
           vistos.add(p.id);
           sugerencias.push({
             id: p.id, nombre: p.nombre, apellido: p.apellido, dni: p.dni, hora: formatHoraArg(it.start),
-            turnoNombre: it.title || '', turnoId: it.id, turnoCalendarId: it.calendarId, turnoTelefono: it.telefono,
+            turnoNombre: it.title || '', turnoDni: it.dni || '', turnoId: it.id, turnoCalendarId: it.calendarId, turnoTelefono: it.telefono,
           });
           break; // un solo candidato por turno alcanza
         }
@@ -1853,12 +1872,21 @@
     setBtnLoading(btn);
     if (otro) otro.disabled = true;
     try {
-      await apiPost({
+      if (decision === 'si') {
+        // Se asigna la ficha al turno (igual que "＋ Ficha" en /gestion): permanente y en las tres pantallas.
+        const a = await apiPost({ accion: 'asignar-turno-a-ficha', fichaId: item.id, virtual: { id: item.turnoId, nombre: item.turnoNombre, dni: item.turnoDni, telefono: item.turnoTelefono } });
+        if (!a.success) throw new Error(a.message || 'sin guardar');
+      } else if (!normalizarDni(item.dni)) {
+        descartadosSinDni.add(`${item.turnoId}|${item.id}`);
+        try { localStorage.setItem('hoyNo', JSON.stringify([...descartadosSinDni].slice(-200))); } catch { /* queda en memoria */ }
+      }
+      const r = await apiPost({
         accion: 'confirmar-match',
         eventId: item.turnoId, calendarId: item.turnoCalendarId,
         telefono: item.turnoTelefono, fichaId: item.id, dni: item.dni,
         decision, turnoTitulo: item.turnoNombre,
       });
+      if (!r.success) throw new Error('sin guardar');
       toast(decision === 'si' ? '✅ Vinculado — no se vuelve a preguntar' : 'Descartado, no se repite esta sugerencia');
       await cargarDatosDeHoy();
     } catch (e) {
@@ -2039,6 +2067,11 @@
         npMsg.className = 'panel-msg error';
         npMsg.classList.remove('hidden');
       }
+    } catch (e) {
+      if (e.message === 'unauthorized') return;
+      npMsg.textContent = 'Se cortó la conexión. Antes de crearla otra vez, buscá en la lista si ya quedó.';
+      npMsg.className = 'panel-msg error';
+      npMsg.classList.remove('hidden');
     } finally {
       quitarBtnLoading(btn);
     }

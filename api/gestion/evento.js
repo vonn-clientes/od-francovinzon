@@ -72,6 +72,13 @@ export default async function handler(req, res) {
         const r = await escribirAgendaRpc('consultorio_agenda_editar', { id: eventId, inicio: inicio.toISOString(), fin: new Date(inicio.getTime() + duracion).toISOString(), mantener_tipo: true,
           paciente_nombre: nombre ? `${aTituloCase(nombre.trim())} ${aTituloCase((apellido || '').trim())}`.trim() : row.paciente_nombre, motivo: motivo || row.motivo });
         if (!r.ok) return res.status(200).json({ success: false, message: 'Ese horario ya está ocupado.' });
+        // La pantalla muestra el motivo desde la descripción: sin esto el cambio quedaba guardado pero no se veía.
+        const desc = r.turno?.description_original || '';
+        if (motivo && motivo !== 'Sin motivo especificado' && !desc.includes(`Motivo: ${motivo}\n`) && !desc.endsWith(`Motivo: ${motivo}`)) {
+          const linea = `Motivo: ${String(motivo).replace(/\s+/g, ' ').trim()}`;
+          await escribirAgendaRpc('consultorio_agenda_actualizar_contacto', { id: eventId, description_original: /Motivo:[^\n]*/i.test(desc) ? desc.replace(/Motivo:[^\n]*/i, () => linea) : `${desc.trimEnd()}\n${linea}`.trim() })
+            .catch((e) => console.error('No se pudo actualizar el motivo visible:', e?.message || e));
+        }
         await espejarGestion(r.turno, { inicio: inicio.toISOString(), fin: new Date(inicio.getTime() + duracion).toISOString(), motivo: motivo || '' });
         return res.status(200).json({ success: true, message: `Movido al ${nuevaFecha} a las ${nuevaHora} hs.` });
       }

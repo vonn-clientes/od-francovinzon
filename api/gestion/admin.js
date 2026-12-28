@@ -6,7 +6,7 @@ import '../../lib/guardiaSupabase.js';
 // (lib/adminAuth.js), nunca GESTION_KEY — Ayelen no tiene acceso acá.
 import { guardarMapeoSupabase } from '../../lib/mapeosSupabase.js';
 import { mismaPersonaEstricta } from '../../lib/identidadTurno.js';
-import { buscarVinculos, quitarVinculo } from '../../lib/vinculosFicha.js';
+import { buscarVinculos, quitarVinculo, armarResolver } from '../../lib/vinculosFicha.js';
 import zlib from 'node:zlib';
 import { isValidAdminKey } from '../../lib/adminAuth.js';
 import { isValidGestionKey } from '../../lib/googleCalendar.js';
@@ -1580,13 +1580,13 @@ async function leerProximosTurnosPersonas(dias) {
     .sort((x, y) => x.start.dateTime.localeCompare(y.start.dateTime));
   const out = [];
   for (const ev of evs) {
-    const dni = extraerDni(ev.description);
+    const dni = extraerDni(ev.description), dniReal = normalizarDni(dni); // 22222222 lo comparten muchos: no une personas
     const telefono = extraerTelefono(ev.description);
     const nombre = (ev.summary || '').trim();
-    const ya = out.find((t) => (dni && t.dni ? normalizarDni(t.dni) === normalizarDni(dni)
-      : (telefono && normalizarTelefonoMapeo(t.telefono) === normalizarTelefonoMapeo(telefono) && t.nombre === nombre) || (!dni && !telefono && t.nombre === nombre)));
+    const ya = out.find((t) => (dniReal && normalizarDni(t.dni) ? normalizarDni(t.dni) === dniReal
+      : (telefono && normalizarTelefonoMapeo(t.telefono) === normalizarTelefonoMapeo(telefono) && t.nombre === nombre) || (!dniReal && !telefono && t.nombre === nombre)));
     if (ya) continue;
-    out.push({ nombre, dni, telefono, start: new Date(ev.start.dateTime).toISOString() });
+    out.push({ id: ev.id, nombre, dni, telefono, start: new Date(ev.start.dateTime).toISOString() });
   }
   return out;
 }
@@ -1649,8 +1649,11 @@ async function getSinFicha(req, res) {
   // Todo lo demás —nombre parecido, teléfono compartido— queda acá, en "sin ficha", para asignarlo a mano.
   const mismaPersona = mismaPersonaEstricta;
   const turnoDe = (dni, tel, nombre) => proximos.find((t) => mismaPersona({ dni, telefono: tel, nombre }, t));
+  // Los asignados con "＋ Ficha" en /gestion viven aparte (vinculos_ficha): tampoco están sin ficha.
+  const dePlanilla = (f) => ({ dni: f.dni, nombre: `${f.nombre || ''} ${f.apellido || ''}`, telefono: f.telefono });
+  const vinculo = await buscarVinculos([...proximos, ...filas.filter((f) => !f.fichaId).map(dePlanilla)]);
   const sinFicha = filas
-    .filter((f) => !f.fichaId)
+    .filter((f) => !f.fichaId && !vinculo(dePlanilla(f)))
     .map((f) => ({
       sugerida: sug.has(f.fila) ? { id: sug.get(f.fila), nombre: nombreFicha.get(sug.get(f.fila)) } : null,
       candidatas: candidatasParaFicha(f, filasConFichasDeDrive),
@@ -1660,8 +1663,7 @@ async function getSinFicha(req, res) {
     }));
   // Personas con turno próximo que NO están en la planilla (o están con ficha → se omiten).
   const enPlanilla = (t) => filas.some((f) => !f.fichaId && mismaPersona(t, f)); // ya figura arriba como fila sin ficha
-  const vinculo = await buscarVinculos(proximos);
-  const conFicha = (t) => !!vinculo(t) || filas.some((f) => f.fichaId && mismaPersona(t, f));
+  const fichaDe = armarResolver(filas, vinculo), conFicha = (t) => !!fichaDe(t); // la misma regla que /gestion
   const virtuales = [];
   let sinDatosClave = 0;
   for (const t of proximos) {
@@ -1670,7 +1672,7 @@ async function getSinFicha(req, res) {
     if (virtuales.some((v) => mismaPersona(t, v))) continue;
     const persona = { nombre: t.nombre, apellido: '', dni: t.dni, telefono: t.telefono };
     virtuales.push({
-      virtual: true, fila: 0, nombre: t.nombre, dni: t.dni, telefono: t.telefono,
+      virtual: true, id: t.id, fila: 0, nombre: t.nombre, dni: t.dni, telefono: t.telefono,
       sugerida: null, candidatas: candidatasParaFicha(persona, filasConFichasDeDrive),
       turnosPasados: 0, ultimaVisita: '', proximoTurno: t.start,
     });
@@ -1728,7 +1730,7 @@ async function postAsignarFicha(req, res) {
     if (!dniV && telV && previas.some((f) => f.fichaId && f.fichaId !== req.body.fichaId && normalizarTelefonoMapeo(f.telefono) === telV)) {
       return res.status(400).json({ success: false, error: 'Ese teléfono ya está asociado a otra ficha (familiar). Cargá el DNI de esta persona en el turno y volvé a asignarla.' });
     }
-    const r = await asignarPersonaNuevaAFicha({ nombre: v.nombre, dni: v.dni, telefono: v.telefono, fichaId: req.body.fichaId });
+    const r = await asignarPersonaNuevaAFicha({ id: v.id, nombre: v.nombre, dni: v.dni, telefono: v.telefono, fichaId: req.body.fichaId });
     if (!r.ok) return res.status(400).json({ success: false, error: r.error });
     await logActividad({ tipo: 'asignar_ficha', detalle: `Turno de ${v.nombre} asignado a ficha ${req.body.fichaId}`, actor: 'admin' });
     await recordarMapeoAsignacion({ telefono: v.telefono, fichaId: req.body.fichaId, filas: previas });
@@ -1918,7 +1920,7 @@ async function exportTurnos(req, res) {
   if (agendaPrimariaActiva()) {
     const eventos = await eventosAgenda(timeMin, timeMax);
     if (eventos === null) return res.status(503).json({ success: false, error: 'No se pudieron exportar turnos desde Supabase.' });
-    calendarEvents = eventos.filter((e) => e.__tipo !== 'bloqueo').map((e) => ({ summary: e.summary, description: e.description, start: e.start, end: e.end, __tipo: e.__tipo }));
+    calendarEvents = eventos.filter((e) => e.__tipo !== 'bloqueo' && e.__tipo !== 'feriado_atendido').map((e) => ({ summary: e.summary, description: e.description, start: e.start, end: e.end, __tipo: e.__tipo }));
   } else {
   const calendar = getCalendarClient();
   const [principal, sobreturnos] = await Promise.all([

@@ -159,10 +159,19 @@
     puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([r.pideTel && campo('Celular', { name: 'telefono', type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', placeholder: '3442 123456' }), cCorreo(), ...cClaveNueva()].filter(Boolean), 'Crear mi cuenta', async (d) => {
       const duda = correoDudoso(d.email); if (duda) return duda;
       const x = await pedir('crear', { ...d, token: r.token });
-      if (x.ok) { bienvenida(r.nombre, async () => { await inicio(); if (hijo && yo) agregar(hijo); }); return null; }
+      if (x.ok) { bienvenida(r.nombre, async () => { if (hijo && window.Instalar.hace_falta()) { sumarHijo(hijo); return; } await inicio(); if (hijo && yo) agregar(hijo); }); return null; }
       if (x.existe) { entrar(aviso(x, true)); return null; } if (x.reiniciar) { porDni(aviso(x)); return null; }
       return x;
     }));
+  }
+
+  // En el celular todavía falta instalar la app: el hijo del turno se suma antes, si no queda sin vincular.
+  function sumarHijo(n) {
+    const sigue = (r) => {
+      if (r.ok) { inicio(); return null; } if (r.pide !== 'ult4') return r;
+      puerta({ titulo: `${r.nombre} ya es paciente`, bajada: 'Confirmá el celular que tiene en el consultorio.' }, formulario([cUlt4()], 'Agregar', async (d) => sigue(await pedir('agregar-persona', { token: r.token, ult4: d.ult4 }))), h('div', { cls: 'pie-puerta' }, boton('enlace gris', 'Más tarde', () => inicio()))); return null;
+    };
+    puerta({ titulo: `Ahora sumá a ${n}`, bajada: 'Sacale una foto al frente de su DNI.' }, cajaDni(async (imagen) => sigue(await pedir('agregar-persona', { imagen }))), h('div', { cls: 'pie-puerta' }, boton('enlace gris', 'Más tarde', () => inicio())));
   }
 
   // ---------- Bienvenida: una vez, al crear la cuenta ----------
@@ -210,7 +219,7 @@
     if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', location.pathname);
     renovarAvisos(); vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
-    await cargar();
+    if (pideAvisos()) cartelAvisos(); else await cargar();
   }
   function armarNav() {
     nav.replaceChildren(h('a', { cls: 'logo', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo' })),
@@ -321,13 +330,25 @@
     const s = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64(k.clave) }));
     const r = await pedirAdentro('avisos-sumar', { suscripcion: s.toJSON() }); if (!r?.ok) throw new Error('sumar');
   }
-  async function activarAvisos(b) {
-    b.disabled = true; const p = await Notification.requestPermission().catch(() => 'default');
-    if (p !== 'granted') { b.disabled = false; dibujar(); if (p === 'denied') cartel('Los recordatorios están bloqueados', 'Prendelos desde los ajustes de tu celular, en Notificaciones, Mi Consultorio.'); return; }
-    try { await suscribir(); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo.'); } dibujar();
+  async function activarAvisos(b, cartelPropio) {
+    b.disabled = true; if (!b.closest('.fila')) b.textContent = 'Un momento…'; const p = await Notification.requestPermission().catch(() => 'default');
+    if (p !== 'granted') { b.disabled = false; if (!cartelPropio) dibujar(); if (p === 'denied') cartel('Los recordatorios están bloqueados', 'Prendelos desde los ajustes de tu celular, en Notificaciones, Mi Consultorio.'); return; }
+    try { await suscribir(); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo desde Cuenta.'); } if (!cartelPropio) dibujar();
   }
   // Si ya dio permiso, se renueva en silencio al abrir: los celulares cambian su dirección de avisos cada tanto.
   const renovarAvisos = () => { if (puedeAvisar() && Notification.permission === 'granted') suscribir().catch(() => {}); };
+  // Antes de que el celular pregunte, se explica por qué conviene. Con "Ahora no" vuelve a aparecer a la semana.
+  const CARTEL = 'avisos-cartel';
+  const pideAvisos = () => { try { return window.Instalar.enApp() && puedeAvisar() && Notification.permission === 'default' && Number(localStorage.getItem(CARTEL) || 0) < Date.now(); } catch { return false; } };
+  function cartelAvisos() {
+    const titulo = h('h1', { cls: 't-grande', tabindex: '-1' }, 'Activá las notificaciones'), sigue = () => { document.body.classList.remove('afuera'); cargar(); };
+    document.body.classList.add('afuera'); document.title = 'Notificaciones | Od. Franco Vinzón';
+    app.replaceChildren(h('div', { cls: 'puerta bienvenida entra' },
+      h('div', { cls: 'bv-cuerpo' }, h('span', { cls: 'bv-ico' }, I('campana')), titulo, h('p', { cls: 'bajada' }, 'Es importante: así te avisamos el día antes de tu turno y lo confirmás o cambiás con un toque.'), h('p', { cls: 't-nota', style: 'margin-top:14px' }, 'Ahora tu celular te va a preguntar. Tocá Permitir.')),
+      boton('btn ancho', 'Activar notificaciones', async (e) => { const b = e.currentTarget; await activarAvisos(b, true); sigue(); }),
+      boton('enlace gris', 'Ahora no', () => { try { localStorage.setItem(CARTEL, String(Date.now() + 7 * 864e5)); } catch { /* sin almacenamiento */ } sigue(); })));
+    scrollTo(0, 0); titulo.focus({ preventScroll: true });
+  }
   function tarjetaAvisos() {
     if (!puedeAvisar() || Notification.permission !== 'default' || noAhora()) return null;
     return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, 'Te recordamos tus turnos'), h('p', { cls: 't-sec' }, 'Un aviso el día antes, para confirmar o cambiar la fecha.'),
@@ -350,7 +371,7 @@
       const espera = h('div', { cls: 'lu-m espera', 'aria-label': 'Lucía está escribiendo' }, h('i'), h('i'), h('i')); lista.append(espera); abajo();
       const r = await pedirAdentro('asistente', { id: p.id, mensajes: l.map(({ role, content }) => ({ role, content })) }); ocupada = false; espera.remove(); if (!r) return;
       if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton }); else { l.pop(); inp.value = t; }
-      pintar(); if (!r.ok) { lista.append(h('div', { cls: 'lu-m' }, h('p', {}, r.message), r.whatsapp && h('a', { cls: 'btn suave', href: WA, ...afuera }, 'Escribir al consultorio'))); abajo(); } env.disabled = !inp.value.trim();
+      pintar(); if (!r.ok) { lista.append(globo({ content: r.message, boton: r.boton || (r.whatsapp && 'consultorio') })); abajo(); } env.disabled = !inp.value.trim();
     }
     inp.addEventListener('input', () => { env.disabled = ocupada || !inp.value.trim(); });
     hoja('Lucía', null, h('div', { cls: 'lu' }, lista, h('form', { cls: 'lu-pie', on: { submit: (e) => { e.preventDefault(); mandar(inp.value); } } }, inp, env), h('p', { cls: 't-nota lu-nota' }, 'Es una inteligencia artificial y puede equivocarse. No reemplaza una consulta.')));
@@ -450,7 +471,7 @@
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(Notification.permission === 'granted' ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (Notification.permission === 'granted' ? cartel('Recordatorios activados', 'Te avisamos el día antes y unas horas antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.') : activarAvisos(e.currentTarget))), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
+      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(Notification.permission === 'granted' ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (Notification.permission === 'granted' ? cartel('Recordatorios activados', 'Te avisamos el día antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.') : activarAvisos(e.currentTarget))), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 

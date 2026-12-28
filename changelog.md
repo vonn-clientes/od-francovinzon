@@ -1,3 +1,10 @@
+## 2026-12-28 (11) — Auditoría antes de abrir
+- Seguridad: el celular escrito en un turno web con la identidad en duda ya no prueba que alguien sea el paciente de ese DNI (`celularConfiable`). Para crear la cuenta desde ese turno hay que confirmar el celular que tiene el consultorio, o esperar el Sí en /gestion.
+- Turnos: si se corta la conexión al reservar, el reintento devuelve el mismo turno (antes podía duplicarlo). Una falla de la agenda ya no se muestra como "turno cancelado".
+- Feriados con límite de tiempo y lista de respaldo; Lucía sabe que el 24, 25 y 31/12 y el 1/1 no se atiende.
+- App: una urgencia siempre muestra el botón a Franco, aunque falle la IA. Los turnos dados sin DNI aparecen si coinciden celular completo y nombre. El hijo se suma antes de instalar la app. Los datos completados pasan a la ficha aunque la cree el consultorio (solo en campos vacíos).
+- Cartel "Activá las notificaciones" al abrir la app, antes de que pregunte el celular.
+
 ## 2026-12-28 (10) — Cuenta para cualquiera, ficha automática, recordatorios y Lucía personal
 - Alta con la foto del DNI, sea o no paciente (`supabase/cuentas_abiertas.sql`). Si ya es paciente y no tiene el celular de la ficha, entra y saca turnos pero no ve su historia hasta que se aprueba en /gestion ("¿Es Fulano?").
 - Bienvenida al crear la cuenta y tarjeta "Completá tus datos". Sin ficha, los datos quedan en la cuenta y pasan a la ficha.

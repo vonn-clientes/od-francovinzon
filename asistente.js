@@ -101,8 +101,10 @@ try {
     const b = el('button', 'asis-accion', 'Guardar mi turno'); b.type = 'button';
     b.onclick = () => { if (window.GuardarTurno) window.GuardarTurno.abrir(t); };
     m.append(el('br'), b);
+    if (t.codigo) { const c = el('a', 'asis-accion asis-accion-2', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo; m.append(c); }
     if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; m.append(a); }
     bajar();
+    setTimeout(() => { if (window.GuardarTurno) window.GuardarTurno.abrir({ ...t, ultimoPaso: true }); }, 1400);
     try { if (typeof gtag === 'function') gtag('event', 'turno_online', { origen: 'lucia' }); } catch (e) {}
   }
 

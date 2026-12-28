@@ -141,6 +141,8 @@
   // Modo prueba (?prueba=1, con la sesión del panel abierta en esta pestaña): los turnos no se guardan.
   let kPrueba = '';
   try { if (new URLSearchParams(location.search).get('prueba')) kPrueba = sessionStorage.getItem('gestionKey') || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
+  // Desde la cuenta del paciente: ya se sabe quién es.
+  const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo' } : {};
   const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}) });
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const bajar = () => requestAnimationFrame(() => { charla.scrollTop = charla.scrollHeight; });
@@ -169,6 +171,8 @@
     c.append(el('div', 't-dia', partes[0]), el('div', 't-hora', partes[1]), el('p', '', `${t.nombre} · ${t.motivo}`), el('p', '', 'Ameghino 410, Concepción del Uruguay'));
     if (t.tipo === 'sobreturno') c.append(el('p', '', 'Es un sobreturno: puede que tengas que esperar un rato.'));
     const a = el('div', 'acc'); const g = el('button', 'btn', 'Guardar mi turno'); g.type = 'button'; g.onclick = () => window.GuardarTurno.abrir(t); a.append(g);
+    if (deCuenta.cuenta) { const v = el('a', 'btn linea', 'Volver a mi cuenta'); v.href = '/cuenta/'; a.append(v); }
+    else if (t.codigo) { const v = el('a', 'btn linea', 'Crear mi cuenta'); v.href = '/cuenta/#c=' + t.codigo; a.append(v); }
     if (t.datos) { const d = el('a', 'btn linea', 'Revisar mis datos'); d.href = t.datos; a.append(d); }
     c.append(a); return c;
   }
@@ -179,6 +183,7 @@
     (r.enlaces || []).forEach((x) => { const u = x === 'urgencias'; const a = el('a', 'btn enlace ' + (u ? 'rojo' : 'wa'), u ? 'Escribirle a Franco' : 'Escribirle a Ayelén'); a.href = u ? URG : WA; a.target = '_blank'; a.rel = 'noopener'; mostrar(a); });
     if (r.turno) {
       mostrar(ticket(r.turno));
+      setTimeout(() => window.GuardarTurno.abrir({ ...r.turno, ultimoPaso: true }), 900);
       mostrar(el('div', 'msg bot', r.turno.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : 'Si no podés venir, avisá con tiempo desde el link que guardás con el turno. Así otra persona aprovecha ese lugar.'));
       const c = el('div', 'chips'); const b = el('button', 'chip suave', 'Sacar otro turno'); b.type = 'button'; b.onclick = () => { estado = ''; charla.textContent = ''; mandar({}); }; c.append(b); mostrar(c);
       try { gtag('event', 'turno_online', { origen: 'turnos' }); } catch (e) {}
@@ -203,8 +208,9 @@
     const p = el('div', 'puntos'); p.append(el('i'), el('i'), el('i')); mostrar(p);
     const t0 = Date.now(); let r;
     try {
-      const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...datos }) });
+      const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...deCuenta, ...datos }) });
       r = x.status === 429 ? { mensajes: ['Fueron muchos intentos seguidos. Probá en un rato o escribile a Ayelén.'], enlaces: ['whatsapp'] } : await x.json();
+      if (r.sesion === false) { location.replace('/cuenta/'); return; }
       if (!r.mensajes && !r.pausada) throw new Error('respuesta');
     } catch (e) { r = { mensajes: ['Se cortó la conexión. Probá de nuevo o escribile a Ayelén.'], enlaces: ['whatsapp'], botones: [{ v: 'reintentar', t: 'Probar de nuevo' }], reintento: datos }; }
     await new Promise((ok) => setTimeout(ok, Math.max(0, 420 - (Date.now() - t0))));
@@ -221,6 +227,7 @@
   const vv = window.visualViewport;
   if (vv && matchMedia('(max-width: 640px)').matches) { const aj = () => { app.style.height = vv.height + 'px'; window.scrollTo(0, 0); bajar(); }; vv.addEventListener('resize', aj); }
 
+  if (deCuenta.cuenta) { const u = $('urg'); const v = u.cloneNode(true); v.id = ''; v.className = 'urg'; v.textContent = 'Volver a mi cuenta'; v.href = '/cuenta/'; v.removeAttribute('target'); v.style.color = 'var(--navy)'; u.replaceWith(v); }
   fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {
     if (d.pausada !== false) { $('pausa').classList.remove('hidden'); return; }
     app.classList.remove('hidden'); $('prueba').classList.toggle('hidden', !d.prueba); mandar({});

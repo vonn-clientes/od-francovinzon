@@ -1,3 +1,12 @@
+## 2026-12-27 (4) — Cuenta del paciente (/cuenta)
+- Alta con el link del turno, o DNI + últimos 4 del celular; en los dos casos, foto del DNI leída con la API de Claude (`lib/lectorDni.js`). La foto no se guarda. Tope mensual de 400 lecturas.
+- Adentro: próximos y anteriores, sacar/cambiar/cancelar, "Mi boca" (`lib/bocaPaciente.js`, filtrado en el servidor: nunca plata), recetas, datos personales y familia con selector de personas.
+- Lo pendiente se ve solo si se tilda "El paciente ve lo pendiente en su cuenta" en el odontograma de la ficha.
+- `lib/cuentas.js` atiende `/api/cuenta` desde `api/disponibilidad.js` (tope de 12 funciones). Recuperar contraseña por Resend (`lib/correo.js`, `RESEND_API_KEY`).
+- Base: `supabase/cuentas_pacientes.sql` (aplicar ANTES de publicar).
+- Al sacar un turno se abre "Último paso: guardá tu turno", con opción de guardarlo como imagen.
+- Con la reserva online pausada, /cuenta también queda cerrada.
+
 ## 2026-12-27 (3) — Ficha más ordenada y /admin con insights
 
 - Ficha: barra de encabezado (volver, nombre, Obra social/Fotos/Recetas), fila con Para este turno, Tratamientos y Saldo; datos del paciente plegados; Movimientos y odontograma lado a lado; columnas de plata alineadas a la derecha; en celular los movimientos son tarjetas. Mismo flujo de uso que antes.

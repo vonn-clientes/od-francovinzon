@@ -944,6 +944,7 @@
       </div>
       <div id="og-dibujo"></div>
       <label class="og-orto"><input type="checkbox" id="og-orto" checked> Mostrar ortodoncia</label>
+      <label class="og-orto"><input type="checkbox" id="og-visible" disabled> El paciente ve lo pendiente en su cuenta</label>
       <div id="og-detalle" class="og-detalle hidden" aria-live="polite"></div>
       <div id="og-leyenda" class="og-leyenda"></div>
       <div class="og-editar" id="og-editar">
@@ -2070,6 +2071,7 @@
       fichaActual = datos;
       renderFicha();
       bloquearEdicionFicha(false);
+      cargarVisible(id);
       fichaLista = true;
       mostrarBotonVisita();
       iniciarPolling(id);
@@ -2398,6 +2400,18 @@
   });
 
   document.querySelectorAll('.og-tab').forEach((t) => t.addEventListener('click', () => { og.leche = t.dataset.leche === '1'; og.sel = null; renderOdontograma(); }));
+  // Permiso por ficha: lo hecho siempre se ve en /cuenta; lo pendiente, solo si se tilda acá.
+  const ogVisible = document.getElementById('og-visible');
+  async function cargarVisible(id) {
+    ogVisible.disabled = true; ogVisible.checked = false;
+    try { const r = await apiPost({ accion: 'ficha-visible', id }); if (fichaActual?.id === id && r.ok) { ogVisible.checked = r.pendiente; ogVisible.disabled = false; } } catch { /* queda deshabilitado */ }
+  }
+  ogVisible.addEventListener('change', async () => {
+    const id = fichaActual?.id, v = ogVisible.checked; if (!id) return; ogVisible.disabled = true;
+    let ok = false; try { ok = (await apiPost({ accion: 'ficha-visible', id, pendiente: v })).ok === true; } catch { /* sin conexión */ }
+    if (fichaActual?.id !== id) return;
+    ogVisible.disabled = false; if (!ok) { ogVisible.checked = !v; toast('No se pudo guardar. Probá de nuevo.'); } else toast(v ? 'El paciente ya ve lo pendiente.' : 'El paciente ya no ve lo pendiente.');
+  });
   document.getElementById('og-orto').addEventListener('change', (e) => { og.orto = e.target.checked; renderOdontograma(); });
 
   // ---------- "Para este turno": última visita y lo que quedó pendiente, sin plata ----------

@@ -31,13 +31,28 @@
     return URL.createObjectURL(new Blob([x], { type: 'text/calendar;charset=utf-8' }));
   }
   const apple = (t) => (t.codigo ? `/api/reservar?codigo=${encodeURIComponent(t.codigo)}&ics=1` : icsLocal(t));
+  // Imagen con el turno, para guardarla en las fotos del teléfono.
+  async function imagen(t) {
+    try { await Promise.all(['600 60px Fraunces', '700 60px Inter'].map((x) => document.fonts.load(x))); } catch (e) { /* usa la letra del sistema */ }
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
+    g.fillStyle = '#1E3A5F'; g.fillRect(0, 0, 1080, 1350);
+    const txt = (x, y, letra, color, max = 900) => { g.font = letra; g.fillStyle = color; let l = ''; for (const w of x.split(' ')) { if (g.measureText(l + w).width > max && l) { g.fillText(l.trim(), 90, y); y += parseInt(letra.match(/(\d+)px/)[1], 10) * 1.15; l = ''; } l += w + ' '; } g.fillText(l.trim(), 90, y); return y; };
+    const [dia, hora] = cuando(t).split(' a las ');
+    let y = txt(t.tipo === 'sobreturno' ? 'Tu sobreturno' : 'Tu turno', 170, '500 44px Inter, sans-serif', '#D5DEEA');
+    y = txt(dia[0].toUpperCase() + dia.slice(1), y + 120, '600 92px Fraunces, Georgia, serif', '#FFFFFF');
+    y = txt(hora, y + 190, '700 170px Inter, sans-serif', '#F0CB86');
+    if (t.nombre) y = txt(t.nombre, y + 110, '600 48px Inter, sans-serif', '#FFFFFF');
+    y = txt('Od. Franco Vinzón', y + 90, '500 42px Inter, sans-serif', '#D5DEEA'); y = txt('Ameghino 410, Concepción del Uruguay', y + 58, '400 42px Inter, sans-serif', '#D5DEEA');
+    if (linkDe(t)) { txt('Para cambiarlo o cancelarlo, entrá a:', 1190, '400 36px Inter, sans-serif', '#D5DEEA'); txt(linkDe(t).replace(/^https?:\/\//, ''), 1245, '600 40px Inter, sans-serif', '#F0CB86'); }
+    return new Promise((ok) => c.toBlob(ok, 'image/png'));
+  }
   function abrir(t) {
     if (!document.getElementById('gt-css')) { const s = document.createElement('style'); s.id = 'gt-css'; s.textContent = css; document.head.append(s); }
     const antes = document.activeElement;
     const fondo = document.createElement('div'); fondo.className = 'gt-fondo';
     const h = document.createElement('div'); h.className = 'gt-hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Guardar mi turno');
-    const h2 = document.createElement('h2'); h2.textContent = 'Guardá tu turno';
-    const p = document.createElement('p'); p.textContent = '¿Qué calendario usás? El teléfono te avisa el día anterior, y ahí queda el link por si necesitás cambiarlo.';
+    const h2 = document.createElement('h2'); h2.textContent = t.ultimoPaso ? 'Último paso: guardá tu turno' : 'Guardá tu turno';
+    const p = document.createElement('p'); p.textContent = 'En el calendario, el teléfono te avisa el día anterior y queda el link para cambiarlo o cancelarlo.';
     const cerrar = () => { fondo.classList.remove('on'); setTimeout(() => fondo.remove(), 180); antes && antes.focus && antes.focus(); };
     const op = (txt, href, cls) => { const a = document.createElement(href ? 'a' : 'button'); a.className = 'gt-op' + (cls || ''); a.textContent = txt; if (href) a.href = href; else a.type = 'button'; return a; };
     const esApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
@@ -51,8 +66,14 @@
         await navigator.clipboard.writeText([texto, url].filter(Boolean).join('\n')); c.textContent = 'Copiado, pegalo donde quieras';
       } catch (e) { if (e && e.name !== 'AbortError') c.textContent = url || texto; }
     };
+    const i = op('Guardar como imagen');
+    i.onclick = async () => {
+      const b = await imagen(t); if (!b) return; const archivo = new File([b], 'mi-turno.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) { try { await navigator.share({ files: [archivo] }); } catch (e) { /* cerró el menú */ } return; }
+      const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'mi-turno.png'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+    };
     const x = document.createElement('button'); x.type = 'button'; x.className = 'gt-x'; x.textContent = 'Cerrar'; x.onclick = cerrar;
-    h.append(h2, p, ...(esApple ? [a, g] : [g, a]), c, x); fondo.append(h);
+    h.append(h2, p, ...(esApple ? [a, g] : [g, a]), i, c, x); fondo.append(h);
     fondo.onclick = (e) => { if (e.target === fondo) cerrar(); };
     fondo.onkeydown = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); cerrar(); }

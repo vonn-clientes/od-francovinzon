@@ -1,3 +1,7 @@
+## 2026-12-28 (7) — Logo, volver al inicio y recetas
+- Logo y letra un 10 % más grandes en /turnos (logo también en /turno, /cuenta y /mis-datos); flecha para volver a la home en /turnos, /turno y la entrada de /cuenta.
+- El paciente ya no ve recetas en su cuenta: fuera de la pantalla y de la API. El panel interno no cambia.
+
 ## 2026-12-28 (6) — Teclado del celular
 - Al escribir, el encabezado y la pregunta quedan siempre a la vista: en /turnos el campo va pegado a la pregunta; Lucía y las hojas de /cuenta suben con el teclado (`assets/teclado.js`) con la misma curva. En /cuenta y /mis-datos la barra de arriba queda fija.
 

@@ -57,7 +57,7 @@
     const t = h('h1', { cls: 't-grande', tabindex: '-1' }, titulo);
     app.replaceChildren(h('div', { cls: 'puerta entra' },
       volver ? h('div', { cls: 'paso' }, boton('redondo', I('atras'), volver, { 'aria-label': 'Volver' }), paso && h('div', { cls: 'tramos', 'aria-hidden': 'true' }, [1, 2, 3].map((n) => h('i', { cls: n < paso ? 'ya' : n === paso ? 'ahora' : '' }))), paso && h('span', { cls: 'oculto' }, `Paso ${paso} de 3`))
-        : h('a', { cls: 'marca-arriba', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo', width: 104, height: 30 })),
+        : h('div', { cls: 'arriba' }, h('a', { cls: 'al-inicio', href: '/', 'aria-label': 'Volver a la página principal' }, I('atras')), h('a', { cls: 'marca-arriba', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo', width: 114, height: 33 }))),
       t, bajada && h('p', { cls: 'bajada' }, bajada), ...x));
     scrollTo(0, 0); t.focus({ preventScroll: true });
     // El botón atrás del teléfono, desde cualquier paso, vuelve a la entrada en vez de salir de la página.
@@ -243,7 +243,6 @@
   const pase = (t) => h('article', { cls: 'tarjeta', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
   const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
-  const linkReceta = (r) => filaLink(r.nombre, conAnio(String(r.fecha).slice(0, 10)), `/api/cuenta?persona=${encodeURIComponent(sel)}&receta=${encodeURIComponent(r.id)}`);
 
   function sinTurno() {
     const c = datos.control, n = persona().nombre;
@@ -261,11 +260,11 @@
   }
   let todos = false;
   function verTurnos() {
-    const { proximos: p, anteriores: a, recetas: r } = datos; const corto = !todos && a.length > 8;
+    const { proximos: p, anteriores: a } = datos; const corto = !todos && a.length > 8;
     const ant = porAnio(corto ? a.slice(0, 6) : a).map(([anio, l]) => [h('h3', { cls: 'sub' }, anio), h('ul', { cls: 'grupo' }, l.map((t) => h('li', { cls: 'fila' }, h('span', { cls: 'cuerpo-fila' }, t.motivo), h('span', { cls: 'der num' }, `${corta(t.fecha)}, ${t.hora}`))))]);
     return h('div', { cls: 'doble' }, h('section', {}, p.length ? h('div', { cls: 'grupo' }, p.map(filaTurno), filaSacar()) : sinTurno()),
-      (r.length > 0 || a.length > 0) && h('div', {}, r.length > 0 && h('section', { cls: 'bloque' }, h('h2', { cls: 't-titulo' }, 'Recetas'), h('div', { cls: 'grupo' }, r.map(linkReceta))),
-        a.length > 0 && h('section', { cls: 'bloque' }, h('h2', { cls: 't-titulo' }, 'Anteriores'), ant, corto && boton('btn plano ancho', `Ver los ${a.length}`, () => { todos = true; const y = scrollY; dibujar(); scrollTo(0, y); }))));
+      a.length > 0 && h('div', {},
+        h('section', { cls: 'bloque' }, h('h2', { cls: 't-titulo' }, 'Anteriores'), ant, corto && boton('btn plano ancho', `Ver los ${a.length}`, () => { todos = true; const y = scrollY; dibujar(); scrollTo(0, y); }))));
   }
 
   // ---------- Mi boca ----------
@@ -339,7 +338,7 @@
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA))),
+      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 

@@ -30,7 +30,8 @@
 <style>
   .pagina { width: min(480px, 100%); margin: 0 auto; padding: 0 16px calc(88px + env(safe-area-inset-bottom)); }
   .barra { display: flex; align-items: center; min-height: 48px; padding: calc(2px + env(safe-area-inset-top)) 0 2px; }
-  .barra .logo { display: flex; align-items: center; min-height: 44px; } .barra .logo img { display: block; height: 30px; width: auto; margin-top: -6px; }
+  .barra .logo { display: flex; align-items: center; min-height: 44px; } .barra .logo img { display: block; height: 33px; width: auto; margin-top: -7px; }
+  .solo-flecha { justify-content: center; min-width: 44px; padding: 0 !important; }
   .volver { display: inline-flex; align-items: center; gap: 1px; min-height: 44px; margin-left: -8px; padding-right: 8px; text-decoration: none; } .volver svg { width: 22px; height: 22px; }
   .cabeza { margin: 10px 0 14px; } .cabeza .t-sec { margin-top: 4px; } .cabeza h1, dialog h2 { outline: none; }
   #boleto .gt-ticket { animation: llega .4s both var(--curva); } @keyframes llega { from { opacity: 0; transform: translateY(10px); } }
@@ -67,6 +68,7 @@
 <div class="pagina">
   <header class="barra">
     <a class="volver" id="micuenta" href="/cuenta/" hidden><i data-icono="atras" style="display:contents"></i>Mi cuenta</a>
+    <a class="volver solo-flecha" id="inicio" href="/" aria-label="Volver a la página principal"><i data-icono="atras" style="display:contents"></i></a>
     <a class="logo" id="logo" href="/" aria-label="Ir al sitio"><img src="../assets/logo-horizontal.png" alt="Franco Vinzón Odontólogo"></a>
   </header>
 
@@ -260,7 +262,7 @@
     } catch (e) { toast('No se pudo cancelar. Probá de nuevo.'); } finally { ocupado = false; b.disabled = false; b.textContent = 'Sí, cancelar'; }
   };
 
-  $('micuenta').hidden = !deCuenta; $('logo').hidden = deCuenta;
+  $('micuenta').hidden = !deCuenta; $('inicio').hidden = $('logo').hidden = deCuenta;
   // El link corto /t/CODIGO ya trae el eventId; ?codigo se resuelve por el mismo camino.
   if (eventId) cargar();
   else if (/^\w{4,12}$/.test(url.get('codigo') || '')) fetch('/t/' + url.get('codigo')).then((x) => {

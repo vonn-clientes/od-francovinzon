@@ -170,7 +170,7 @@
   let kPrueba = '';
   try { if (q.get('prueba')) kPrueba = sessionStorage.getItem('gestionKey') || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
   // Desde la cuenta del paciente: ya se sabe quién es.
-  const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo' } : {};
+  const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo', fecha: q.get('d') || '', motivo: q.get('m') || '', elegido: q.get('ya') === '1' } : {};
   const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}) });
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const boton = (c, x, f) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };

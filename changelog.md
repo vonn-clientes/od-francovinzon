@@ -1,3 +1,7 @@
+## 2026-12-28 (13) — Métricas de uso y fecha para volver
+- /admin → Dashboard: usuarios activos de Mi Consultorio (hoy, 7 y 30 días), quién agenda los turnos (Ayelén, web, Lucía o la cuenta, con la lista) y los temas que más se le preguntan a Lucía. De las preguntas se guarda el tema, nunca el texto (`supabase/uso_app.sql`, `lib/usoApp.js`).
+- Lucía en la app siempre da una fecha para volver: la del control o ajuste que toca, o el primer lugar libre. El botón abre /turnos buscando desde esa fecha. Las reglas de la agenda no cambian.
+
 ## 2026-12-28 (12) — Inicio de la app y fichas con DNI de relleno
 - App: arriba dice "Mi Consultorio" con la marca y la foto; el próximo turno es la única tarjeta de color, igual que el ticket al reservar.
 - Fichas y turnos: una sola regla para /gestion, /admin, /pacientes y la app (`armarResolver` en `lib/vinculosFicha.js`): asignado a mano a ese turno → DNI exacto → asignado a mano a esa persona → sin DNI, nombre completo + celular. Con duda no se adivina.

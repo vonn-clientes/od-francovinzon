@@ -276,7 +276,9 @@
 
   // ---------- Turnos ----------
   const cambiar = (t) => `/turno/?eventId=${encodeURIComponent(t.id)}&cuenta=1`;
-  const sacar = () => { location.href = `/turnos/?cuenta=1&p=${encodeURIComponent(sel)}`; };
+  // Con fecha, /turnos busca lugar cerca de ese día. `ya`: el motivo también está decidido.
+  const linkTurno = (id, d, m, ya) => `/turnos/?cuenta=1&p=${encodeURIComponent(id)}${d ? `&d=${d}${m ? `&m=${m}` : ''}${ya && m ? '&ya=1' : ''}` : ''}`;
+  const sacar = () => { const s = datos.control && datos.sugerido; location.href = linkTurno(sel, s && !s.abre && s.desde, s?.motivo); };
   const botonSacar = () => (datos.online ? boton('btn ancho', 'Sacar un turno', sacar) : h('a', { cls: 'btn ancho', href: WA, ...afuera }, 'Pedir turno por WhatsApp'));
   const filaSacar = () => (datos.online ? boton('fila marca', 'Sacar otro turno', sacar) : h('a', { cls: 'fila marca', href: WA, ...afuera }, 'Pedir otro turno por WhatsApp'));
   const Larga = (iso) => larga(iso)[0].toUpperCase() + larga(iso).slice(1);
@@ -362,8 +364,8 @@
     const p = persona(), l = charlas.get(p.id) || []; charlas.set(p.id, l);
     const lista = h('div', { cls: 'lu-lista', 'aria-live': 'polite' }), inp = h('input', { type: 'text', name: 'pregunta', maxlength: '600', autocomplete: 'off', placeholder: 'Escribile a Lucía', 'aria-label': 'Tu pregunta', enterkeyhint: 'send' }), env = h('button', { type: 'submit', cls: 'lu-enviar', 'aria-label': 'Enviar', disabled: true }, I('enviar'));
     const abajo = () => { lista.scrollTop = lista.scrollHeight; };
-    const BOTON = { turno: ['Sacar un turno', `/turnos/?cuenta=1&p=${encodeURIComponent(p.id)}`], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
-    const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
+    const BOTON = { turno: ['Sacar un turno', linkTurno(p.id)], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
+    const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = m.boton === 'turno' && m.fecha ? [`Ver turnos desde el ${fecha(m.fecha, { day: 'numeric', month: 'long' })}`, linkTurno(p.id, m.fecha, m.motivo, true)] : BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
     const ideas = () => { const n = esYo() ? '' : ` ${p.nombre}`; return h('div', { cls: 'lu-ideas' }, [esYo() ? '¿Cuándo me toca volver?' : `¿Cuándo le toca volver a${n}?`, '¿Qué se hizo la última vez?', 'Me molesta una muela'].map((t) => boton('', t, () => mandar(t)))); };
     const pintar = () => { lista.replaceChildren(h('div', { cls: 'lu-m' }, h('p', {}, `Hola ${yo.nombre}, soy Lucía. ${esYo() ? 'Conozco tu historia en el consultorio' : `Conozco la historia de ${p.nombre}`}: preguntame lo que quieras.`)), ...l.map(globo), ...(l.length ? [] : [ideas()])); abajo(); };
     let ocupada = false;
@@ -371,7 +373,7 @@
       t = t.trim(); if (!t || ocupada) return; ocupada = true; env.disabled = true; inp.value = ''; l.push({ role: 'user', content: t }); pintar();
       const espera = h('div', { cls: 'lu-m espera', 'aria-label': 'Lucía está escribiendo' }, h('i'), h('i'), h('i')); lista.append(espera); abajo();
       const r = await pedirAdentro('asistente', { id: p.id, mensajes: l.map(({ role, content }) => ({ role, content })) }); ocupada = false; espera.remove(); if (!r) return;
-      if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton }); else { l.pop(); inp.value = t; }
+      if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton, fecha: r.fecha, motivo: r.motivo }); else { l.pop(); inp.value = t; }
       pintar(); if (!r.ok) { lista.append(globo({ content: r.message, boton: r.boton || (r.whatsapp && 'consultorio') })); abajo(); } env.disabled = !inp.value.trim();
     }
     inp.addEventListener('input', () => { env.disabled = ocupada || !inp.value.trim(); });

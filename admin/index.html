@@ -195,6 +195,9 @@
   .tabs-hacer button .n { display: inline-block; margin-left: 6px; font-size: 11.5px; padding: 0 6px; border-radius: 99px; background: rgba(212,162,76,.25); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .bars .bar.oro { background: var(--gold); }
+  /* La etiqueta de las primeras y últimas barras no se sale de la tarjeta. */
+  .bars .bar:nth-child(-n+8)::after { left: 0; right: auto; transform: none; }
+  .bars .bar:nth-last-child(-n+8)::after { left: auto; right: 0; transform: none; }
   .barras-doble { display: grid; grid-template-columns: 60px 1fr auto; gap: 4px 10px; align-items: center; font-size: 12.5px; }
 </style>
 </head>
@@ -255,6 +258,25 @@
           <div class="table-wrap"><table id="dash-deudores-antiguedad"><thead><tr><th>Paciente</th><th>Días sin pago</th></tr></thead><tbody></tbody></table></div>
         </div>
 
+        <div class="card span-2" id="card-uso">
+          <h2>Mi Consultorio: usuarios activos</h2>
+          <p class="hint">Pacientes que abrieron su cuenta. Cada uno cuenta una vez, aunque entre muchas veces.</p>
+          <div class="stat-grid mini" id="uso-tiles"></div>
+          <h3 style="font-size:14px;margin-bottom:6px;">Activos por día, últimos 30 días</h3>
+          <div class="bars" id="uso-bars"></div>
+          <div class="msg" id="uso-msg" aria-live="polite"></div>
+        </div>
+        <div class="card" id="card-canales">
+          <h2>Quién agenda los turnos</h2>
+          <p class="hint"><label>Período <select id="uso-dias" style="width:auto;display:inline-block;padding:5px 8px;"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></label> <button class="btn btn-outline" id="uso-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
+          <ul class="hbars" id="uso-canales"></ul>
+          <div id="uso-quienes"></div>
+        </div>
+        <div class="card" id="card-preguntas">
+          <h2>Qué le preguntan a Lucía</h2>
+          <p class="hint" id="uso-preg-nota"></p>
+          <ul class="hbars" id="uso-preguntas"></ul>
+        </div>
         <div class="card span-2 card-resumen" id="card-resumen">
           <div class="resumen-cab"><h2>Resumen del consultorio</h2><span class="hint" id="trat-calidad"></span><button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;margin-left:auto;">Actualizar</button></div>
           <div class="stat-grid kpi" id="kpi-tiles"><p class="hint">Leyendo fichas…</p></div>
@@ -742,7 +764,7 @@
         // La lista operativa y los totales de pacientes vienen de la planilla
         // consolidada; cargarlos no debe quedar esperando el escaneo financiero de
         // cientos de fichas ni el perfil de audiencia.
-        await Promise.all([cargarDashboard(), cargarPacientesTotales(), cargarSinFicha(), cargarSeguimiento(), cargarTratamientos()]);
+        await Promise.all([cargarDashboard(), cargarPacientesTotales(), cargarUso(), cargarSinFicha(), cargarSeguimiento(), cargarTratamientos()]);
         await cargarDashboardAvanzado();
       },
       'reserva-online': cargarReservaOnline,
@@ -1217,6 +1239,37 @@
       if (e.message !== 'unauthorized') renderPacientesTotales({ error: e.message || 'No se pudieron leer los pacientes.' });
     }
   }
+
+  // ---------- Usuarios activos, quién agenda y preguntas a la IA (lib/usoApp.js) ----------
+  const CANALES = [['ayelen', 'Ayelén'], ['web', 'Agenda online de la web'], ['lucia', 'Lucía, en la web'], ['cuenta', 'Su cuenta de Mi Consultorio']];
+  const TEMAS_IA = { urgencia: 'Dolor o urgencias', cobertura: 'Obras sociales', precio: 'Precios y pagos', cambiar: 'Cambiar o cancelar un turno', proximo: 'Cuándo me toca volver', historial: 'Qué me hicieron', cuidados: 'Cuidados', medicacion: 'Medicamentos', ortodoncia: 'Ortodoncia', implante: 'Implantes y prótesis', estetica: 'Blanqueamiento y estética', limpieza: 'Limpieza y encías', conducto: 'Conductos, extracciones y arreglos', ninos: 'Atención de chicos', horarios: 'Horarios y dirección', turno: 'Sacar un turno', otras: 'Otras' };
+  const barraUso = (t, n, max, extra) => `<li><span>${t}</span><span class="track"><span class="fill" style="width:${max ? Math.round((n / max) * 100) : 0}%"></span></span><span class="v">${n}${extra}</span></li>`;
+  let pedidoUso = 0;
+  async function cargarUso() {
+    const E = (x) => document.getElementById(`uso-${x}`), mio = ++pedidoUso;
+    E('tiles').innerHTML = '<p class="hint">Contando usuarios…</p>'; E('canales').innerHTML = E('quienes').innerHTML = E('preguntas').innerHTML = E('preg-nota').textContent = ''; setMsg('uso-msg', '', '');
+    try {
+      const u = await apiGet('uso-cuentas', { dias: E('dias').value }); if (mio !== pedidoUso) return; if (!u.ok) throw new Error('sin datos');
+      E('tiles').innerHTML = [
+        ['Activos en 30 días', u.activos30, u.cuentas ? `${Math.round((u.activos30 / u.cuentas) * 100)}% de las cuentas` : ''],
+        ['Activos en 7 días', u.activos7], ['Activos hoy', u.hoy],
+        ['Cuentas creadas', u.cuentas, `${u.nuevas} en los últimos ${u.dias} días`], ['Con recordatorios', u.conAvisos],
+      ].map(([l, n, sub]) => `<div class="stat-tile"><div class="num">${Number(n)}</div><div class="label">${l}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`).join('');
+      const max = Math.max(1, ...u.porDia.map((d) => d.cantidad));
+      E('bars').innerHTML = u.porDia.map((d) => `<div class="bar" style="height:${Math.max(2, Math.round((d.cantidad / max) * 116))}px" data-tooltip="${d.cantidad} activo${d.cantidad === 1 ? '' : 's'} — ${new Date(`${d.fecha}T00:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}"></div>`).join('');
+      const tot = CANALES.reduce((a, [k]) => a + u.canales[k].cantidad, 0), mc = Math.max(1, ...CANALES.map(([k]) => u.canales[k].cantidad));
+      E('canales').innerHTML = CANALES.map(([k, t]) => barraUso(t, u.canales[k].cantidad, mc, tot ? ` · ${Math.round((u.canales[k].cantidad / tot) * 100)}%` : '')).join('');
+      E('quienes').innerHTML = CANALES.filter(([k]) => u.canales[k].ultimos.length).map(([k, t]) => `<details style="margin-top:10px;"><summary style="cursor:pointer;">Ver quiénes: ${t}${u.canales[k].cantidad > 40 ? ' (los últimos 40)' : ''}</summary><div class="table-wrap"><table><thead><tr><th>Se agendó</th><th>Paciente y turno</th></tr></thead><tbody>${u.canales[k].ultimos.map((x) => `<tr><td>${new Date(x.cuando).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.detalle)}</td></tr>`).join('')}</tbody></table></div></details>`).join('');
+      const mp = Math.max(1, ...u.preguntas.map((x) => x.cantidad)), np = u.preguntas.reduce((a, x) => a + x.cantidad, 0);
+      E('preg-nota').textContent = np ? `${np} preguntas en ${u.dias} días, en la web y en la app. Se guarda solo el tema, nunca lo que escribió el paciente.` : `Sin preguntas registradas en los últimos ${u.dias} días. Se guarda solo el tema, nunca lo que escribió el paciente.`;
+      E('preguntas').innerHTML = u.preguntas.map((x) => barraUso(TEMAS_IA[x.tema] || 'Otras', x.cantidad, mp, '')).join('');
+    } catch (e) {
+      if (e.message === 'unauthorized' || mio !== pedidoUso) return;
+      E('tiles').innerHTML = E('bars').innerHTML = ''; setMsg('uso-msg', 'No se pudieron cargar estas métricas. Tocá "Actualizar".', 'error');
+    }
+  }
+  document.getElementById('uso-refrescar').addEventListener('click', cargarUso);
+  document.getElementById('uso-dias').addEventListener('change', cargarUso);
 
   // ---------- Público objetivo (buyer persona) ----------
   // Los datos vienen de "filas" = [sección, categoría, detalle, cantidad, % dentro de la sección]

@@ -2,10 +2,11 @@ import '../lib/guardiaSupabase.js';
 // Lucía, la asistente virtual del consultorio. Recibe el historial corto y devuelve { reply, estado, turno }.
 // Contesta dudas con IA (lib/ia.js) y saca turnos con el mismo motor que /turnos (lib/charlaTurnos.js).
 // Los datos personales (DNI, celular, nombre) los maneja el servidor y NUNCA se mandan a la IA.
-// Las claves viven solo en Vercel. No guarda ni registra el contenido de las conversaciones.
+// Las claves viven solo en Vercel. No guarda el contenido de las conversaciones: solo se cuenta el tema de cada pregunta (lib/usoApp.js).
 import { proveedores, preguntar, taparDatos } from '../lib/ia.js';
 import { charlar, esSi, esNo } from '../lib/charlaTurnos.js';
 import { MOTIVOS, motivoDeTexto, urgenciaDeTexto, limpio, textoTurno } from '../lib/motorTurnos.js';
+import { anotarPregunta } from '../lib/usoApp.js';
 import { conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos } from '../lib/turnosOnline.js';
 
 const MAX_MSGS = 12;
@@ -205,12 +206,14 @@ async function handler(req, res) {
     // 2) Pide un turno con todas las letras: arranca directo, sin esperar a la IA.
     const m = limpio(texto);
     const previo = () => { for (const x of mensajes.slice(0, -1).reverse()) { if (x.role === 'user' && !x.privado) { const g = motivoDeTexto(x.content); if (g) return g; } } return ''; };
+    // Para /admin se cuenta solo el tema de la pregunta, en paralelo con la respuesta.
+    const contando = anotarPregunta('web', texto), con = async (x) => (await Promise.all([x, contando]))[0];
     if (online && PIDE_TURNO.test(m) && !NO_ES_NUEVO.test(m) && !OTRA_DUDA.test(m)) {
-      return res.status(200).json((await turnar(null, { valor: motivoDeTexto(texto) || previo() })).cuerpo);
+      return res.status(200).json((await con(turnar(null, { valor: motivoDeTexto(texto) || previo() }))).cuerpo);
     }
 
     // 3) Conversación común con la IA.
-    const t = await ia();
+    const t = await con(ia());
     if (!t) {
       if (online && /turno|cita/.test(m)) return res.status(200).json((await turnar(null, { valor: motivoDeTexto(texto) || '' })).cuerpo);
       return fallo();

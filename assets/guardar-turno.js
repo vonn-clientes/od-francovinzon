@@ -1,5 +1,5 @@
 // Turno del paciente: hoja para guardarlo (calendario, imagen, link), ticket y ficha de horario.
-// Lo usan /turnos, /turno, /cuenta y Lucía. t = { ini, fin, tipo, codigo, nombre?, motivo?, prueba?, ultimoPaso?, cambio? }
+// Lo usan /turnos, /turno, /cuenta y Lucía. t = { ini, fin, tipo, codigo, nombre?, motivo?, prueba?, antesDeSeguir?, cambio? }
 // La hoja vive en un shadow DOM: se ve igual en cualquier página. Al guardar avisa con el evento 'turno-guardado'.
 (() => {
   if (window.GuardarTurno) return;
@@ -208,14 +208,13 @@
       });
       const g = el('div', 'grupo'), [uno, dos] = esApple ? ['apple', 'google'] : ['google', 'apple'];
       g.append(...(esApple ? [calendario(dos), im, co] : [im, co, calendario(dos)]));
-      mostrar(el('h2', '', t.cambio ? 'Guardá el nuevo horario' : t.ultimoPaso ? 'Último paso: guardá tu turno' : 'Guardá tu turno'),
-        t.cambio ? el('p', '', 'Si guardaste el anterior en el calendario, borralo.') : resumen(), calendario(uno, true), g, boton('no', t.ultimoPaso || t.cambio ? 'Ahora no' : 'Cerrar', cerrar));
+      mostrar(el('h2', '', t.cambio ? 'Guardá el nuevo horario' : t.antesDeSeguir ? 'Antes de seguir, guardá este turno' : 'Guardá tu turno'),
+        t.cambio ? el('p', '', 'Si guardaste el anterior en el calendario, borralo.') : resumen(), calendario(uno, true), g, boton('no', t.antesDeSeguir ? 'Seguir sin guardar' : t.cambio ? 'Ahora no' : 'Cerrar', cerrar));
     }
 
     d.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
     host.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); } });
-    // En el último paso un toque afuera no la cierra: se sale con "Ahora no".
-    d.addEventListener('click', (e) => { if (e.target !== d || t.ultimoPaso) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) cerrar(); });
+    d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) cerrar(); });
     document.body.append(host); if (d.showModal) d.showModal(); else { d.setAttribute('open', ''); d.style.zIndex = 9999; }
     opciones();
   }

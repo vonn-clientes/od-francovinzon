@@ -69,7 +69,7 @@
 
   .logrado { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; } .logrado svg { flex: none; width: 24px; height: 24px; color: var(--ok); stroke-width: 2.4; animation: salta .4s .1s both var(--curva); } @keyframes salta { from { transform: scale(.4); opacity: 0; } }
   .paso .gt-ticket { animation: ticket .5s both var(--curva); } @keyframes ticket { from { opacity: 0; transform: translateY(16px); } }
-  .guardar { margin-top: 12px; } .btn.hecho { background: none; color: var(--ok); }
+  .guardar { margin-top: 12px; padding: 16px; } .guardar .t-titulo { display: flex; align-items: center; gap: 6px; } .guardar .t-titulo svg { width: 20px; height: 20px; color: var(--ok); stroke-width: 2.4; } .guardar p { margin-top: 2px; } .guardar .btn { margin-top: 12px; } .guardar.ya { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 16px; } .guardar.ya .btn { width: auto; margin: 0; padding: 0 10px; font-size: 14px; }
   .mas { margin-top: 12px; } .final { margin: 12px 16px 0; }
 
   .pie { padding: 16px 0 0; }
@@ -82,7 +82,7 @@
   .pausa { min-height: 100dvh; display: grid; align-content: center; justify-items: start; width: min(400px, 100%); margin: 0 auto; padding: 32px 16px; }
   .pausa img { height: 36px; margin: 0 0 24px -1px; } .pausa p { margin: 6px 0 20px; color: var(--texto-2); } .pausa .rojo { color: var(--error); margin-top: 4px; }
 
-  @media (hover: hover) { .motivo:hover { background: #F8FAFC; box-shadow: inset 0 0 0 1px #A9BAD0; } .urg:hover, .otros button:hover, .urgente a:hover { text-decoration: underline; text-underline-offset: 3px; } .par .btn + .btn:hover { background: #F8FAFC; } .btn.hecho:hover { background: var(--ok-suave); } }
+  @media (hover: hover) { .motivo:hover { background: #F8FAFC; box-shadow: inset 0 0 0 1px #A9BAD0; } .urg:hover, .otros button:hover, .urgente a:hover { text-decoration: underline; text-underline-offset: 3px; } .par .btn + .btn:hover { background: #F8FAFC; } }
   @media (max-width: 374px) { .otros { margin-left: 0; gap: 0 14px; } }
   /* Compu: el recorrido a la izquierda, una pregunta por vez al centro y el campo pegado a la pregunta. */
   @media (min-width: 900px) {
@@ -251,24 +251,29 @@
 
   function confirmacion(p, t, frase) {
     const G = window.GuardarTurno, l = el('div', 'logrado'), h = el('h2', 'pregunta', frase); h.tabIndex = -1; l.append(window.Icono('listo'), h);
-    const g = el('div', 'guardar'), b = boton('btn ancho', '', () => G.abrir(t));
-    const pintar = () => { const ya = G.guardado(t); b.classList.toggle('hecho', ya); b.replaceChildren(...(ya ? [window.Icono('listo')] : []), ya ? 'Turno guardado' : 'Guardar mi turno'); };
-    window.addEventListener('turno-guardado', pintar); pintar(); g.append(b);
-    const m = el('div', 'grupo mas'), fila = (x, href) => { const a = href ? link('fila', null, href) : boton('fila', null, otroTurno); a.append(el('span', 'cuerpo-fila', x), window.Icono('chevron', 'chev')); m.append(a); };
-    if (deCuenta.cuenta) fila('Volver a mi cuenta', '/cuenta/'); 
+    // Todo en la misma pantalla, sin ventana que se abra sola: primero guardarlo y después la cuenta.
+    const g = el('section', 'tarjeta guardar'), gt = el('h3', 't-titulo'), gp = el('p', 't-sec'), b = boton('btn ancho', '', () => G.abrir(t)); let c = null;
+    const pintar = () => {
+      const ya = G.guardado(t); g.classList.toggle('ya', ya); gt.replaceChildren(...(ya ? [window.Icono('listo')] : []), ya ? 'Turno guardado' : 'Falta guardarlo');
+      gp.textContent = ya ? '' : deCuenta.cuenta ? 'Ya lo ves en tu cuenta. Sumalo al calendario para que te avise.' : 'Agregalo al calendario o guardalo como imagen, así no se te pasa.'; gp.hidden = ya;
+      b.textContent = ya ? 'Guardar de otra forma' : 'Guardar mi turno'; b.className = `btn ancho${ya ? ' plano' : ''}`; c?.querySelector('.btn').classList.toggle('suave', !ya);
+    };
+    window.addEventListener('turno-guardado', () => { pintar(); c?.classList.add('llama'); }); g.append(gt, gp, b);
+    const m = el('div', 'grupo mas'), fila = (x, href) => { const a = href ? link('fila', null, href) : boton('fila', null, seguirCon); a.append(el('span', 'cuerpo-fila', x), window.Icono('chevron', 'chev')); m.append(a); };
+    // Sin cuenta, si se va a sacar otro sin guardar este, se le recuerda una vez.
+    const seguirCon = () => { if (deCuenta.cuenta || G.guardado(t)) { otroTurno(); return; } window.addEventListener('turno-hoja-cerrada', otroTurno, { once: true }); G.abrir({ ...t, antesDeSeguir: true }); };
+    if (deCuenta.cuenta) fila('Volver a mi cuenta', '/cuenta/');
     if (t.datos) fila('Revisar mis datos', t.datos);
     fila('Sacar otro turno');
     // Lo que sigue: la cuenta. Va con el código del turno, así no tiene que cargar todo de nuevo.
-    let c = null;
     if (!deCuenta.cuenta && t.codigo) {
       let tiene = false; try { tiene = localStorage.getItem('cuenta-abierta') === '1'; } catch (e) {}
       c = el('section', 'tarjeta crear-cuenta'); const img = el('img'); img.src = '/assets/app/icono-192.png'; img.alt = ''; img.width = img.height = 44;
       const x = el('div'); x.append(el('h3', 't-titulo', tiene ? 'Seguí tu turno en Mi Consultorio' : 'Creá tu cuenta'), el('p', 't-sec', tiene ? 'Ahí lo podés ver, cambiar o cancelar.' : 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tus hijos.'));
       const a = link('btn ancho', tiene ? 'Abrir mi cuenta' : 'Crear mi cuenta', tiene ? '/cuenta/' : '/cuenta/#c=' + t.codigo); c.append(img, x, a);
-      window.addEventListener('turno-hoja-cerrada', () => { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('llama'); }, { once: true });
     }
-    p.append(l, G.ticket(t), g, ...(c ? [c] : []), m, el('p', 't-nota final', t.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : 'Si no podés venir, avisá desde el link del turno.'));
-    setTimeout(() => G.abrir({ ...t, ultimoPaso: true }), 1500);
+    pintar();
+    p.append(l, G.ticket(t), g, ...(c ? [c] : []), m, el('p', 't-nota final', t.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : deCuenta.cuenta ? 'Si no podés venir, cambialo o cancelalo desde tu cuenta.' : 'Si no podés venir, avisá desde el link del turno.'));
     try { gtag('event', 'turno_online', { origen: 'turnos' }); } catch (e) {}
   }
   function otroTurno() { estado = ''; terminado = false; pasos = []; charla.replaceChildren(); mandar({}); }

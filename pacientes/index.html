@@ -112,6 +112,14 @@
   .patient-row:hover { background: rgba(30,58,95,.025); }
   .patient-nombre { font-weight: 600; font-size: 14px; }
   .patient-dni { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .pac-borrar { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border: none; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+  .pac-borrar svg { width: 21px; height: 21px; }
+  .pac-borrar:hover, .pac-borrar:focus-visible { background: rgba(193,68,55,.1); color: var(--bloqueo); }
+  .pac-borrar:disabled { opacity: .4; }
+  .papelera { margin-top: 18px; }
+  .papelera summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .papelera-fila:hover { background: none; } .papelera-fila { cursor: default; }
+  .btn-recuperar { min-height: 42px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--navy); font-size: 14.5px; font-weight: 700; }
   .patient-row .chev { color: var(--muted); font-size: 13px; }
   .empty-note { padding: 30px 16px; text-align: center; color: var(--muted); font-size: 13px; }
 
@@ -807,6 +815,7 @@
     <div class="patient-list" id="patient-list">
       <div class="empty-note">Cargando pacientes…</div>
     </div>
+    <details id="papelera" class="papelera"><summary>Fichas borradas</summary><div class="patient-list" id="papelera-lista"><div class="empty-note">Cargando…</div></div></details>
   </div>
 
   <div id="vista-duplicados" class="vista hidden">
@@ -1491,6 +1500,51 @@
     d.querySelector('img').src = i.src; d.querySelector('img').alt = `Foto de ${document.getElementById('f-titulo').textContent}`; d.showModal();
   });
 
+  // ---------- Borrar ficha (a la papelera) ----------
+  const ICONO_TACHO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.8c0-.4.4-.8.8-.8h4.4c.4 0 .8.4.8.8V7M6.5 7l.8 12.2c0 .5.5.8.9.8h7.6c.5 0 .9-.4.9-.8L17.5 7M10 11v5M14 11v5"/></svg>';
+  async function borrarFicha(id, btn) {
+    const p = pacientes.find((x) => x.id === id);
+    if (!p || btn.disabled) return;
+    const nombre = `${p.nombre || ''} ${p.apellido || ''}`.trim() || '';
+    btn.disabled = true;
+    // Primero se mira qué tiene adentro: no es lo mismo una ficha vacía que una con historia.
+    const f = await apiGet({ modo: 'ficha', id }).catch(() => null);
+    btn.disabled = false;
+    if (!f || !f.campos) { toast('No se pudo abrir la ficha para revisarla. Probá de nuevo.'); return; }
+    const movs = (f.movimientos || []).filter((m) => !m.anulado).length, pres = (f.prestacionesObraSocial || []).length;
+    const tiene = [movs && `${movs} movimiento${movs > 1 ? 's' : ''}`, pres && `${pres} prestaci${pres > 1 ? 'ones' : 'ón'} de obra social`].filter(Boolean).join(' y ');
+    const ok = await confirmDialog({
+      title: nombre ? `¿Borrar la ficha de ${nombre}?` : '¿Borrar esta ficha sin nombre?',
+      message: `${tiene ? `Ojo: tiene ${tiene}. ` : 'No tiene movimientos cargados. '}Sus turnos no se tocan. Si te equivocaste, la recuperás en "Fichas borradas", al final de la lista.`,
+      confirmLabel: 'Borrar', cancelLabel: 'Cancelar', danger: true,
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    const r = await apiPost({ accion: 'ficha-eliminar', id }).catch(() => null);
+    if (!r || !r.success) { btn.disabled = false; toast((r && r.message) || 'No se pudo borrar. Probá de nuevo.'); return; }
+    pacientes = pacientes.filter((x) => x.id !== id);
+    renderLista();
+    toast('Ficha borrada. La podés recuperar en "Fichas borradas".');
+    cargarLista();
+    if (document.getElementById('papelera').open) cargarPapelera();
+  }
+  async function cargarPapelera() {
+    const caja = document.getElementById('papelera-lista');
+    const r = await apiGet({ modo: 'papelera' }).catch(() => null);
+    if (!r || !r.success) { caja.innerHTML = '<div class="empty-note">No se pudo cargar. Cerralo y volvé a abrirlo.</div>'; return; }
+    caja.innerHTML = r.fichas.length ? r.fichas.map((p) => `<div class="patient-row papelera-fila"><div class="pac-datos"><div class="patient-nombre">${escapeHtml(`${p.nombre || ''} ${p.apellido || ''}`.trim() || 'Ficha sin nombre')}</div><div class="patient-dni">${p.dni ? `DNI ${escapeHtml(p.dni)} · ` : ''}Borrada el ${new Date(p.eliminado).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</div></div><button type="button" class="btn-recuperar" data-recuperar="${escapeHtml(p.id)}">Recuperar</button></div>`).join('') : '<div class="empty-note">No hay fichas borradas.</div>';
+    caja.querySelectorAll('[data-recuperar]').forEach((b) => b.addEventListener('click', async () => {
+      setBtnLoading(b, '');
+      const x = await apiPost({ accion: 'ficha-restaurar', id: b.dataset.recuperar }).catch(() => null);
+      if (!x || !x.success) { quitarBtnLoading(b); toast((x && x.message) || 'No se pudo recuperar. Probá de nuevo.'); return; }
+      toast('✅ Ficha recuperada');
+      resaltarIdPendiente = b.dataset.recuperar;
+      await cargarLista();
+      cargarPapelera();
+    }));
+  }
+  document.getElementById('papelera').addEventListener('toggle', (e) => { if (e.target.open) cargarPapelera(); });
+
   function renderLista() {
     const q = normalizar(searchInput.value.trim());
     const filtrados = q
@@ -1505,13 +1559,15 @@
       <div class="patient-row" data-id="${p.id}">
         <span class="avatar-pac" data-foto="${escapeHtml(p.id)}" aria-hidden="true">${escapeHtml(iniciales(p.nombre, p.apellido))}</span>
         <div class="pac-datos">
-          <div class="patient-nombre">${escapeHtml(p.nombre)} ${escapeHtml(p.apellido)}</div>
+          <div class="patient-nombre">${escapeHtml(`${p.nombre || ''} ${p.apellido || ''}`.trim() || 'Ficha sin nombre')}</div>
           <div class="patient-dni">${p.dni ? 'DNI ' + escapeHtml(formatearDni(p.dni)) : 'Sin DNI cargado'}</div>
         </div>
+        ${asignarFila ? '' : `<button type="button" class="pac-borrar" data-borrar="${escapeHtml(p.id)}" aria-label="Borrar la ficha de ${escapeHtml(`${p.nombre} ${p.apellido}`.trim() || 'paciente sin nombre').replace(/"/g, '&quot;')}" title="Borrar ficha">${ICONO_TACHO}</button>`}
         <div class="chev">›</div>
       </div>
     `).join('');
     ponerFotos(patientListEl);
+    patientListEl.querySelectorAll('[data-borrar]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); borrarFicha(b.dataset.borrar, b); }));
     patientListEl.querySelectorAll('.patient-row').forEach((row) => {
       row.addEventListener('click', () => {
         if (asignarFila) return asignarATurno(row.dataset.id, row.querySelector('.patient-nombre').textContent);
@@ -2041,6 +2097,7 @@
       npMsg.classList.remove('hidden');
       return;
     }
+    if (!normalizarDni(npDni.value) && npTelefono.value.replace(/\D/g, '').length < 6) { npMsg.textContent = 'Cargá al menos el DNI o el teléfono. Una ficha sin datos no se guarda.'; npMsg.className = 'panel-msg error'; npMsg.classList.remove('hidden'); return; }
     if (!npCob) { npMsg.textContent = 'Indicá si es particular o tiene obra social.'; npMsg.className = 'panel-msg error'; npMsg.classList.remove('hidden'); return; }
     if (npCob === 'obra' && !document.getElementById('np-os').value.trim()) { npMsg.textContent = 'Escribí el nombre de la obra social.'; npMsg.className = 'panel-msg error'; npMsg.classList.remove('hidden'); return; }
     chequearDniEnNuevoPaciente();

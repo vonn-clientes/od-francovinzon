@@ -1,3 +1,7 @@
+## 2026-12-28 (18) — Borrar fichas desde /pacientes
+- Tacho en cada fila con confirmación que avisa qué tiene la ficha. Va a la papelera ("Fichas borradas", al final de la lista) y se recupera con sus vínculos. No se destruye nada: la historia clínica se conserva 10 años (ley 26.529). `supabase/papelera_fichas.sql` (aplicar antes de publicar).
+- Nuevo paciente: sin DNI ni teléfono no se guarda.
+
 ## 2026-12-28 (17) — Cargar visita con obra social, y saldo a favor en verde
 - Cargar visita: si el paciente tiene obra social no se exige el costo. Una sola pregunta con botones: "Lo cubre la obra social", "Pagó algo", "No sé, lo completa Ayelén". A la IA solo le llega que tiene obra social, nunca cuál.
 - El movimiento guarda `cobertura` (`obra_social` / `a_completar`) y la ficha lo muestra al lado del $0. En los viejos se deduce de una prestación autorizada de la misma pieza.

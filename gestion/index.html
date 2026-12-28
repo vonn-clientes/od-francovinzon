@@ -2688,8 +2688,10 @@
     afEl('af-buscar').value = item.title || '';
     const partes = String(item.title || '').trim().split(/\s+/);
     const apellido = partes.length > 1 ? partes[partes.length - 1] : '';
-    afEl('af-nombre').value = partes.length > 1 ? partes.slice(0, -1).join(' ') : (partes[0] || '');
-    afEl('af-apellido').value = apellido;
+    // Los turnos sacados online traen nombre y apellido por separado.
+    const pila = /^Nombre: (.+)$/m.exec(item.description || ''), ape = /^Apellido: (.+)$/m.exec(item.description || '');
+    afEl('af-nombre').value = pila ? pila[1].trim() : partes.length > 1 ? partes.slice(0, -1).join(' ') : (partes[0] || '');
+    afEl('af-apellido').value = ape ? ape[1].trim() : apellido;
     afEl('af-dni').value = item.dni || '';
     afEl('af-tel').value = item.telefono || '';
     ['af-fnac', 'af-email', 'af-os', 'af-afiliado', 'af-plan', 'af-dom', 'af-loc'].forEach((id) => { afEl(id).value = ''; });

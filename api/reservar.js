@@ -72,7 +72,7 @@ async function handler(req, res) {
     // Probar muchos DNI seguidos no es algo que haga un paciente.
     if (['dni', 'tel', 'nombre'].includes(estado?.paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
     const deps = await armarDeps();
-    const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), voz: 'guia', deps });
+    const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), nombre: String(req.body.nombre || '').slice(0, 60), apellido: String(req.body.apellido || '').slice(0, 60), voz: 'guia', deps });
     if (r.turno) r.turno.datos = req.body.cuenta ? '' : linkDatos(r.estado);
     return res.status(200).json({ ...r, estado: cerrarEstado(r.estado), vencido: Boolean(req.body.estado) && !estado });
   } catch (err) {

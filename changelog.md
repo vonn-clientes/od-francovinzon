@@ -1,3 +1,7 @@
+## 2026-12-28 (5) — Home nueva, y nombre y apellido por separado
+- Home: "Sacar turno online" como acción principal, foto de Franco arriba, tratamientos en lista, horarios junto al mapa y menos de la mitad de alto en celular. Estilos en `home.css`; se conservan anclas, textos para buscadores y datos estructurados.
+- Turnos: el nombre se pide en dos casilleros (/turnos) o dos mensajes (Lucía). El turno guarda "Nombre:" y "Apellido:" y /gestion los usa al crear la ficha.
+
 ## 2026-12-28 (4) — Paciente nuevo se detecta solo y pantallas minimalistas
 - Se fue el botón "Soy paciente nuevo". `lib/reconocerPaciente.js` busca por DNI (con un número mal o cambiado de lugar), nombre como suena o incompleto y celular; solo si nadie coincide queda como nuevo. Si se parece a alguien, se le pide revisar su DNI sin decirle por qué, y en la actividad de /admin queda a qué ficha se parece.
 - /cuenta, /turnos, /turno, /mis-datos y Lucía: todo más chico, menos elementos y filas agrupadas.

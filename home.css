@@ -1,0 +1,62 @@
+/* Home. Primero celular; desde 860 px, compu. Los estilos generales siguen en styles.css. */
+.home { --suave: #F6F7F9; --linea: rgba(30,58,95,.12); --gris: #54657A; line-height: 1.5; }
+.home .container { max-width: 1120px; padding: 0 20px; }
+.h-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.h-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 24px; border-radius: 14px; background: var(--navy); color: #fff; font-weight: 600; font-size: 1.03rem; white-space: nowrap; transition: transform .18s cubic-bezier(.32,.72,0,1), background-color .18s; }
+.h-btn:active { transform: scale(.97); } .h-btn.h-claro { background: #E9EEF5; color: var(--navy); } .h-btn.h-chico { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: .94rem; }
+.h-btn.h-claro svg { color: #1FA855; }
+.h-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; color: var(--navy); } .fle { flex: none; opacity: .55; transition: transform .2s; }
+
+.home .site-header { background: rgba(255,255,255,.86); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); border-bottom: 0; box-shadow: 0 1px 0 rgba(30,58,95,.07); }
+.home .header-inner { gap: 6px; padding: 8px 10px 8px 20px; } .h-logo { display: flex; margin-right: auto; } .home .logo { height: 40px; max-width: none; }
+.home .mobile-nav { margin: 0; } .home .mobile-nav > summary { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; } .home .mobile-nav[open] .nav { right: 12px; box-shadow: 0 0 0 .5px var(--linea), 0 16px 44px rgba(30,58,95,.18); border: 0; } .home .mobile-nav[open] .nav a { min-height: 44px; font-size: 1rem; }
+
+.home .h-inicio-g { padding-top: 34px; padding-bottom: 8px; }
+.h-inicio h1 { font-size: clamp(2.35rem, 10.6vw, 2.9rem); line-height: 1.04; letter-spacing: -.025em; }
+.h-inicio h1 span { display: block; margin-top: 14px; font: 400 1.06rem/1.35 var(--sans); letter-spacing: -.005em; color: var(--gris); }
+.h-acciones { display: grid; gap: 10px; margin-top: 26px; }
+.h-estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin-top: 6px; font-size: .9rem; }
+.home .open-badge { display: inline-flex; align-items: center; margin: 0 !important; padding: 0; background: none; font-size: inherit; font-weight: 500; color: var(--gris); } .home .open-badge[hidden] { display: none; } .home .open-badge::before { width: 8px; height: 8px; background: #A9B4C2; } .home .open-badge.on { background: none; color: #1D6B3A; } .home .open-badge.on::before { background: #2FA157; }
+.h-urg { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: #B3261E; }
+.h-foto { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.02; object-fit: cover; object-position: 50% 24%; margin-top: 14px; border-radius: 22px; }
+
+.h-sec { padding: 60px 0; } .h-suave { background: var(--suave); }
+.home h2 { font-size: 1.75rem; letter-spacing: -.02em; margin-bottom: 20px; }
+.h-destacado { display: block; overflow: hidden; border-radius: 20px; background: var(--navy); color: #fff; } .h-destacado > img { display: block; width: 100%; height: 200px; object-fit: cover; object-position: 50% 40%; }
+.h-destacado-t { display: grid; gap: 5px; padding: 18px 20px 14px; } .h-destacado b { font: 600 1.35rem/1.2 var(--serif); letter-spacing: -.01em; } .h-destacado-t > span { color: #D6E0EC; } .h-destacado em { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-style: normal; font-weight: 600; }
+.h-trat { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 12px; list-style: none; }
+.h-trat a { display: flex; align-items: center; gap: 9px; min-height: 58px; height: 100%; padding: 8px 0; border-bottom: 1px solid var(--linea); } .h-trat .icon { flex: none; width: 28px; height: 28px; color: var(--navy); } .h-trat b { display: block; font-weight: 600; font-size: .92rem; line-height: 1.22; color: var(--navy); hyphens: auto; } .h-trat small { display: none; }
+.h-trat li:nth-last-child(-n+2) a { border-bottom: 0; }
+
+.h-dos { display: grid; gap: 48px; } .h-dos > * { min-width: 0; } .h-dos p { color: var(--gris); } .h-dos h2 + p { margin-bottom: 8px; }
+.home .h-opiniones .resenas-summary { justify-content: flex-start; margin: 0 0 14px !important; color: var(--gris) !important; } .home .resenas-score { color: var(--navy); font-size: 1.75rem; line-height: 1; letter-spacing: -.02em; }
+.home .review { min-height: 0; padding: 16px 0; gap: 7px; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .home .review blockquote { font-size: 1.03rem; line-height: 1.48; color: var(--text); } .home .review .stars { display: none; } .home .review figcaption { color: var(--gris); font-size: .9rem; }
+
+.h-lugar { display: grid; gap: 26px; } .h-lugar h2 { margin-bottom: 6px; } .h-dir { color: var(--gris); } .h-mapas { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; margin: 16px 0 26px; } .h-mapas .h-btn { padding: 0 10px; }
+.h-horarios h3 { font: 600 1rem/1.3 var(--sans); letter-spacing: 0; margin-bottom: 4px; } .home .horario-row { padding: 9px 0; } .home .horario-dia { font-weight: 400; color: var(--gris); } .home .horario-rango { font-style: normal !important; font-variant-numeric: tabular-nums; } .home .es-hoy :is(.horario-dia, .horario-rango) { font-weight: 600; color: var(--navy); } .home .es-hoy .horario-dia::after { content: ' (hoy)'; font-weight: 400; }
+.h-lugar-m { display: grid; gap: 12px; } .h-lugar-m img { display: block; width: 100%; height: 210px; object-fit: cover; border-radius: 20px; } .home .map { width: 100%; height: 230px; min-height: 0; border-radius: 20px; box-shadow: none; }
+
+.h-angosto { max-width: 760px !important; } .home .faq-list { max-width: none; gap: 0; } .home .faq-item { padding: 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--linea); } .home .faq-item:last-child { border: 0; } .home .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 10px 0; font: 600 1.02rem/1.35 var(--sans); } .home .faq-item summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 5px 0 0; border: solid #8B98A8; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); transition: transform .2s; } .home .faq-item[open] summary::after { content: ''; transform: rotate(225deg); margin-top: 6px; } .home .faq-item p { font-size: 1rem; color: var(--gris); } .home .faq-item p a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.h-notas { list-style: none; } .h-notas a { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 0; border-bottom: 1px solid var(--linea); font-weight: 600; line-height: 1.32; color: var(--navy); } .h-notas li:last-child a { border: 0; } .h-notas span { flex: 1; } .h-notas small { flex: none; font-size: .84rem; font-weight: 400; color: var(--gris); }
+.h-ig { min-height: 120px; aspect-ratio: 3 / 2; border-radius: 20px; overflow: hidden; background: var(--suave); } .h-ig behold-widget { display: block; width: 100%; height: 100%; }
+.home .seo-local { padding: 0 0 60px; } .home .seo-local h2 { font: 600 1.05rem/1.35 var(--sans); letter-spacing: -.005em; margin-bottom: 8px; } .home .seo-local p { font-size: .94rem; color: var(--gris); }
+@media (hover: hover) { .h-btn:hover { background: #162C49; } .h-btn.h-claro:hover { background: #DDE5EF; } .h-link:hover .fle, .h-notas a:hover .fle, .h-destacado:hover .fle { transform: translateX(3px); } .h-trat a:hover b, .h-notas a:hover { color: #2F6FB0; } }
+@media (max-width: 359px) { .h-trat .icon { width: 26px; height: 26px; } .home .header-inner { padding-left: 14px; } .home .logo { height: 34px; } }
+@media (min-width: 560px) and (max-width: 859px) { .h-acciones { grid-template-columns: 1fr 1fr; } .h-foto { aspect-ratio: 16 / 11; object-position: 50% 20%; } .h-trat { grid-template-columns: repeat(3, 1fr); } .h-trat li:nth-last-child(3) a { border-bottom: 0; } }
+
+@media (min-width: 761px) { .home .mobile-nav { display: none; } .home .header-inner { padding: 12px 20px; gap: 28px; } .home .logo { height: 48px; } }
+@media (min-width: 860px) {
+  .home .container { padding: 0 32px; } .home .header-inner { padding: 12px 32px; } .home .nav { gap: 30px; }
+  .h-inicio-g { display: grid; grid-template-columns: 1.08fr .92fr; gap: 64px; align-items: center; } .home .h-inicio-g { padding-top: 40px; padding-bottom: 40px; }
+  .h-inicio h1 { font-size: clamp(3.2rem, 5.4vw, 4.4rem); } .h-inicio h1 span { margin-top: 20px; font-size: 1.25rem; }
+  .h-acciones { display: flex; margin-top: 34px; } .h-acciones .h-btn { min-height: 56px; padding: 0 30px; } .h-estado { justify-content: flex-start; gap: 0 26px; margin-top: 14px; font-size: .97rem; }
+  .h-foto { height: min(600px, 100vh - 160px); min-height: 440px; aspect-ratio: auto; margin: 0; border-radius: 28px; object-position: 50% 30%; }
+  .h-sec { padding: 96px 0; } .home h2 { font-size: 2.3rem; margin-bottom: 30px; }
+  .h-destacado { display: grid; grid-template-columns: 1fr 1fr; align-items: center; border-radius: 26px; } .h-destacado > img { height: 320px; } .h-destacado-t { gap: 12px; padding: 40px 52px; } .h-destacado b { font-size: 2.1rem; } .h-destacado-t > span { font-size: 1.1rem; }
+  .h-trat { grid-template-columns: repeat(4, 1fr); gap: 0 32px; margin-top: 24px; } .h-trat a { align-items: flex-start; gap: 14px; padding: 22px 0; } .h-trat li:nth-last-child(-n+4) a { border-bottom: 0; } .h-trat b { font-size: .98rem; } .h-trat small { display: block; margin-top: 3px; font-size: .9rem; line-height: 1.4; color: var(--gris); } .h-trat .icon { width: 36px; height: 36px; }
+  .h-dos { grid-template-columns: 1fr 1fr; gap: 80px; } .h-dos p { font-size: 1.06rem; }
+  .h-lugar { grid-template-columns: .85fr 1.15fr; gap: 72px; align-items: start; } .h-mapas { display: flex; } .h-mapas .h-btn { padding: 0 18px; } .h-lugar-m img { height: 270px; } .home .map { height: 270px; }
+  .h-angosto { text-align: left; }
+}
+/* Tablet: los dos links que ya están más abajo en la página no entran en la barra. */
+@media (min-width: 761px) and (max-width: 959px) { .home .desktop-nav a:is([href="#conoce"], [href="/obras-sociales/"]) { display: none; } }

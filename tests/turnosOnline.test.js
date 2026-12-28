@@ -251,3 +251,12 @@ test('un paciente viejo con el DNI mal escrito no queda como nuevo; alguien que 
   const b = mesa(); r = await b.di({}); assert.ok(!r.botones.some((x) => /nuevo/i.test(x.t))); await b.di(v('mi')); await b.di('45222333'); await b.di('3442123456'); await b.di('Ana Ruiz'); r = await b.di(v('consulta')); await b.di(v(String(r.opciones[0].ini)));
   assert.equal(b.creados[0].nuevo, true); assert.deepEqual(b.creados[0].revisar, []);
 });
+
+test('nombre y apellido por separado: dos casilleros en la web, dos mensajes con Lucía', async () => {
+  const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('45222333'); await a.di('3442123456');
+  await a.di({ nombre: 'ana maría', apellido: 'de la ruiz' }); let r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
+  assert.equal(a.creados[0].nombre, 'Ana María De La Ruiz'); assert.equal(a.creados[0].pila, 'Ana María'); assert.equal(a.creados[0].apellido, 'De La Ruiz');
+  const b = mesa(); await b.di('quiero una consulta', 'lucia'); r = await b.di('el 4', 'lucia'); await b.di('45222333', 'lucia'); r = await b.di('3442123456', 'lucia'); assert.equal(r.pide, 'nombre');
+  r = await b.di('soy Ana Ruiz', 'lucia'); assert.equal(r.pide, 'apellido'); r = await b.di('Ruiz', 'lucia');
+  assert.ok(r.turno); assert.equal(b.creados[0].nombre, 'Ana Ruiz'); assert.equal(b.creados[0].pila, 'Ana');
+});

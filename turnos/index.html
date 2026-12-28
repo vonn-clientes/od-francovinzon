@@ -59,6 +59,7 @@
   .motivos { display: flex; flex-wrap: wrap; gap: 8px; }
   .motivo { position: relative; min-height: 36px; padding: 0 13px; border-radius: 99px; background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); font-size: 15px; white-space: nowrap; transition: background-color .15s; } .motivo::after { content: ''; position: absolute; inset: -4px; }
   .motivo:active { background: var(--marca-suave); }
+  .nombres { display: grid; gap: 14px; } .nombres .fila { min-height: 48px; cursor: text; } .nombres .fila span { flex: none; width: 82px; color: var(--texto-2); } .nombres input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; font-weight: 500; outline: none; } .nombres .fila:focus-within { background: var(--marca-suave); }
   .otros { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0 16px; } .otros button { min-height: 44px; font-size: 15px; color: var(--marca); white-space: nowrap; }
   .solo { display: grid; gap: 4px; }
 
@@ -139,9 +140,10 @@
   const app = $('app'), charla = $('charla'), pie = $('pie'), campo = $('texto'), enviar = pie.querySelector('button');
   const WA = 'https://wa.me/5403442457764?text=Hola!%20Quiero%20sacar%20un%20turno', URG = $('urg').href;
   const PIDE = {
-    dni: ['DNI', 'numeric'], tel: ['Celular con característica', 'tel'], nombre: ['Nombre y apellido', 'text'],
+    dni: ['DNI', 'numeric'], tel: ['Celular con característica', 'tel'],
     motivo: ['Contame con tus palabras', 'text'], opcion: ['Pedir otro día u horario', 'text'],
   };
+  const otraPersona = () => pasos.some((p) => p.dicho === 'Para otra persona');
   const RUTA = ['Para quién', 'Motivo', 'Día y hora'];
   const compu = matchMedia('(min-width: 900px)'), conMouse = matchMedia('(hover: hover)');
   // pasos: lo que se ve en pantalla. Cada uno guarda la respuesta del servidor, así se puede volver atrás.
@@ -197,6 +199,13 @@
 
   function botonera(r) {
     const caja = el('div', 'acciones'), B = r.botones || [];
+    if (r.pide === 'nombre') {
+      const f = el('form', 'nombres'), g = el('div', 'grupo'), casilla = (n, t, ac) => { const l = el('label', 'fila'), i = el('input'); l.append(el('span', '', t), i); i.name = n; i.autocomplete = otraPersona() ? 'off' : ac; i.autocapitalize = 'words'; i.enterKeyHint = n === 'nombre' ? 'next' : 'go'; i.maxLength = 40; g.append(l); return i; };
+      const n = casilla('nombre', 'Nombre', 'given-name'), a = casilla('apellido', 'Apellido', 'family-name'), b = el('button', 'btn ancho', 'Seguir'); b.type = 'submit'; b.disabled = true; f.noValidate = true;
+      const listo = () => { b.disabled = n.value.trim().length < 2 || a.value.trim().length < 2; }; n.oninput = a.oninput = listo;
+      f.onsubmit = (e) => { e.preventDefault(); if (n.value.trim() && !a.value.trim()) { a.focus(); return; } listo(); if (!b.disabled) mandar({ nombre: n.value.trim(), apellido: a.value.trim() }, `${n.value.trim()} ${a.value.trim()}`); };
+      f.append(g, b); caja.append(f); setTimeout(() => n.focus({ preventScroll: true }), 60); return caja;
+    }
     const tocar = (b) => (b.v.startsWith('link:') ? () => { location.href = b.v.slice(5); } : () => mandar({ valor: b.v }, b.t));
     if (r.opciones) {
       const g = el('div', 'gt-lista');

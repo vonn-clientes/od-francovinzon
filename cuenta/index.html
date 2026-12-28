@@ -66,6 +66,8 @@
 
   /* ---------- Adentro ---------- */
   .cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; } .cabeza h1 { flex: 1; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; } .avatar span { line-height: 1; }
+  /* Arriba, la marca de la app; abajo, el saludo. */
+  .marca-app { display: flex; align-items: center; gap: 8px; flex: 0 0 100%; min-height: 36px; margin: -4px 0 2px; font-size: 15px; font-weight: 600; letter-spacing: -.012em; color: var(--marca); } .marca-app img { width: 30px; height: auto; } .marca-app .yo { margin-left: auto; }
   .yo { display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -6px -4px 0; border-radius: 50%; }
   .gente { display: flex; gap: 2px; flex: 0 0 calc(100% + 32px); margin: 0 -16px; padding: 4px 12px; overflow-x: auto; scrollbar-width: none; } .gente::-webkit-scrollbar { display: none; }
   .gente button { position: relative; display: inline-flex; align-items: center; flex: none; gap: 7px; height: 36px; max-width: 180px; padding: 0 12px 0 4px; border-radius: 99px; font-size: 15px; font-weight: 500; color: var(--texto-2); transition: background-color .2s, color .2s; } .gente button::after { content: ''; position: absolute; inset: -4px 0; }
@@ -82,7 +84,10 @@
   .barra .logo, .barra .ayuda { display: none; }
 
   /* Próximo turno: cuándo en una línea, el lugar en una fila y qué hacer. */
-  .cuando { padding: 13px 16px 12px; } .cuando .linea { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .cuando h2 { min-width: 0; font-size: 19px; font-weight: 600; letter-spacing: -.018em; } .cuando strong { flex: none; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; } .cuando .linea.chica { gap: 8px; } .confirmado { flex: none; font-size: 14px; color: var(--ok); } .cuando .nota-aviso { margin-top: 4px; }
+  .cuando { padding: 13px 16px 12px; } .cuando .linea { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .cuando h2 { min-width: 0; font-size: 19px; font-weight: 600; letter-spacing: -.018em; } .cuando strong { flex: none; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; } .cuando .linea.chica { align-items: center; gap: 8px; } .confirmado { flex: none; font-size: 14px; color: var(--ok); } .cuando .nota-aviso { margin-top: 4px; }
+  /* El próximo turno es lo único de color en Inicio, igual que el ticket al reservar. */
+  .pase { overflow: hidden; } .pase .cuando { padding: 14px 16px; background: var(--marca); color: #fff; } .pase .cuando .t-sec { color: #C9D7E8; } .pase .cuando .nota-aviso { color: #F3D9A4; } .pase .confirmado { color: #BFE8CF; } .pase .lugar::before { display: none; }
+  .confirmado { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; } .confirmado svg { width: 15px; height: 15px; stroke-width: 2.4; }
   .lugar { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; } .lugar::before, .lugar::after { content: ''; position: absolute; left: 16px; right: 0; height: 1px; background: var(--linea); } .lugar::before { top: 0; } .lugar::after { bottom: 0; }
   .voy { padding: 12px 16px 0; } .en-hoja .voy { padding: 12px 0 0; } .voy + .acciones .btn:first-child { background: var(--marca-suave); color: var(--marca); }
   .fc .ojito { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; } .ojito svg { width: 21px; height: 21px; }
@@ -124,7 +129,7 @@
 
   @media (min-width: 900px) {
     body:not(.afuera) { padding-left: 216px; } #app { max-width: 976px; padding: 32px 40px 56px; }
-    .cabeza { margin-bottom: 18px; } .gente { flex: 0 1 auto; margin: 0; max-width: 60%; }
+    .marca-app { display: none; } .cabeza { margin-bottom: 18px; } .gente { flex: 0 1 auto; margin: 0; max-width: 60%; }
     .barra { inset: 0 auto 0 0; translate: none; display: flex; width: 216px; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 26px 12px 16px; border-radius: 0; background: var(--superficie); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: .5px 0 0 #D3DAE3; }
     .barra::before { display: none; } .barra button:active { scale: none; } .barra .logo { display: block; margin: 0 10px 22px; } .logo img { display: block; width: 132px; height: auto; } .barra button, .barra .ayuda { display: flex; align-items: center; justify-content: flex-start; flex: none; gap: 10px; width: 100%; max-width: none; height: 38px; padding: 0 10px; border-radius: 9px; font-size: 15px; font-weight: 500; color: var(--texto-2); text-decoration: none; } .barra button svg, .barra .ayuda svg { width: 19px; height: 19px; } .barra button:hover, .barra .ayuda:hover { background: var(--fondo); } .barra button[aria-current] { background: var(--superficie-2); font-weight: 500; } .barra .ayuda { margin-top: auto; font-size: 14px; }
     .doble { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }

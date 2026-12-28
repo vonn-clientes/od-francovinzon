@@ -247,7 +247,7 @@
     nav.style.setProperty('--i', String(Math.max(0, VISTAS.findIndex(([v]) => v === vista))));
     const n = persona().nombre, titulo = { inicio: `Hola, ${yo.nombre}`, boca: esYo() ? 'Mi boca' : `La boca de ${n}`, turnos: esYo() ? 'Mis turnos' : `Turnos de ${n}`, cuenta: 'Cuenta' }[vista];
     const t = h('h1', { cls: 't-grande', tabindex: '-1' }, titulo); document.title = `${vista === 'inicio' ? 'Mi cuenta' : titulo} | Od. Franco Vinzón`;
-    const cab = h('header', { cls: 'cabeza' }, t, vista === 'inicio' && yo.personas.length === 1 && boton('yo', avatar(yo.personas[0], 32), () => irA('cuenta'), { 'aria-label': 'Ir a mi cuenta' }), vista !== 'cuenta' && yo.personas.length > 1 && gente());
+    const cab = h('header', { cls: 'cabeza' }, vista === 'inicio' && h('div', { cls: 'marca-app' }, h('img', { src: '/assets/app/marca.webp', alt: '', width: 32, height: 21 }), h('span', {}, 'Mi Consultorio'), boton('yo', avatar(yo.personas[0], 32), () => irA('cuenta'), { 'aria-label': 'Ir a mi cuenta' })), t, vista !== 'cuenta' && yo.personas.length > 1 && gente());
     const cuerpo = vista === 'cuenta' ? verCuenta() : !datos ? esqueleto(vista) : !datos.ok ? h('div', {}, aviso(datos), boton('btn suave', 'Probar de nuevo', () => cargar(true))) : { inicio: verInicio, boca: verBoca, turnos: verTurnos }[vista]();
     const caja = h('div', { cls: 'entra' }, cuerpo), foco = document.activeElement?.dataset?.persona;
     app.replaceChildren(cab, caja); caja.querySelectorAll('.dibujo').forEach(encuadrar);
@@ -282,7 +282,7 @@
   const Larga = (iso) => larga(iso)[0].toUpperCase() + larga(iso).slice(1);
   // Lo mismo en la tarjeta de Inicio y en la hoja de cualquier otro turno.
   const cuerpoTurno = (t, titulo) => [h('div', { cls: 'cuando' }, h('div', { cls: 'linea' }, titulo && h('h2', {}, titulo), h('strong', { cls: 'num' }, t.hora)),
-    h('div', { cls: 'linea chica' }, h('p', { cls: 't-sec' }, `${t.motivo} · ${falta(t.fecha).toLowerCase()}`), t.confirmado && h('span', { cls: 'confirmado' }, 'Confirmado')), t.tipo === 'sobreturno' && h('p', { cls: 'nota-aviso' }, 'Es un sobreturno: puede que esperes un rato.')),
+    h('div', { cls: 'linea chica' }, h('p', { cls: 't-sec' }, `${t.motivo} · ${falta(t.fecha).toLowerCase()}`), t.confirmado && h('span', { cls: 'confirmado' }, I('listo'), 'Confirmado')), t.tipo === 'sobreturno' && h('p', { cls: 'nota-aviso' }, 'Es un sobreturno: puede que esperes un rato.')),
   h('div', { cls: 'lugar' }, h('span', {}, 'Ameghino 410'), h('a', { cls: 'enlace', href: MAPA, ...afuera }, 'Cómo llegar')),
   !t.confirmado && h('div', { cls: 'voy' }, boton('btn ancho', 'Confirmar que voy', (e) => confirmar(t, e.currentTarget))),
   h('div', { cls: 'acciones' }, boton('btn', 'Guardar', () => { cerrar(); window.GuardarTurno.abrir(t); }), t.puedeCambiar ? h('a', { cls: 'btn plano', href: cambiar(t) }, 'Cambiar o cancelar') : h('a', { cls: 'btn plano', href: WA, ...afuera }, 'Avisar un cambio'))];
@@ -293,7 +293,7 @@
     if (!r?.success) { b.disabled = false; b.textContent = 'Confirmar que voy'; toast('No se pudo confirmar. Probá de nuevo.'); return; }
     t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio');
   }
-  const pase = (t) => h('article', { cls: 'tarjeta', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
+  const pase = (t) => h('article', { cls: 'tarjeta pase', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
   const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
 

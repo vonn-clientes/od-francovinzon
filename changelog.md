@@ -1,3 +1,6 @@
+## 2026-12-28 (12) — Inicio de la app y fichas con DNI de relleno
+- App: arriba dice "Mi Consultorio" con la marca y la foto; el próximo turno es la única tarjeta de color, igual que el ticket al reservar.
+
 ## 2026-12-28 (11) — Auditoría antes de abrir
 - Seguridad: el celular escrito en un turno web con la identidad en duda ya no prueba que alguien sea el paciente de ese DNI (`celularConfiable`). Para crear la cuenta desde ese turno hay que confirmar el celular que tiene el consultorio, o esperar el Sí en /gestion.
 - Turnos: si se corta la conexión al reservar, el reintento devuelve el mismo turno (antes podía duplicarlo). Una falla de la agenda ya no se muestra como "turno cancelado".

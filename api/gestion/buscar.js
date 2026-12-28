@@ -12,6 +12,7 @@ import { conReintentos } from '../../lib/retry.js';
 import { buscarPacientesSupabase, listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { leerFichaSupabase } from '../../lib/fichaDesdeSupabase.js';
 import { leerAgendaRpc, eventosAgenda } from '../../lib/agendaSupabase.js';
+import { palabrasNombre } from '../../lib/identidadTurno.js';
 import { buscarVinculos } from '../../lib/vinculosFicha.js';
 
 const MESES_RANGO = 6;
@@ -176,7 +177,7 @@ async function buscarTelefono(req, res) {
     // con Argentina como país por default, mismo criterio que un número legado.
     // Devolver también el DNI aunque falte teléfono: una ficha ya vinculada puede
     // completar solo el dato ausente en el alta de un turno.
-    res.status(200).json({ telefono: match.telefono || null, telefonoVerificado: false, dni: match.dni || null });
+    res.status(200).json({ telefono: match.telefono || null, telefonoVerificado: false, dni: match.dni || null, nombre: `${match.nombre || ''} ${match.apellido || ''}`.trim() });
   } catch (err) {
     console.error(err);
     res.status(500).json({ telefono: null, dni: null });
@@ -694,9 +695,11 @@ async function perfilPaciente(req, res) {
     const dni = normalizarDni(req.query.dni) ? String(req.query.dni).trim() : '';
     const telefono = String(req.query.telefono || '').trim();
     const coincidencias = dni || telefono ? await buscarPacientesSupabase(dni || telefono, { limite: 20 }) : null;
+    // Sin DNI, el teléfono puede ser el de toda la familia: manda la ficha elegida y, si no la hay, el nombre. Con duda, nadie.
+    const { ficha = '', nombre = '' } = req.query;
     const mismoTel = dni ? [] : (coincidencias || []).filter((p) => String(p.telefono || '').replace(/\D/g, '').slice(-10) === telefono.replace(/\D/g, '').slice(-10));
-    // Se llega sin DNI desde alguien que no lo tiene cargado: no abrir la ficha del padre que comparte el celular.
-    const sinDni = mismoTel.filter((p) => !normalizarDni(p.dni)), unicos = sinDni.length ? sinDni : mismoTel;
+    const elegidos = ficha ? mismoTel.filter((p) => p.id === ficha) : nombre ? mismoTel.filter((p) => palabrasNombre(p.nombre, p.apellido) === palabrasNombre(nombre)) : mismoTel;
+    const sinDni = elegidos.filter((p) => !normalizarDni(p.dni)), unicos = sinDni.length ? sinDni : elegidos;
     const pacienteSupabase = dni ? coincidencias?.find((p) => normalizarDni(p.dni) === normalizarDni(dni)) : (unicos.length === 1 ? unicos[0] : null);
     const paciente = (pacienteSupabase && { nombre: pacienteSupabase.nombre, apellido: pacienteSupabase.apellido, dni: pacienteSupabase.dni,
       telefono: pacienteSupabase.telefono, fichaId: pacienteSupabase.id, origen: 'supabase', ficha_json: pacienteSupabase.ficha_json })
@@ -713,13 +716,16 @@ async function perfilPaciente(req, res) {
     if (process.env.SUPABASE_AGENDA_PRIMARY === '1') {
       const eventos = await eventosAgenda(desde.toISOString(), hasta.toISOString());
       if (eventos === null) return res.status(503).json({ error: 'No se pudo leer la agenda en Supabase.' });
-      const asignado = await buscarVinculos(eventos.map((ev) => ({ id: ev.id })));
-      eventos.filter((ev) => ev.__tipo !== 'bloqueo').forEach((ev) => {
-        const aMano = asignado({ id: ev.id }); // lo asignado a mano manda
-        const evDni = normalizarDni(extraerDni(ev.description));
+      // Los asignados a mano a esta ficha también son turnos suyos (y los asignados a otra, no).
+      const personaDe = (ev) => ({ id: ev.id, dni: extraerDni(ev.description) || ev.__dni, nombre: ev.summary, telefono: extraerTelefono(ev.description) || ev.__telefono });
+      const reales = eventos.filter((ev) => ev.__tipo === 'turno' || ev.__tipo === 'sobreturno');
+      const vinculo = await buscarVinculos(reales.map(personaDe));
+      reales.forEach((ev) => {
+        const x = personaDe(ev), delTurno = vinculo.delTurno(x), dePersona = vinculo(x);
+        const evDni = normalizarDni(x.dni);
         const matcheaDni = evDni && evDni === dniNorm;
-        const matcheaNombre = !evDni && (ev.summary || '').trim() === `${paciente.nombre} ${paciente.apellido}`.trim();
-        if (aMano ? aMano !== paciente.fichaId : !matcheaDni && !matcheaNombre) return;
+        const matcheaNombre = !evDni && !dePersona && (ev.summary || '').trim() === `${paciente.nombre} ${paciente.apellido}`.trim();
+        if (delTurno ? delTurno !== paciente.fichaId : !matcheaDni && !(dePersona && dePersona === paciente.fichaId) && !matcheaNombre) return;
         const inicio = ev.start?.dateTime;
         const fin = ev.end?.dateTime;
         if (!inicio || !fin) return;

@@ -1,10 +1,17 @@
 import '../../lib/guardiaSupabase.js';
 import {
-  getCalendarClient, CALENDAR_ID, BLOCK_MARKER, FERIADO_ATENDIDO_MARKER, TIME_ZONE, pad2, toArgDate, isValidGestionKey,
+  getCalendarClient, CALENDAR_ID, BLOCK_MARKER, FERIADO_ATENDIDO_MARKER, TIME_ZONE, pad2, toArgDate, eventBounds, isValidGestionKey,
 } from '../../lib/googleCalendar.js';
 import { avisarFallo } from '../../lib/alertas.js';
 import { espejarTurnosBestEffort } from '../../lib/espejoTurnos.js';
-import { agendaPrimariaActiva, escribirAgendaRpc } from '../../lib/agendaSupabase.js';
+import { agendaPrimariaActiva, escribirAgendaRpc, eventosAgenda } from '../../lib/agendaSupabase.js';
+
+// La base responde "ok, sin id" cuando ya había algún bloqueo en ese rango, aunque cubra solo una parte
+// (y entonces no bloquea nada más). Solo está hecho si uno de los que había lo cubre entero.
+async function yaCubierto(start, end) {
+  const evs = await eventosAgenda(start.toISOString(), end.toISOString());
+  return (evs || []).some((e) => e.__tipo === 'bloqueo' && eventBounds(e).start <= start && eventBounds(e).end >= end);
+}
 
 function nextDayStr(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -32,7 +39,8 @@ export default async function handler(req, res) {
         const start = toArgDate(date, horaInicio), end = toArgDate(date, horaFin);
         if (!(end > start)) return res.status(200).json({ success: false, message: 'La hora de fin tiene que ser posterior a la de inicio.' });
         const r = await escribirAgendaRpc('consultorio_agenda_crear_bloqueo', { inicio: start.toISOString(), fin: end.toISOString(), dia_completo: false, clase: 'bloqueo', motivo: motivo || '', calendar_id: 'odontologofrancovinzon@gmail.com' });
-        if (!r.ok) return res.status(200).json({ success: false, message: 'No se pudo bloquear ese horario.' });
+        if (!r.ok) return res.status(200).json({ success: false, message: r.error === 'hay_turnos' ? 'No se bloqueó: hay turnos en ese horario. Movelos o cancelalos primero.' : 'No se pudo bloquear ese horario.' });
+        if (!r.id && !(await yaCubierto(start, end))) return res.status(200).json({ success: false, message: 'No se bloqueó: una parte de ese horario ya está bloqueada. Bloqueá solo lo que falta.' });
         await espejarBloqueo(r.id, { date, horaInicio, horaFin, motivo, day: false });
         return res.status(200).json({ success: true, message: `Bloqueado de ${horaInicio} a ${horaFin} el ${date}.` });
       }
@@ -48,8 +56,10 @@ export default async function handler(req, res) {
         if (r.ok) await espejarBloqueo(r.id, { date, motivo: 'FERIADO_ATENDIDO', day: true, feriado: true });
         return res.status(200).json(r.ok ? { success: true, message: `Feriado del ${date} marcado como atendido.` } : { success: false, message: 'No se pudo marcar el feriado.' });
       }
-      const r = await escribirAgendaRpc('consultorio_agenda_crear_bloqueo', { inicio: toArgDate(date, '00:00').toISOString(), fin: toArgDate(nextDayStr(date), '00:00').toISOString(), dia_completo: true, clase: 'bloqueo', motivo: motivo || '', calendar_id: 'odontologofrancovinzon@gmail.com' });
-      if (!r.ok) return res.status(200).json({ success: false, message: 'No se pudo bloquear el día.' });
+      const desde = toArgDate(date, '00:00'), hasta = toArgDate(nextDayStr(date), '00:00');
+      const r = await escribirAgendaRpc('consultorio_agenda_crear_bloqueo', { inicio: desde.toISOString(), fin: hasta.toISOString(), dia_completo: true, clase: 'bloqueo', motivo: motivo || '', calendar_id: 'odontologofrancovinzon@gmail.com' });
+      if (!r.ok) return res.status(200).json({ success: false, message: r.error === 'hay_turnos' ? 'No se bloqueó: ese día tiene turnos. Movelos o cancelalos primero.' : 'No se pudo bloquear el día.' });
+      if (!r.id && !(await yaCubierto(desde, hasta))) return res.status(200).json({ success: false, message: 'No se bloqueó: ese día ya tiene un horario bloqueado. Bloqueá el resto con "Bloquear horario".' });
       await espejarBloqueo(r.id, { date, motivo, day: true });
       return res.status(200).json({ success: true, message: `Día ${date} bloqueado.` });
     }

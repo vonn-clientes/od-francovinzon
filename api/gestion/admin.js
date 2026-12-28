@@ -1649,8 +1649,11 @@ async function getSinFicha(req, res) {
   // Todo lo demás —nombre parecido, teléfono compartido— queda acá, en "sin ficha", para asignarlo a mano.
   const mismaPersona = mismaPersonaEstricta;
   const turnoDe = (dni, tel, nombre) => proximos.find((t) => mismaPersona({ dni, telefono: tel, nombre }, t));
+  // Los asignados con "＋ Ficha" en /gestion viven aparte (vinculos_ficha): tampoco están sin ficha.
+  const dePlanilla = (f) => ({ dni: f.dni, nombre: `${f.nombre || ''} ${f.apellido || ''}`, telefono: f.telefono });
+  const vinculo = await buscarVinculos([...proximos, ...filas.filter((f) => !f.fichaId).map(dePlanilla)]);
   const sinFicha = filas
-    .filter((f) => !f.fichaId)
+    .filter((f) => !f.fichaId && !vinculo(dePlanilla(f)))
     .map((f) => ({
       sugerida: sug.has(f.fila) ? { id: sug.get(f.fila), nombre: nombreFicha.get(sug.get(f.fila)) } : null,
       candidatas: candidatasParaFicha(f, filasConFichasDeDrive),
@@ -1660,7 +1663,6 @@ async function getSinFicha(req, res) {
     }));
   // Personas con turno próximo que NO están en la planilla (o están con ficha → se omiten).
   const enPlanilla = (t) => filas.some((f) => !f.fichaId && mismaPersona(t, f)); // ya figura arriba como fila sin ficha
-  const vinculo = await buscarVinculos(proximos);
   const fichaDe = armarResolver(filas, vinculo), conFicha = (t) => !!fichaDe(t); // la misma regla que /gestion
   const virtuales = [];
   let sinDatosClave = 0;
@@ -1918,7 +1920,7 @@ async function exportTurnos(req, res) {
   if (agendaPrimariaActiva()) {
     const eventos = await eventosAgenda(timeMin, timeMax);
     if (eventos === null) return res.status(503).json({ success: false, error: 'No se pudieron exportar turnos desde Supabase.' });
-    calendarEvents = eventos.filter((e) => e.__tipo !== 'bloqueo').map((e) => ({ summary: e.summary, description: e.description, start: e.start, end: e.end, __tipo: e.__tipo }));
+    calendarEvents = eventos.filter((e) => e.__tipo !== 'bloqueo' && e.__tipo !== 'feriado_atendido').map((e) => ({ summary: e.summary, description: e.description, start: e.start, end: e.end, __tipo: e.__tipo }));
   } else {
   const calendar = getCalendarClient();
   const [principal, sobreturnos] = await Promise.all([

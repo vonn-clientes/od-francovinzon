@@ -46,7 +46,7 @@ export default async function handler(req, res) {
           const bloqueo = ev.__tipo === 'bloqueo';
           return { id: ev.id, calendarId: ev.calendarId || '', start: start.toISOString(), end: end.toISOString(),
             title: ev.summary || '', description: ev.description || '', tipo: bloqueo ? 'bloqueo' : ev.__tipo,
-            allDay: false, telefono: extraerTelefono(ev.description) || ev.__telefono || '', dni: extraerDni(ev.description) || ev.__dni || '',
+            allDay: !ev.start.dateTime, telefono: extraerTelefono(ev.description) || ev.__telefono || '', dni: extraerDni(ev.description) || ev.__dni || '',
             codigoCorto: extraerCodigoCorto(ev.description), esNuevoPaciente: extraerEsNuevoPaciente(ev.description),
             telefonoVerificado: extraerTelefonoVerificado(ev.description), confirmado: extraerConfirmado(ev.description) };
         });

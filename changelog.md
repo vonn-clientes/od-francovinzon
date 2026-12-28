@@ -1,3 +1,6 @@
+## 2026-12-28 (16) — El sitio público con la misma identidad
+- Inicio, tratamientos, blog, obras sociales y Conocé al odontólogo con los colores y la letra de Mi Consultorio (`styles.css`, `alineadores.css`). Textos, orden y direcciones sin cambios.
+
 ## 2026-12-28 (15) — Una sola estética en los paneles y a quién llamar
 - /gestion, /pacientes, /admin, carga de fotos y recetas usan los colores y la letra de Mi Consultorio (`assets/panel.css`). Solo estilo y solo en pantalla: ningún botón cambió de lugar ni de nombre, la letra no se achicó y lo impreso queda igual. Ámbar sigue siendo sobreturno.
 - /pacientes en el celular: el resumen de "Datos del paciente" ya no queda aplastado.

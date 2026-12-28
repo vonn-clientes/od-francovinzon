@@ -542,3 +542,12 @@ h1, h2, h3 {
   .miapp-cel { align-self: end; width: 300px; height: 500px; }
 }
 @media (max-width: 640px) { .miapp h2 { font-size: 1.95rem; } .miapp-acc { flex-direction: column; align-items: stretch; } .miapp-cta, .miapp-ya { justify-content: center; } .miapp-nota { text-align: center; } }
+
+/* ---------- Misma identidad que Mi Consultorio (assets/paciente.css) ----------
+   Fondo gris azulado, letra del sistema en los títulos y azul para la acción. Los tamaños y el orden no cambian. */
+:root { --navy-light: #56637A; --gold: #2F5C93; --bg: #F3F5F8; --text: #14243A; --serif: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --sans: var(--serif); }
+h1, h2, h3 { font-weight: 700; letter-spacing: -.025em; }
+.prose p, .prose li { color: #3A485C; } .prose a { color: var(--navy); }
+/* Sobre fondo azul, el acento va claro. Las estrellas de las reseñas siguen doradas. */
+.stars { color: #E3B65E; } .reviews-dots button.on { background: #DCE7F5; }
+.card:not(.card-star) { background: var(--bg); }

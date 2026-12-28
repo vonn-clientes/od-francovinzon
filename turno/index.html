@@ -10,10 +10,11 @@
   gtag('js', new Date());
   gtag('config', 'G-DL751C9CSH');
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Detalles de tu turno | Franco Vinzón Odontólogo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tu turno | Franco Vinzón Odontólogo</title>
 <meta name="description" content="Consultá y confirmá tu turno en el Consultorio Odontológico Franco Vinzón, Concepción del Uruguay.">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#F3F5F8">
 <!-- Open Graph — así el link corto /t/CODIGO (que redirige acá) muestra una vista
      previa prolija cuando se comparte por WhatsApp, en vez de una tarjeta gris genérica
      con el dominio de Vercel pelado. -->
@@ -24,362 +25,261 @@
 <link rel="icon" href="../assets/isologo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/paciente.css">
 <style>
-  :root {
-    --navy: #1E3A5F; --navy-soft: #3E5A80; --gold: #D4A24C;
-    --cream: #FAF9F6; --cream-deep: #F1ECE2; --white: #FFFFFF;
-    --text: #2A2A2A; --muted: #8A8578; --disabled: #D7D2C6; --success: #25D366;
-    --radius-pill: 100px; --radius-card: 22px;
+  .pagina { width: min(520px, 100%); margin: 0 auto; padding: 0 20px calc(110px + env(safe-area-inset-bottom)); }
+  .barra { display: flex; align-items: center; min-height: 60px; padding: calc(8px + env(safe-area-inset-top)) 0 8px; }
+  .barra .logo img { display: block; height: 38px; width: auto; margin-top: -7px; }
+  .volver { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -12px; padding: 0 12px 0 4px; border-radius: 999px; font-weight: 500; text-decoration: none; }
+  .volver:active { background: var(--superficie-2); }
+  .cabeza { margin: 14px 0 20px; } .cabeza .t-sec { margin-top: 8px; font-size: 17px; }
+  .cabeza h1, dialog h2 { outline: none; }
+  #boleto .gt-ticket { animation: llega .5s both var(--curva); } @keyframes llega { from { opacity: 0; transform: translateY(18px); } }
+  .cuerpo { display: grid; gap: 14px; margin-top: 18px; align-content: start; }
+  .fuertes { display: grid; gap: 10px; } .fuertes .btn { min-height: 56px; } .fuertes .btn.hecho { background: var(--ok-suave); color: var(--ok); }
+  .grupo .fila { --sangria: 54px; font-weight: 500; } .grupo .fila > svg:first-child { flex: none; width: 23px; height: 23px; color: var(--marca); }
+  .grupo .chev { display: grid; } .grupo .chev svg { width: 18px; height: 18px; }
+  .grupo .fila.primera::before { display: none; }
+  .grupo .fila.rojo, .grupo .fila.rojo > svg:first-child { color: var(--error); }
+  .hueso.ticket { height: 316px; border-radius: 24px; } .hueso.linea { height: 34px; width: 60%; border-radius: 10px; margin: 14px 0 20px; }
+  .vacio .btn + .btn { margin-top: 10px; } .vacio { padding-top: 6vh; } .vacio p { margin: 12px 0 28px; font-size: 17px; color: var(--texto-2); }
+
+  dialog .t-titulo { font-size: 26px; } dialog .t-sec { margin-top: 8px; font-size: 16px; }
+  .opciones { display: grid; gap: 10px; margin: 18px 0 14px; } .opciones p { padding: 18px 0; color: var(--texto-2); } .opciones .hueso { height: 88px; }
+  .opciones .gt-turno .gt-ch { width: 24px; height: 24px; border-radius: 50%; padding: 4px; color: transparent !important; box-shadow: inset 0 0 0 2px #CBD4DF; }
+  .opciones .gt-turno.elegido .gt-ch { background: var(--marca); color: #fff !important; box-shadow: none; stroke-width: 3; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; } .filtros .btn { font-weight: 500; padding: 0 15px; } .filtros .btn[aria-pressed="true"] { background: #C9D8EA; font-weight: 600; }
+  .pie-hoja { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; gap: 4px; margin: 14px -20px calc(-24px - env(safe-area-inset-bottom)); padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fondo) 12px); }
+  .pie-hoja .btn { min-height: 54px; }
+  .dos { display: grid; gap: 10px; margin-top: 22px; } .btn.fin { background: var(--error); color: #fff; } .btn.fin:active { background: #8C1D16; }
+  .cual { display: flex; align-items: center; gap: 14px; margin-top: 18px; } .cual b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+
+  #avisos { position: fixed; z-index: 90; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; gap: 8px; pointer-events: none; border: 0; background: none; margin: 0; width: auto; height: auto; padding: 0; overflow: visible; }
+  .toast { max-width: 420px; padding: 13px 20px; border-radius: 22px; background: var(--texto); color: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; box-shadow: var(--sombra-flota); opacity: 0; transform: translateY(-14px); transition: opacity .22s, transform .32s var(--curva); }
+  .toast.show { opacity: 1; transform: none; }
+  @media (hover: hover) { .volver:hover { background: var(--superficie-2); } .btn.fin:hover:not(:disabled) { background: #8C1D16; } .btn.hecho:hover { background: #D6ECDF; } }
+  /* Lucía a la derecha: a la izquierda tapaba el texto de las filas. */
+  body .asis-btn { left: auto; right: 16px; }
+  @media (max-width: 374px) { .pagina { padding-inline: 16px; } }
+  /* Compu: el ticket queda a la vista y las acciones al lado. */
+  @media (min-width: 900px) {
+    .pagina { width: min(960px, 100%); padding: 0 32px 80px; } .barra { min-height: 96px; } .barra .logo img { height: 54px; }
+    .cabeza { margin: 26px 0 30px; } .dupla { display: grid; grid-template-columns: 440px 1fr; gap: 40px; align-items: start; } .cuerpo { margin-top: 0; } .vacio { max-width: 480px; }
+    .gt-ticket .gt-arriba { padding: 28px 30px 30px; } .gt-ticket .gt-hora { font-size: 84px; } .gt-ticket .gt-dia { font-size: 21px; } .gt-ticket .gt-datos { padding: 14px 30px 14px; }
+    dialog.hoja { padding: 30px 28px 24px; } .pie-hoja { margin-inline: -28px; padding-inline: 28px; }
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    background: var(--cream); color: var(--text);
-    font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  }
-  .turnos-page { max-width: 460px; margin: 0 auto; padding: 28px 18px 110px; }
-  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; color: var(--navy); margin: 0; }
-  .brand { text-align: center; margin-bottom: 18px; }
-  .brand img { width: 100%; max-width: 280px; height: auto; margin-bottom: 12px; }
-  .brand .tagline { font-family: 'Fraunces', Georgia, serif; font-size: 27px; font-weight: 700; color: var(--navy); }
-  .brand .subtitle { color: var(--muted); font-size: 13px; margin-top: 3px; letter-spacing: 0.2px; }
-  .card { background: var(--white); border-radius: var(--radius-card); padding: 20px 18px; margin-bottom: 18px; box-shadow: 0 2px 18px rgba(30, 58, 95, 0.06); }
-  .hidden { display: none !important; }
-
-  /* ---------- Tarjeta "Detalles de tu turno" ----------
-     Deliberadamente distinta de la pantalla de éxito post-reserva (sin el ✓
-     verde ni el texto "Turno confirmado"): un ícono de ticket, el nombre del
-     paciente bien grande, y la fecha/hora en un renglón dorado propio — misma
-     paleta navy/dorado/crema del resto del sitio, otro tratamiento visual. */
-  .lookup-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--cream-deep); color: var(--navy); font-size: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
-  .lookup-card { text-align: center; padding: 26px 20px; }
-  .lookup-badge-sobreturno { display: inline-block; background: var(--gold); color: var(--white); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 4px 12px; border-radius: var(--radius-pill); margin-bottom: 10px; }
-  .lookup-nombre { font-size: 19px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
-  .lookup-fecha { font-size: 15px; font-weight: 700; color: var(--gold); background: rgba(212,162,76,.12); border-radius: var(--radius-pill); padding: 7px 16px; display: inline-block; }
-
-  .lookup-card, .card.error-card { opacity: 0; transform: translateY(10px); transition: opacity .22s ease, transform .22s ease; }
-  .lookup-card.card-visible, .card.error-card.card-visible { opacity: 1; transform: translateY(0); }
-
-  .error-card { text-align: center; }
-  .error-card p { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin: 12px 0 18px; }
-
-  button, .card, .post-action-btn {
-    transition: transform .15s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, opacity .18s ease;
-  }
-  button { cursor: pointer; }
-  button:active:not(:disabled), .post-action-btn:active { transform: scale(0.96); }
-
-  .post-actions-row { display: flex; flex-direction: column; gap: 9px; }
-  .post-action-btn {
-    width: 100%; padding: 12px; border-radius: var(--radius-pill); font-family: 'Inter', sans-serif;
-    font-size: 13.5px; font-weight: 600; border: 1.5px solid var(--navy-soft); background: var(--white); color: var(--navy);
-    text-align: center; text-decoration: none; cursor: pointer; box-sizing: border-box;
-  }
-  .post-action-btn:hover { background: var(--cream-deep); }
-  .post-action-btn.confirmar { background: var(--success); border-color: var(--success); color: var(--white); }
-  .post-action-btn.confirmar:hover { background: var(--success); filter: brightness(1.05); }
-  .post-action-btn:disabled { opacity: .65; cursor: default; }
-  .post-action-btn:disabled:hover { background: var(--white); }
-  .post-action-btn.confirmar:disabled { background: var(--success); filter: none; }
-
-  .post-action-btn { min-height: 48px; font-size: 15px; }
-  .post-action-btn.cancelar { border-color: #A23B2E; color: #A23B2E; }
-  .nota-poco { font-size: 14px; line-height: 1.5; color: #5C687B; margin: 8px 0 14px; text-align: center; }
-  #cambiar-card h3, #cancelar-card h3, #cancelado-card h3 { text-align: center; font-size: 20px; }
-  .opciones { display: grid; gap: 9px; margin: 16px 0 12px; }
-  .opcion { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 0 18px; border: 1.5px solid #E4DFD3; border-radius: 16px; background: #fff; font: 600 15px 'Inter', sans-serif; color: var(--navy); text-align: left; }
-  .opcion:hover { border-color: var(--navy); } .opcion span::first-letter { text-transform: uppercase; }
-  .opcion b { font-size: 18px; font-variant-numeric: tabular-nums; }
-  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .filtros button { min-height: 44px; padding: 0 14px; border-radius: 100px; border: 1.5px solid #E4DFD3; background: #fff; font: 500 14px 'Inter', sans-serif; color: var(--navy); }
-
-  #toast-container {
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 999;
-    display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
-  }
-  .toast {
-    background: var(--navy); color: var(--white); padding: 11px 20px; border-radius: 100px;
-    font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(30,58,95,.28);
-    opacity: 0; transform: translateY(-10px); transition: opacity .2s ease, transform .2s ease;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
+<div class="pagina">
+  <header class="barra">
+    <a class="volver" id="micuenta" href="/cuenta/" hidden><i data-icono="atras" style="display:contents"></i>Mi cuenta</a>
+    <a class="logo" id="logo" href="/" aria-label="Ir al sitio"><img src="../assets/logo-horizontal.png" alt="Franco Vinzón Odontólogo"></a>
+  </header>
 
-<div class="turnos-page">
-  <div class="brand">
-    <img src="../assets/logo-horizontal.png" alt="Franco Vinzón Odontólogo">
-    <h1 class="tagline">Detalles de tu turno</h1>
-    <div class="subtitle">Ameghino 410, Concepción del Uruguay</div>
-  </div>
+  <main id="cargando" aria-label="Buscando tu turno"><div class="hueso linea"></div><div class="dupla"><div class="hueso ticket"></div></div></main>
 
-  <div class="card lookup-card hidden" id="turno-lookup-card">
-    <div class="lookup-icon">🦷</div>
-    <div class="lookup-badge-sobreturno hidden" id="lookup-badge-sobreturno">Sobreturno</div>
-    <div class="lookup-nombre" id="lookup-nombre"></div>
-    <div class="lookup-fecha" id="lookup-fecha"></div>
-  </div>
-
-  <div class="card error-card hidden" id="turno-lookup-error-card">
-    <h3>No encontramos ese turno</h3>
-    <p id="turno-lookup-error-text"></p>
-    <a class="post-action-btn" href="/turnos">Ir a reservar un turno</a>
-  </div>
-
-  <div class="card hidden" id="post-actions-card">
-    <div class="post-actions-row">
-      <button class="post-action-btn confirmar" id="btn-confirmar-turno">✅ Confirmo el turno</button>
-      <button type="button" class="post-action-btn" id="btn-guardar">Guardar mi turno</button>
-      <button type="button" class="post-action-btn hidden" id="btn-cambiar">Cambiar día u horario</button>
-      <button type="button" class="post-action-btn cancelar hidden" id="btn-cancelar">Cancelar el turno</button>
-      <a class="post-action-btn hidden" id="btn-cuenta" href="/cuenta/">Crear mi cuenta</a>
-      <p class="nota-poco hidden" id="nota-poco">Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</p>
+  <main id="vista" hidden>
+    <div class="cabeza"><h1 class="t-grande" id="titulo" tabindex="-1"></h1><p class="t-sec" id="bajada" hidden></p></div>
+    <div class="dupla">
+      <div id="boleto"></div>
+      <div class="cuerpo">
+        <div class="fuertes" id="fuertes">
+          <button class="btn ancho" id="btn-confirmar-turno" type="button">Confirmo el turno</button>
+          <button class="btn ancho" id="btn-guardar" type="button"></button>
+          <a class="btn ancho" id="btn-otro" href="/turnos/" hidden>Sacar otro turno</a>
+        </div>
+        <p class="mensaje nota" id="nota-poco" hidden><span>Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</span></p>
+        <div class="grupo" id="mas">
+          <button class="fila" id="btn-cambiar" type="button"><i data-icono="calendario" style="display:contents"></i><span class="cuerpo-fila">Cambiar día u horario</span><i data-icono="chevron" class="chev"></i></button>
+          <a class="fila" id="btn-wa" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20cambiar%20o%20cancelar%20mi%20turno" target="_blank" rel="noopener"><i data-icono="mensaje" style="display:contents"></i><span class="cuerpo-fila">Cambiar o cancelar por WhatsApp</span><i data-icono="chevron" class="chev"></i></a>
+          <a class="fila" id="btn-llegar" href="https://www.google.com/maps/search/?api=1&query=Ameghino+410%2C+Concepci%C3%B3n+del+Uruguay%2C+Entre+R%C3%ADos" target="_blank" rel="noopener"><i data-icono="lugar" style="display:contents"></i><span class="cuerpo-fila">Cómo llegar</span><i data-icono="chevron" class="chev"></i></a>
+          <a class="fila" id="btn-cuenta" href="/cuenta/"><i data-icono="persona" style="display:contents"></i><span class="cuerpo-fila">Crear mi cuenta</span><i data-icono="chevron" class="chev"></i></a>
+          <button class="fila rojo" id="btn-cancelar" type="button"><i data-icono="cerrar" style="display:contents"></i><span class="cuerpo-fila">Cancelar el turno</span></button>
+        </div>
+      </div>
     </div>
-  </div>
+  </main>
 
-  <div class="card hidden" id="cambiar-card">
-    <h3>Elegí el nuevo horario</h3>
-    <div class="opciones" id="opciones" aria-live="polite"></div>
-    <div class="filtros"><button type="button" data-f="mañana">Más a la mañana</button><button type="button" data-f="tarde">Más a la tarde</button><button type="button" data-f="">Otros días</button></div>
-    <button type="button" class="post-action-btn" id="btn-volver">Dejar el que tengo</button>
-  </div>
-
-  <div class="card hidden" id="cancelar-card">
-    <h3>¿Cancelamos el turno?</h3>
-    <p class="nota-poco">El lugar queda libre para otra persona. Si preferís, podés cambiarlo de día.</p>
-    <div class="post-actions-row">
-      <button type="button" class="post-action-btn cancelar" id="btn-cancelar-si">Sí, cancelar</button>
-      <button type="button" class="post-action-btn" id="btn-cancelar-no">No, lo dejo</button>
-    </div>
-  </div>
-
-  <div class="card hidden" id="cancelado-card">
-    <h3>Turno cancelado</h3>
-    <p class="nota-poco">Gracias por avisar. Cuando quieras, sacás otro.</p>
-    <a class="post-action-btn" style="display:block" href="/turnos">Sacar otro turno</a>
-  </div>
+  <main class="vacio" id="falla" hidden>
+    <h1 class="t-grande" id="falla-titulo" tabindex="-1"></h1>
+    <p id="falla-texto"></p>
+    <button class="btn ancho" id="btn-reintentar" type="button" hidden>Probar de nuevo</button>
+    <a class="btn ancho" id="falla-sacar" href="/turnos/">Sacar un turno</a>
+    <a class="btn suave ancho" href="https://wa.me/5403442457764" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+  </main>
 </div>
 
-<div id="toast-container" aria-live="polite"></div>
+<dialog class="hoja" id="cambiar" aria-labelledby="cambiar-t">
+  <h2 class="t-titulo" id="cambiar-t" tabindex="-1">Elegí el nuevo horario</h2>
+  <p class="t-sec" id="cambiar-de"></p>
+  <div class="opciones" id="opciones" aria-live="polite"></div>
+  <div class="filtros"><button type="button" class="btn suave chico" data-f="mañana">Más a la mañana</button><button type="button" class="btn suave chico" data-f="tarde">Más a la tarde</button><button type="button" class="btn suave chico" data-f="">Otros días</button></div>
+  <div class="pie-hoja"><button type="button" class="btn ancho" id="btn-mover" disabled>Elegí un horario</button><button type="button" class="btn plano ancho" id="btn-volver">Dejar el que tengo</button></div>
+</dialog>
 
+<dialog class="hoja" id="cancelar" aria-labelledby="cancelar-t">
+  <h2 class="t-titulo" id="cancelar-t" tabindex="-1">¿Cancelamos el turno?</h2>
+  <div class="cual" id="cancelar-cual"></div>
+  <p class="t-sec" style="margin-top:16px">El lugar queda libre para otra persona. No se puede deshacer.</p>
+  <div class="dos">
+    <button type="button" class="btn fin ancho" id="btn-cancelar-si">Sí, cancelar</button>
+    <button type="button" class="btn suave ancho" id="btn-cancelar-mover">Mejor lo cambio de día</button>
+    <button type="button" class="btn plano ancho" id="btn-cancelar-no">No, lo dejo</button>
+  </div>
+</dialog>
+
+<div id="avisos" aria-live="polite"></div>
+
+<script src="/assets/iconos.js"></script>
 <script src="/assets/guardar-turno.js"></script>
 <script>
 (function () {
-  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
-
-  const TIME_ZONE = 'America/Argentina/Buenos_Aires';
-  const hoyArgStr = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  const [hoyYear, hoyMonth, hoyDay] = hoyArgStr.split('-').map(Number);
-
-  let fechaSeleccionada = null;
-  let horarioSeleccionado = null;
-  let ultimoEventId = null;
-  let ultimoCalendarId = null;
-
-  const postActionsCard = document.getElementById('post-actions-card');
-  const btnConfirmarTurno = document.getElementById('btn-confirmar-turno');
-  const turnoLookupCard = document.getElementById('turno-lookup-card');
-  const turnoLookupErrorCard = document.getElementById('turno-lookup-error-card');
-
-  const toastContainer = document.getElementById('toast-container');
-  function toast(mensaje) {
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = mensaje;
-    toastContainer.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(() => el.remove(), 250);
-    }, 2600);
-  }
-
-  // ---------- Estado visual del botón "Confirmo el turno" ----------
-  function marcarBotonConfirmado(confirmado) {
-    btnConfirmarTurno.disabled = confirmado;
-    btnConfirmarTurno.textContent = confirmado ? '✓ Turno confirmado' : '✅ Confirmo el turno';
-  }
-
-  function mostrarCardAnimada(el) {
-    el.classList.remove('hidden');
-    el.classList.remove('card-visible');
-    void el.offsetWidth;
-    requestAnimationFrame(() => el.classList.add('card-visible'));
-  }
-
-  function limitesUTC(fechaStr, horaStr) {
-    const [y, m, d] = fechaStr.split('-').map(Number);
-    const [hh, mm] = horaStr.split(':').map(Number);
-    const startUTC = new Date(Date.UTC(y, m - 1, d, hh + 3, mm, 0));
-    return { startUTC, endUTC: new Date(startUTC.getTime() + 30 * 60000) };
-  }
-
-  // ---------- Ventana en la que tiene sentido mostrar "Confirmo el turno" ----------
-  // No tiene sentido pedirle a alguien que confirme un turno reservado hoy para dentro
-  // de tres semanas — el botón solo aparece cerca de la fecha real (72hs antes), que es
-  // cuando Ayelen manda el recordatorio por WhatsApp con este mismo link. Mismo patrón
-  // de timezone fijo (America/Argentina/Buenos_Aires, sin DST) que limitesUTC de arriba
-  // — nunca Date/hora local del navegador. Es el mismo link siempre: la aparición
-  // depende únicamente de qué tan cerca está la fecha en el momento en que se abre,
-  // no de por dónde se llegó acá (QR, WhatsApp, o "Guardar acceso a mi turno").
-  const VENTANA_CONFIRMAR_MS = 72 * 60 * 60000;
-  function dentroDeVentanaConfirmar(fechaStr, horaStr) {
-    const { startUTC } = limitesUTC(fechaStr, horaStr);
-    return startUTC.getTime() - Date.now() <= VENTANA_CONFIRMAR_MS;
-  }
-
-  // ---------- Guardar, cambiar y cancelar ----------
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id), G = window.GuardarTurno;
+  const url = new URLSearchParams(location.search);
+  const eventId = url.get('eventId'), calendarId = url.get('calendarId'), esSobreturno = url.get('tipo') === 'sobreturno', deCuenta = !!url.get('cuenta');
+  let turno = null, datos = null, vistas = [], ocupado = false, elegida = null, cancelado = false;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const ver = (id) => ['cargando', 'vista', 'falla'].forEach((x) => { $(x).hidden = x !== id; });
   const pedir = (cuerpo) => fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }).then((r) => r.json());
-  let turno = null, vistas = [], ocupado = false;
-  $('btn-guardar').onclick = () => turno && window.GuardarTurno.abrir(turno);
 
-  async function cargarOpciones(franja) {
-    if (ocupado) return; ocupado = true;
-    const caja = $('opciones'); caja.textContent = 'Buscando horarios…';
-    try {
-      const r = await pedir({ accion: 'opciones-mover', eventId: ultimoEventId, franja, vistas });
-      caja.textContent = '';
-      if (!r.success || !r.opciones.length) { caja.textContent = r.message || 'No encontramos otro horario. Escribinos por WhatsApp.'; return; }
-      vistas.push(...r.opciones.map((o) => o.ini));
-      r.opciones.forEach((o) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'opcion';
-        const [dia, hora] = window.GuardarTurno.cuando(o).split(' a las ');
-        const s1 = document.createElement('span'); s1.textContent = dia; const h = document.createElement('b'); h.textContent = hora.replace(' hs', '');
-        b.append(s1, h);
-        b.onclick = async () => {
-          if (ocupado) return; ocupado = true; b.disabled = true;
-          try {
-            const x = await pedir({ accion: 'mover', eventId: ultimoEventId, date: o.date, time: o.time });
-            if (!x.success) { toast(x.message); ocupado = false; cargarOpciones(''); return; }
-            if (x.prueba) { toast('Cambio de prueba: no se tocó la agenda'); $('btn-volver').click(); return; }
-            toast('Listo, cambiamos tu turno'); setTimeout(() => location.reload(), 900);
-          } catch (e) { toast('No se pudo cambiar. Probá de nuevo.'); b.disabled = false; } finally { ocupado = false; }
-        };
-        caja.append(b);
-      });
-    } catch (e) { caja.textContent = 'No pudimos ver la agenda. Probá de nuevo.'; } finally { ocupado = false; }
+  // El aviso va dentro de la hoja abierta: si no, queda tapado por ella.
+  function toast(mensaje) {
+    const caja = $('avisos'), abierta = document.querySelector('dialog[open]'); (abierta || document.body).append(caja);
+    const e = el('div', 'toast', mensaje); caja.append(e);
+    requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('show')));
+    setTimeout(() => { e.classList.remove('show'); setTimeout(() => e.remove(), 300); }, 3400);
   }
-  const ver = (id) => ['post-actions-card', 'cambiar-card', 'cancelar-card'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
-  $('btn-cambiar').onclick = () => { vistas = []; ver('cambiar-card'); cargarOpciones(''); };
-  document.querySelectorAll('.filtros button').forEach((b) => { b.onclick = () => { if (b.dataset.f) vistas = []; cargarOpciones(b.dataset.f); }; });
-  $('btn-volver').onclick = () => ver('post-actions-card');
-  $('btn-cancelar').onclick = () => ver('cancelar-card');
-  $('btn-cancelar-no').onclick = () => ver('post-actions-card');
-  $('btn-cancelar-si').onclick = async (e) => {
-    e.target.disabled = true;
-    try {
-      const r = await pedir({ accion: 'cancelar', eventId: ultimoEventId, calendarId: ultimoCalendarId });
-      if (!r.success) { toast(r.message); return; }
-      ver(''); turnoLookupCard.classList.add('hidden'); $('cancelado-card').classList.remove('hidden');
-    } catch (err) { toast('No se pudo cancelar. Probá de nuevo.'); } finally { e.target.disabled = false; }
-  };
-
-  // ---------- Confirmar turno ----------
-  // Acción SIEMPRE disponible, incluso el mismo día del turno — no hay ninguna
-  // restricción de fecha acá (ver decisions.md): confirmar asistencia el día de
-  // hoy sigue siendo útil. Cambiar y cancelar volvieron el 2026-12-27, hasta 1 hora
-  // antes y solo con los turnos online activados.
-  btnConfirmarTurno.addEventListener('click', () => {
-    if (!ultimoEventId || btnConfirmarTurno.disabled) return;
-    btnConfirmarTurno.disabled = true;
-    fetch('/api/reservar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accion: 'confirmar', eventId: ultimoEventId, calendarId: ultimoCalendarId }),
-    })
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.success) {
-          marcarBotonConfirmado(true);
-          toast('✅ ¡Gracias por confirmar!');
-        } else {
-          btnConfirmarTurno.disabled = false;
-          toast(res.message || 'No se pudo confirmar. Probá de nuevo.');
-        }
-      })
-      .catch(() => {
-        btnConfirmarTurno.disabled = false;
-        toast('Error de red. Probá de nuevo.');
-      });
+  const abrirHoja = (id) => { const d = $(id); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); d.scrollTop = 0; d.querySelector('h2').focus({ preventScroll: true }); };
+  const cerrarHoja = (id) => { const d = $(id); document.body.append($('avisos')); if (d.close) d.close(); else d.removeAttribute('open'); };
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.addEventListener('click', (e) => { if (e.target !== d || ocupado) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) cerrarHoja(d.id); });
+    d.addEventListener('cancel', (e) => { if (ocupado) e.preventDefault(); });
   });
 
-  // ---------- Punto de entrada: /turno?eventId=... (QR del ticket térmico) ----------
-  // Página propia, distinta de la confirmación post-reserva de /turnos: siempre
-  // arranca mostrando el turno existente (nunca el calendario de reserva), y
-  // reusa tal cual la API de /api/reservar (acciones "obtener"/"mover"/"cancelar").
-  function mostrarTurnoDesdeUrl(eventId, calendarId, esSobreturno) {
-    fetch('/api/reservar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accion: 'obtener', eventId, calendarId }),
-    })
-      .then((r) => r.json())
-      .then((res) => {
-        if (!res.success) {
-          document.getElementById('turno-lookup-error-text').textContent = res.message;
-          mostrarCardAnimada(turnoLookupErrorCard);
-          return;
-        }
-        ultimoEventId = eventId;
-        ultimoCalendarId = calendarId;
-        fechaSeleccionada = res.date;
-        horarioSeleccionado = res.time;
-        const [, m, d] = res.date.split('-').map(Number);
-        document.getElementById('lookup-nombre').textContent = res.nombre;
-        document.getElementById('lookup-fecha').textContent = `${d} de ${MESES[m - 1]} a las ${res.time} hs.`;
-        document.getElementById('lookup-badge-sobreturno').classList.toggle('hidden', !esSobreturno);
-        mostrarCardAnimada(turnoLookupCard);
-        const lim = limitesUTC(res.date, res.time); const tipo = res.tipo || (esSobreturno ? 'sobreturno' : 'turno');
-        turno = { ini: res.inicio ? Date.parse(res.inicio) : lim.startUTC.getTime(), fin: res.fin ? Date.parse(res.fin) : lim.endUTC.getTime(), tipo, codigo: res.codigoCorto || '' };
-        // Cambiar y cancelar solo aparecen con los turnos online activados.
-        $('btn-cambiar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
-        $('btn-cancelar').classList.toggle('hidden', !(res.online && res.puedeCambiar));
-        const deCuenta = new URLSearchParams(location.search).get('cuenta');
-        $('btn-cuenta').classList.toggle('hidden', !(res.online && (deCuenta || turno.codigo)));
-        $('btn-cuenta').textContent = deCuenta ? 'Volver a mi cuenta' : 'Crear mi cuenta'; $('btn-cuenta').href = deCuenta ? '/cuenta/' : '/cuenta/#c=' + turno.codigo;
-        $('nota-poco').classList.toggle('hidden', !(res.online && !res.puedeCambiar && turno.ini > Date.now()));
-        marcarBotonConfirmado(!!res.confirmado);
-        // Excepción a la ventana de 72hs (ver el pedido, 2026-08-14): si Ayelen ya mandó
-        // el "Pedido de confirmación" desde /gestion (sin importar cuánto faltaba), el
-        // botón tiene que estar habilitado igual.
-        btnConfirmarTurno.classList.toggle('hidden', !(dentroDeVentanaConfirmar(res.date, res.time) || res.confirmacionSolicitada));
-        postActionsCard.classList.remove('hidden');
-      })
-      .catch(() => {
-        document.getElementById('turno-lookup-error-text').textContent = 'No se pudo consultar el turno. Probá de nuevo en un momento.';
-        mostrarCardAnimada(turnoLookupErrorCard);
-      });
+  // Horarios siempre en hora argentina (UTC-3 fijo), nunca en la del teléfono.
+  function limites(fecha, hora) {
+    const [y, m, d] = fecha.split('-').map(Number), [hh, mm] = hora.split(':').map(Number);
+    const ini = Date.UTC(y, m - 1, d, hh + 3, mm); return { ini, fin: ini + 30 * 60000 };
+  }
+  // "Confirmo el turno" aparece 72 h antes, que es cuando Ayelén manda el recordatorio con este
+  // mismo link, o apenas ella pidió la confirmación. Hasta que el turno termina se puede confirmar.
+  const VENTANA_CONFIRMAR_MS = 72 * 60 * 60000;
+
+  function pintar() {
+    const ahora = Date.now(), paso = turno.fin < ahora, vivo = !paso && !cancelado, conf = !!datos.confirmado;
+    const cambia = vivo && !!(datos.online && datos.puedeCambiar), pideConfirmar = vivo && !conf && (turno.ini - ahora <= VENTANA_CONFIRMAR_MS || !!datos.confirmacionSolicitada);
+    $('titulo').textContent = cancelado ? 'Turno cancelado' : paso ? 'Este turno ya pasó' : conf ? 'Te esperamos' : pideConfirmar ? '¿Venís a tu turno?' : 'Tu turno';
+    const b = cancelado ? 'Gracias por avisar. Cuando quieras, sacás otro.' : pideConfirmar ? 'Confirmalo así sabemos que contás con ese lugar.' : '';
+    $('bajada').textContent = b; $('bajada').hidden = !b;
+    $('boleto').replaceChildren(G.ticket(turno, cancelado ? 'cancelado' : paso ? 'pasado' : conf ? 'confirmado' : ''));
+    $('btn-confirmar-turno').hidden = !pideConfirmar;
+    const g = $('btn-guardar'), ya = G.guardado(turno); g.hidden = !vivo; g.className = 'btn ancho' + (ya ? ' hecho' : pideConfirmar ? ' suave' : ''); g.replaceChildren(window.Icono(ya ? 'listo' : 'calendario'), ya ? 'Turno guardado' : 'Guardar mi turno');
+    $('btn-otro').hidden = vivo; $('btn-otro').href = deCuenta ? '/cuenta/' : '/turnos/'; $('btn-otro').textContent = deCuenta ? 'Volver a mi cuenta' : 'Sacar otro turno';
+    $('nota-poco').hidden = !(vivo && datos.online && !datos.puedeCambiar && turno.ini > ahora);
+    $('btn-cambiar').hidden = $('btn-cancelar').hidden = !cambia;
+    $('btn-wa').hidden = !(vivo && !datos.online); $('btn-llegar').hidden = !vivo;
+    // Con ?cuenta=1 la vuelta a la cuenta está arriba; si no, se ofrece crearla.
+    $('btn-cuenta').hidden = !(!cancelado && datos.online && !deCuenta && turno.codigo); $('btn-cuenta').href = '/cuenta/#c=' + turno.codigo;
+    const filas = [...$('mas').children]; $('mas').hidden = filas.every((f) => f.hidden);
+    const primera = filas.find((f) => !f.hidden); filas.forEach((f) => f.classList.toggle('primera', f === primera));
+    ver('vista');
   }
 
-  const paramsUrl = new URLSearchParams(location.search);
-  const eventIdDesdeUrl = paramsUrl.get('eventId');
-  if (eventIdDesdeUrl) {
-    mostrarTurnoDesdeUrl(eventIdDesdeUrl, paramsUrl.get('calendarId'), paramsUrl.get('tipo') === 'sobreturno');
-  } else {
-    document.getElementById('turno-lookup-error-text').textContent = 'Este link no incluye ningún turno para mostrar.';
-    mostrarCardAnimada(turnoLookupErrorCard);
+  function fallar(titulo, texto, reintentar) {
+    $('falla-titulo').textContent = titulo; $('falla-texto').textContent = texto;
+    $('btn-reintentar').hidden = !reintentar; $('falla-sacar').hidden = !!reintentar; ver('falla');
   }
+  async function cargar() {
+    try {
+      const res = await pedir({ accion: 'obtener', eventId, calendarId });
+      if (!res.success) { fallar('No encontramos ese turno', /cancelado/.test(res.message || '') ? 'Puede que ya esté cancelado.' : res.message || 'Fijate que el link esté completo.'); return false; }
+      const lim = limites(res.date, res.time);
+      datos = res; turno = { ini: res.inicio ? Date.parse(res.inicio) : lim.ini, fin: res.fin ? Date.parse(res.fin) : lim.fin, tipo: res.tipo || (esSobreturno ? 'sobreturno' : 'turno'), codigo: res.codigoCorto || '', nombre: res.nombre || '' };
+      pintar(); return true;
+    } catch (e) {
+      fallar(navigator.onLine === false ? 'No tenés conexión' : 'No pudimos ver tu turno', navigator.onLine === false ? 'Cuando vuelva internet, lo buscamos de nuevo.' : 'Probá de nuevo en un momento.', true); return false;
+    }
+  }
+  $('btn-reintentar').onclick = async () => { if (!eventId) { location.reload(); return; } ver('cargando'); await cargar(); };
+  window.addEventListener('online', () => { if (!$('falla').hidden && !$('btn-reintentar').hidden) $('btn-reintentar').click(); });
+  window.addEventListener('turno-guardado', () => turno && pintar());
+  $('btn-guardar').onclick = () => G.abrir(turno);
+
+  // ---------- Confirmar ----------
+  $('btn-confirmar-turno').onclick = async () => {
+    const b = $('btn-confirmar-turno'); if (b.disabled) return; b.disabled = true; b.textContent = 'Confirmando';
+    try {
+      const r = await pedir({ accion: 'confirmar', eventId, calendarId });
+      if (r.success) { datos.confirmado = true; pintar(); $('titulo').focus({ preventScroll: true }); scrollTo({ top: 0 }); toast('Gracias por confirmar'); }
+      else toast(r.message || 'No se pudo confirmar. Probá de nuevo.');
+    } catch (e) { toast('No se pudo confirmar. Revisá la conexión y probá de nuevo.'); }
+    b.disabled = false; b.textContent = 'Confirmo el turno';
+  };
+
+  // ---------- Cambiar ----------
+  function elegir(o, b) {
+    elegida = o; document.querySelectorAll('#opciones .gt-turno').forEach((x) => { x.classList.toggle('elegido', x === b); x.setAttribute('aria-pressed', x === b); });
+    const m = $('btn-mover'), p = o && G.partes(o); m.disabled = !o; m.textContent = o ? `Cambiar al ${p.semana} ${p.num}, ${p.hora}` : 'Elegí un horario';
+  }
+  async function cargarOpciones(franja, aviso) {
+    if (ocupado) return; ocupado = true; elegir(null);
+    const caja = $('opciones'); caja.replaceChildren(el('div', 'hueso'), el('div', 'hueso'), el('div', 'hueso')); caja.setAttribute('aria-busy', 'true');
+    try {
+      const r = await pedir({ accion: 'opciones-mover', eventId, franja, vistas });
+      caja.textContent = '';
+      if (!r.success || !r.opciones.length) { caja.append(el('p', '', r.message || 'No encontramos otro horario. Escribinos por WhatsApp.')); return; }
+      vistas.push(...r.opciones.map((o) => o.ini));
+      if (aviso) caja.append(el('p', '', aviso));
+      r.opciones.forEach((o) => { const b = G.opcion(o); b.classList.add('opcion'); b.querySelector('.gt-ch').replaceWith(window.Icono('listo', 'gt-ch')); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (!ocupado) elegir(o, b); }; caja.append(b); });
+    } catch (e) { caja.replaceChildren(el('p', '', 'No pudimos ver la agenda. Probá de nuevo.')); } finally { ocupado = false; caja.removeAttribute('aria-busy'); }
+  }
+  const marcar = (b) => document.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', x === b && !!x.dataset.f));
+  const cambiar = () => { vistas = []; marcar(); $('cambiar-de').textContent = `Ahora tenés el ${G.cuando(turno)}.`; abrirHoja('cambiar'); cargarOpciones(''); };
+  $('btn-cambiar').onclick = cambiar;
+  document.querySelectorAll('.filtros button').forEach((b) => { b.onclick = () => { if (ocupado) return; if (b.dataset.f) vistas = []; marcar(b); cargarOpciones(b.dataset.f); }; });
+  $('btn-volver').onclick = () => { if (!ocupado) cerrarHoja('cambiar'); };
+  $('btn-mover').onclick = async () => {
+    if (ocupado || !elegida) return; ocupado = true; const m = $('btn-mover'), dice = m.textContent; m.disabled = true; m.textContent = 'Cambiando tu turno';
+    try {
+      const x = await pedir({ accion: 'mover', eventId, date: elegida.date, time: elegida.time });
+      ocupado = false;
+      if (!x.success) { cargarOpciones('', x.message); return; }
+      cerrarHoja('cambiar');
+      if (x.prueba) { toast('Cambio de prueba: no se tocó la agenda'); return; }
+      toast('Listo, cambiamos tu turno'); scrollTo({ top: 0 });
+      if (await cargar()) setTimeout(() => G.abrir({ ...turno, cambio: true }), 1400);
+    } catch (e) { ocupado = false; m.disabled = false; m.textContent = dice; toast('No se pudo cambiar. Probá de nuevo.'); }
+  };
+
+  // ---------- Cancelar ----------
+  $('btn-cancelar').onclick = () => {
+    const p = G.partes(turno), h = el('span', 'dia fuerte'), x = el('span'); h.append(el('b', '', p.num), el('small', '', p.mes)); x.append(el('b', 'num', p.hora), el('span', 't-sec', p.largo));
+    $('cancelar-cual').replaceChildren(h, x); abrirHoja('cancelar');
+  };
+  $('btn-cancelar-no').onclick = () => { if (!ocupado) cerrarHoja('cancelar'); };
+  $('btn-cancelar-mover').onclick = () => { if (!ocupado) { cerrarHoja('cancelar'); cambiar(); } };
+  $('btn-cancelar-si').onclick = async () => {
+    if (ocupado) return; ocupado = true; const b = $('btn-cancelar-si'); b.disabled = true; b.textContent = 'Cancelando';
+    try {
+      const r = await pedir({ accion: 'cancelar', eventId, calendarId });
+      if (!r.success) { toast(r.message); return; }
+      cancelado = true; cerrarHoja('cancelar'); pintar(); scrollTo({ top: 0 }); $('titulo').focus({ preventScroll: true });
+    } catch (e) { toast('No se pudo cancelar. Probá de nuevo.'); } finally { ocupado = false; b.disabled = false; b.textContent = 'Sí, cancelar'; }
+  };
+
+  $('micuenta').hidden = !deCuenta; $('logo').hidden = deCuenta;
+  // El link corto /t/CODIGO ya trae el eventId; ?codigo se resuelve por el mismo camino.
+  if (eventId) cargar();
+  else if (/^\w{4,12}$/.test(url.get('codigo') || '')) fetch('/t/' + url.get('codigo')).then((x) => {
+    const u = new URL(x.url); if (!u.searchParams.get('eventId')) { fallar('No encontramos ese turno', 'Puede que ya esté cancelado.'); return; }
+    if (deCuenta) u.searchParams.set('cuenta', '1'); location.replace(u.pathname + u.search);
+  }).catch(() => fallar('No pudimos ver tu turno', 'Probá de nuevo en un momento.', true));
+  else fallar('Falta el turno en el link', 'Abrilo de nuevo desde el mensaje o el ticket que te dimos.');
 })();
 </script>
 <link rel="stylesheet" href="/asistente.css">
 <script defer src="/asistente.js"></script>
-
-<script>
-// DNI: se escribe con o sin puntos, siempre queda "12.345.678" (solo cuentan los números).
-document.addEventListener('input', (ev) => {
-  const el = ev.target;
-  if (!el.matches || !el.matches('input[data-campo="dni"], input[id*="dni" i]')) return;
-  const v = el.value;
-  if (/[^\d.\s]/.test(v)) return; // letras u otros símbolos: no se toca
-  const d = v.replace(/\D/g, '');
-  const f = d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  if (f !== v) el.value = f;
-});
-</script>
 </body>
 </html>

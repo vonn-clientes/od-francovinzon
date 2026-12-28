@@ -35,28 +35,31 @@ try {
     a.innerHTML = DIENTE; a.append(el('i', 'asis-on'));
     return a;
   }
+  const trazo = (d, g = 2) => { const x = el('span'); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + g + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; return x.firstChild; };
+  const chevron = () => trazo('<path d="m9 5 7 7-7 7"/>');
+  const tactil = () => window.matchMedia('(pointer: coarse)').matches; // en el teléfono no se abre el teclado solo
   const btn = el('button', 'asis-btn');
   btn.type = 'button';
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-label', 'Hablar con ' + NOMBRE + ', asistente virtual del consultorio');
-  const btxt = el('span', 'asis-txt'); btxt.append(el('b', '', NOMBRE), el('small', '', 'En línea · asistente virtual'));
+  const btxt = el('span', 'asis-txt'); btxt.append(el('b', '', NOMBRE), el('small', '', 'Asistente virtual'));
   btn.append(avatar(), btxt);
 
   const panel = el('div', 'asis-panel');
-  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Chat con ' + NOMBRE + ', asistente virtual del consultorio');
+  panel.tabIndex = -1; if (!solo) { panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); } else panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Chat con ' + NOMBRE + ', asistente virtual del consultorio');
   const head = el('div', 'asis-head');
-  const tit = el('div'); const estado = el('small', '', 'En línea · asistente virtual con IA'); tit.append(el('strong', '', NOMBRE), estado);
-  const cerrar = el('button', 'asis-close', '×'); cerrar.type = 'button'; cerrar.setAttribute('aria-label', 'Cerrar el asistente');
+  const tit = el('div'); const estado = el('small', '', 'Asistente virtual con IA'); tit.append(el('strong', '', NOMBRE), estado);
+  const cerrar = el('button', 'asis-close'); cerrar.type = 'button'; cerrar.setAttribute('aria-label', 'Cerrar el asistente');
+  cerrar.append(trazo('<path d="m6 6 12 12M18 6 6 18"/>', 2.4));
   head.append(avatar(), tit, cerrar);
-  const body = el('div', 'asis-body'); body.setAttribute('aria-live', 'polite');
+  const body = el('div', 'asis-body'); body.setAttribute('role', 'log'); body.setAttribute('aria-live', 'polite');
   const nota = el('div', 'asis-note', 'Asistente virtual: no reemplaza una consulta.');
   const foot = el('form', 'asis-foot');
   const input = el('input', 'asis-input'); input.type = 'text'; input.maxLength = 500; input.placeholder = 'Escribile a ' + NOMBRE + '…'; input.setAttribute('aria-label', 'Tu consulta'); input.autocomplete = 'off';
   const enviar = el('button', 'asis-send'); enviar.type = 'submit'; enviar.setAttribute('aria-label', 'Enviar');
-  enviar.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>';
+  enviar.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>';
   foot.append(input, enviar);
-  const wa = el('a', 'asis-wa', 'Prefiero hablar por WhatsApp'); wa.href = WA; wa.target = '_blank'; wa.rel = 'noopener';
-  panel.append(head, body, nota, foot);
+  panel.append(head, body, foot, nota);
 
   // Texto seguro: escapa todo y convierte solo links http(s) en <a>.
   function render(contenedor, texto) {
@@ -72,6 +75,7 @@ try {
   }
   function botonWA(urg) {
     const a = el('a', 'asis-wabtn', urg ? 'Urgencias por WhatsApp' : 'Escribinos por WhatsApp');
+    a.prepend(trazo('<path d="M12 3.8a8.200 8.200 0 0 0-7 12.400L3.900 20.100l4-1A8.200 8.200 0 1 0 12 3.800z"/><path d="M9.300 8.600c-.6 2.700 2.800 6.300 5.700 6l.9-1.600-2-1.100-.9.8c-.9-.4-1.700-1.300-2.100-2.200l.8-.8-.9-2z" fill="currentColor" stroke="none"/>', 1.8));
     a.href = urg ? URG : WA; a.target = '_blank'; a.rel = 'noopener';
     return a;
   }
@@ -84,7 +88,7 @@ try {
       texto = texto.replace(/\[\[[A-Z]+\]\]/gi, '').replace(/https?:\/\/wa\.me\/\S*/gi, '').replace(/[ \t]+\n/g, '\n').trim();
     }
     const m = el('div', 'asis-msg ' + (rol === 'user' ? 'asis-user' : 'asis-bot')); render(m, texto);
-    if (rol !== 'user' && quiere) m.append(el('br'), botonWA(urg));
+    if (rol !== 'user' && quiere) { m.append(el('br')); m.append(botonWA(urg)); }
     const hh = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
     m.append(el('span', 'asis-t', hh));
     // Cola de la burbuja solo en la última de cada tramo del mismo lado (como Mensajes)
@@ -96,30 +100,60 @@ try {
     body.append(m); bajar(); return m;
   }
 
-  // Turno agendado: botón para guardarlo (calendario o compartir) y para completar los datos.
-  function turnoListo(m, t) {
+  // Los horarios que ofrece Lucía ("• martes 5 de enero a las 10:30hs") se muestran como botones.
+  // Tocar uno es lo mismo que contestar "el primero", "el segundo"…
+  const ES_TURNO = /^• (.+) a las (\d{1,2}:\d{2}) ?hs(?: \((.+)\))?$/;
+  const ORDEN = ['El primero', 'El segundo', 'El tercero'];
+  function responder(texto) {
+    const l = texto.split('\n'), ops = l.map((x) => x.trim().match(ES_TURNO)), i = ops.findIndex(Boolean), n = ops.filter(Boolean).length;
+    if (i < 0 || n > ORDEN.length || !ops.slice(i, i + n).every(Boolean)) return burbuja('bot', texto);
+    const antes = l.slice(0, i).join('\n').trim(), despues = l.slice(i + n).join('\n').trim();
+    if (antes) burbuja('bot', antes);
+    const lista = el('div', 'asis-lista asis-turnos'); lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', 'Horarios para elegir');
+    ops.slice(i, i + n).forEach((o, k) => {
+      const b = el('button', 'asis-op'), t = el('span', '', o[1].replace(/^(hoy|mañana) /, '$1, ')); b.type = 'button';
+      if (o[3]) t.append(el('small', '', o[3][0].toUpperCase() + o[3].slice(1)));
+      b.append(el('span', 'asis-hora', o[2]), t, chevron());
+      b.onclick = () => { if (ocupado) return; b.classList.add('asis-elegida'); b.lastChild.replaceWith(trazo('<path d="m5 12.500 4.500 4.500L19 7.500"/>', 2.4)); preguntar(ORDEN[k], t.firstChild.textContent.replace(/^./, (x) => x.toUpperCase()) + ', ' + o[2]); };
+      lista.append(b);
+    });
+    body.append(lista); bajar();
+    return despues ? burbuja('bot', despues) : lista;
+  }
+  // Al seguir la charla, los horarios viejos quedan a la vista pero ya no se tocan.
+  const cerrarOpciones = () => body.querySelectorAll('.asis-lista').forEach((x) => { if (!x.classList.contains('asis-turnos')) { x.remove(); return; } x.classList.add('asis-pasada'); x.querySelectorAll('button').forEach((b) => { b.disabled = true; }); });
+
+  // Turno agendado: ticket con botón para guardarlo (calendario o compartir) y para completar los datos.
+  function turnoListo(t) {
+    const caja = el('div', 'asis-ticket'), arriba = el('div', 'asis-tk'), dia = el('div', 'asis-tk-dia'), txt = el('div', 'asis-tk-txt'), pie = el('div', 'asis-tk-pie');
+    const f = (o) => new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', ...o }).format(new Date(t.ini)).replace('.', '');
+    dia.append(el('b', '', f({ day: 'numeric' })), el('small', '', f({ month: 'short' }).slice(0, 3)));
+    txt.append(el('b', '', f({ weekday: 'long' }) + ', ' + t.hora), el('span', '', [t.nombre, t.motivo].filter(Boolean).join(' · ')));
+    arriba.append(dia, txt); caja.append(arriba);
+    if (t.tipo === 'sobreturno') caja.append(el('p', 'asis-tk-aviso', 'Es un sobreturno, puede que esperes un ratito.'));
     const b = el('button', 'asis-accion', 'Guardar mi turno'); b.type = 'button';
     b.onclick = () => { if (window.GuardarTurno) window.GuardarTurno.abrir(t); };
-    m.append(el('br'), b);
-    if (t.codigo) { const c = el('a', 'asis-accion asis-accion-2', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo; m.append(c); }
-    if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; m.append(a); }
-    bajar();
+    pie.append(b);
+    if (t.codigo) { const c = el('a', 'asis-accion asis-accion-2', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo; pie.append(c); }
+    if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; pie.append(a); }
+    caja.append(pie); body.append(caja); bajar();
     setTimeout(() => { if (window.GuardarTurno) window.GuardarTurno.abrir({ ...t, ultimoPaso: true }); }, 1400);
     try { if (typeof gtag === 'function') gtag('event', 'turno_online', { origen: 'lucia' }); } catch (e) {}
   }
 
   function sugerencias() {
-    const box = el('div', 'asis-chips');
-    ['Quiero sacar un turno', '¿Qué horarios tienen?', '¿Atienden mi obra social?', 'Tengo dolor de muela', '¿Qué tratamientos hacen?'].forEach((t) => {
-      const c = el('button', 'asis-chip', t); c.type = 'button'; c.onclick = () => { box.remove(); preguntar(t); }; box.append(c);
+    const box = el('div', 'asis-lista'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Preguntas para empezar');
+    ['Quiero sacar un turno', '¿Atienden mi obra social?', '¿Qué horarios tienen?', 'Tengo dolor de muela'].forEach((t) => {
+      const c = el('button', 'asis-op'); c.type = 'button'; c.append(el('span', '', t), chevron()); c.onclick = () => preguntar(t); box.append(c);
     });
     body.append(box); bajar();
   }
 
-  async function preguntar(texto) {
+  // visible: lo que se lee en la burbuja, cuando se tocó un botón en vez de escribir.
+  async function preguntar(texto, visible) {
     if (ocupado) return; texto = texto.trim(); if (!texto) return;
-    ocupado = true; enviar.disabled = true;
-    burbuja('user', texto); historial.push({ role: 'user', content: texto });
+    ocupado = true; enviar.disabled = true; cerrarOpciones();
+    burbuja('user', visible || texto); historial.push({ role: 'user', content: texto });
     estado.textContent = 'escribiendo…'; const typing = el('div', 'asis-typing'); typing.append(el('i'), el('i'), el('i')); body.append(typing); bajar();
     try {
       const r = await fetch('/api/asistente', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ messages: historial.slice(-10), estado: estadoTurno }) });
@@ -130,15 +164,16 @@ try {
         // Los datos personales se marcan para que nunca viajen a la IA en los próximos mensajes.
         if (d.privadoUsuario) historial[historial.length - 1].privado = true;
         historial.push({ role: 'assistant', content: d.reply, privado: d.privado === true });
-        const m = burbuja('bot', d.reply);
-        if (d.turno) turnoListo(m, d.turno);
+        // El día, la hora y el nombre ya están en el ticket: esa línea no se repite.
+        if (d.turno) { burbuja('bot', d.reply.split('\n').filter((x) => !x.startsWith(d.turno.texto + 'hs')).join('\n')); turnoListo(d.turno); }
+        else responder(d.reply);
       }
       else if (r.status === 429) burbuja('bot', 'Estás escribiendo muy rápido. Probá de nuevo en unos minutos o escribinos por WhatsApp.', 'wa');
       else burbuja('bot', 'Ahora no pude responderte. Escribinos por WhatsApp y te contestamos a la brevedad.', 'wa');
     } catch (e) {
       typing.remove(); burbuja('bot', 'Ahora no pude responderte. Escribinos por WhatsApp y te contestamos a la brevedad.', 'wa');
     }
-    estado.textContent = 'En línea · asistente virtual con IA'; ocupado = false; enviar.disabled = false; input.focus();
+    estado.textContent = 'Asistente virtual con IA'; ocupado = false; enviar.disabled = false; if (!tactil()) input.focus({ preventScroll: true });
   }
 
   async function saludar() {
@@ -149,13 +184,14 @@ try {
     burbuja('bot', online
       ? '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te puedo sacar un turno o contestarte lo que necesites. ¿En qué te ayudo?'
       : '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp. ¿En qué te ayudo?');
+    sugerencias();
     if (online && !window.GuardarTurno) { const g = document.createElement('script'); g.src = '/assets/guardar-turno.js'; document.head.append(g); }
   }
   function abrir() {
     panel.classList.add('open'); btn.style.display = 'none'; if (!solo) fondo.classList.add('open');
     if (window.matchMedia('(max-width: 640px)').matches && !solo) document.body.classList.add('asis-bloqueado');
     if (!body.childElementCount) { saludar(); }
-    setTimeout(() => { if (!solo) input.focus(); ajustarTeclado(); }, 50);
+    setTimeout(() => { if (!solo) (tactil() ? panel : input).focus({ preventScroll: true }); ajustarTeclado(); }, 50);
     try { window.va && window.va('event', { name: 'asistente_abierto' }); } catch (e) {}
   }
   // iPhone: al abrir el teclado el navegador no achica la página y el encabezado se "va" para arriba.
@@ -163,18 +199,24 @@ try {
   const vv = window.visualViewport;
   function ajustarTeclado() {
     if (!vv || !panel.classList.contains('open') || !window.matchMedia('(max-width: 640px)').matches) return;
-    const m = solo ? 0 : 10; // en el sitio es un pop-up con margen; en /lucia ocupa toda la pantalla
-    panel.style.height = (vv.height - 2 * m) + 'px';
+    const m = solo ? 0 : 10; // en el sitio es una hoja que deja ver un filo de la página; en /lucia ocupa toda la pantalla
+    panel.style.height = (vv.height - m) + 'px';
     panel.style.top = (vv.offsetTop + m) + 'px';
     window.scrollTo(0, 0);
     bajar();
   }
   if (vv) { vv.addEventListener('resize', ajustarTeclado); vv.addEventListener('scroll', ajustarTeclado); }
   function cerrarPanel() {
+    if (solo) return;
     panel.style.height = ''; panel.style.top = ''; panel.classList.remove('open'); fondo.classList.remove('open'); document.body.classList.remove('asis-bloqueado'); btn.style.display = ''; btn.focus(); }
   btn.onclick = abrir; cerrar.onclick = cerrarPanel;
-  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
-  foot.onsubmit = (e) => { e.preventDefault(); const t = input.value; input.value = ''; preguntar(t); };
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarPanel();
+    if (e.key !== 'Tab' || solo) return;
+    const l = [...panel.querySelectorAll('a[href], button:not(:disabled), input')], a = document.activeElement;
+    if (e.shiftKey && (a === l[0] || a === panel)) { e.preventDefault(); l[l.length - 1].focus(); } else if (!e.shiftKey && a === l[l.length - 1]) { e.preventDefault(); l[0].focus(); }
+  });
+  foot.onsubmit = (e) => { e.preventDefault(); if (ocupado) return; const t = input.value; input.value = ''; preguntar(t); };
 
   const fondo = el('div', 'asis-fondo'); fondo.onclick = () => cerrarPanel();
   document.body.append(fondo, btn, panel);

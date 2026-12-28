@@ -1152,7 +1152,9 @@
       fetch(`/api/disponibilidad?modo=dia&date=${hoy}`).then((r) => (r.ok ? r.json() : [])),
       fetch(`/api/gestion/buscar?modo=proximo-bloqueo&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : { date: null })),
       fetch(`/api/gestion/buscar?modo=tareas&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : { sinTelefono: [], sinDni: [], reorganizar: [] })),
-    ]).then(([turnosHoy, huecosHoy, proximoBloqueo, tareas]) => {
+      fetch(`/api/gestion/pacientes?modo=cuentas&key=${encodeURIComponent(gestionKey)}`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]).then(([turnosHoy, huecosHoy, proximoBloqueo, tareas, cuentas]) => {
+      tareas = { ...(tareas || {}), cuentas: Array.isArray(cuentas) ? cuentas : [] };
       const cantidadTurnos = (turnosHoy || []).filter((it) => it.tipo !== 'bloqueo').length;
       const cantidadHuecos = (huecosHoy || []).length;
       document.getElementById('sum-turnos').textContent = cantidadTurnos;
@@ -1215,6 +1217,19 @@
         </div>`;
     }
 
+    // Alguien creó su cuenta con el DNI de un paciente pero no tenía el celular de la ficha.
+    if (t.modo === 'cuenta') {
+      return `
+        <div class="task-item">
+          <div class="task-item-info">
+            <div class="task-item-nombre">¿Es ${escapeHtml(`${t.nombre} ${t.apellido}`.trim())}?</div>
+            <div class="task-item-detalle">Creó su cuenta. DNI ${escapeHtml(t.dni)}, cel. ${escapeHtml(String(t.telefono || '').replace(/^549/, ''))}</div>
+          </div>
+          <button class="task-item-btn task-item-btn-sm" data-task-idx="${i}" data-task-accion="si">Sí</button>
+          <button class="task-item-btn task-item-btn-sm task-item-btn-no" data-task-idx="${i}" data-task-accion="no">No</button>
+        </div>`;
+    }
+
     return `
       <div class="task-item${urgente ? ' urgent' : ''}">
         ${icono}
@@ -1267,7 +1282,8 @@
       }))
       .sort((a, b) => new Date(a.start) - new Date(b.start));
 
-    const items = [...itemsReorganizar, ...itemsFeriados, ...itemsSinTelefono, ...itemsSinDni];
+    const itemsCuentas = (tareas && tareas.cuentas ? tareas.cuentas : []).map((c) => ({ ...c, modo: 'cuenta', start: c.creada }));
+    const items = [...itemsReorganizar, ...itemsCuentas, ...itemsFeriados, ...itemsSinTelefono, ...itemsSinDni];
 
     sidebarTareas = items;
 
@@ -1310,7 +1326,19 @@
     if (t.modo === 'ir-dia') irADia(t.fecha);
     else if (t.modo === 'agregar-dni') irYEditarDni(t);
     else if (t.modo === 'feriado') resolverFeriado(t, accion);
+    else if (t.modo === 'cuenta') resolverCuenta(t, accion);
     else irYEditarTelefono(t);
+  }
+
+  // Sí = ve su historia en la app. No = se borra esa cuenta (la ficha no se toca).
+  async function resolverCuenta(t, accion) {
+    const quien = `${t.nombre} ${t.apellido}`.trim(), si = accion === 'si';
+    const ok = await confirmDialog(si
+      ? { title: `¿Confirmás que es ${quien}?`, message: `Va a poder ver sus turnos y lo que se hizo. Confirmalo solo si sabés que el celular ${String(t.telefono || '').replace(/^549/, '')} es de esa persona.`, confirmLabel: 'Sí, es', cancelLabel: 'Todavía no' }
+      : { title: '¿Borrar esa cuenta?', message: `La cuenta creada como ${quien} deja de funcionar. La ficha no se toca.`, confirmLabel: 'Borrar la cuenta', cancelLabel: 'Volver' });
+    if (!ok) return;
+    try { const r = await afPost({ accion: 'resolver-cuenta', id: t.id, acepta: si }); toast(r.ok ? (si ? 'Listo, ya puede ver su historia.' : 'Cuenta borrada.') : 'No se pudo guardar. Probá de nuevo.'); } catch { toast('No se pudo guardar. Probá de nuevo.'); }
+    cargarResumenSidebar();
   }
 
   // "¿Se atiende este día?" (feature 2026-08-24): Sí = marcador de atendido (no vuelve

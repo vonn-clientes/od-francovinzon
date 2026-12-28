@@ -99,9 +99,11 @@
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
-      const url = new URLSearchParams(location.search), token = url.get('t') || '';
+      const url = new URLSearchParams(location.search), token = url.get('t') || '', persona = url.get('persona') || '';
+      // Con cuenta y todavía sin ficha: los datos se guardan en la cuenta y pasan a la ficha cuando se crea.
+      const conSesion = (accion, x = {}) => fetch('/api/cuenta', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, cache: 'no-store', body: JSON.stringify({ accion, id: persona, ...x }) });
       // Viene de su cuenta: ?cuenta=1, o el navegador lo dice.
-      let deCuenta = url.get('cuenta') === '1';
+      let deCuenta = url.get('cuenta') === '1' || !!persona;
       try { const r = new URL(document.referrer); deCuenta = deCuenta || (r.origin === location.origin && r.pathname.startsWith('/cuenta')); } catch { /* sin referencia */ }
       if (deCuenta) {
         $('volver').hidden = false; document.querySelectorAll('[data-cuenta]').forEach((e) => { e.hidden = false; });
@@ -205,9 +207,9 @@
       async function cargar() {
         mostrar('loading');
         try {
-          const r = await fetch(`/api/gestion/pacientes?modo=autoficha&t=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+          const r = await (persona ? conSesion('datos-leer') : fetch(`/api/gestion/pacientes?modo=autoficha&t=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' }));
           const data = await r.json().catch(() => ({}));
-          if (r.status === 410 || r.status === 401 || data.motivo === 'expirado' || data.error === 'expirado') { mostrar('expired'); return; }
+          if (r.status === 410 || r.status === 401 || data.motivo === 'expirado' || data.error === 'expirado' || data.sesion === false) { mostrar('expired'); return; }
           if (!r.ok || !data.ok || !Array.isArray(data.campos)) throw new Error('respuesta');
           armar(data.campos); avisar(''); mostrar('form-card', false); enganchar();
         } catch { mostrar('network'); }
@@ -224,7 +226,7 @@
         const cambios = {}; editables().forEach((i) => { if (cambio(i)) cambios[i.name] = i.value; });
         const boton = $('save'); guardando = true; boton.setAttribute('aria-disabled', 'true'); boton.replaceChildren(h('span', { cls: 'giro', 'aria-hidden': 'true' }), 'Guardando');
         try {
-          const r = await fetch('/api/gestion/pacientes', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ accion: 'autoficha-guardar', t: token, cambios }) })
+          const r = await (persona ? conSesion('datos-guardar', { cambios }) : fetch('/api/gestion/pacientes', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ accion: 'autoficha-guardar', t: token, cambios }) }))
             .catch(() => { throw new Error('No pudimos conectar. Lo que escribiste sigue acá: probá de nuevo.'); });
           const data = await r.json().catch(() => ({}));
           if (r.status === 410 || r.status === 401 || data.motivo === 'expirado') { mostrar('expired'); return; }
@@ -233,13 +235,13 @@
             if (primero) irA(primero); else avisar('Hay datos para revisar.');
             return;
           }
-          if (!r.ok) throw new Error('No se pudieron guardar los datos. Probá de nuevo.');
+          if (!r.ok || data.ok === false) throw new Error(data.message || 'No se pudieron guardar los datos. Probá de nuevo.');
           editables().forEach((i) => { i.dataset.original = i.value; }); mostrar('done');
         } catch (e) { avisar(e.message); }
         finally { guardando = false; boton.removeAttribute('aria-disabled'); boton.textContent = 'Guardar'; }
       });
       $('retry').addEventListener('click', cargar); $('otra').addEventListener('click', cargar);
-      if (!token) mostrar('expired'); else cargar();
+      if (!token && !persona) mostrar('expired'); else cargar();
     })();
   </script>
 </body>

@@ -100,8 +100,9 @@
     puerta({ titulo: '¿Para quién es el turno?', paso: 1, volver: volverAEntrar }, lista, h('div', { cls: 'pie-puerta' }, boton('enlace', 'Ya tengo cuenta', volverAEntrar)));
   }
   function porDni(msg) {
-    puerta({ titulo: 'Creá tu cuenta', paso: 1, volver: volverAEntrar }, msg,
-      formulario([campo('DNI', { name: 'dni', inputmode: 'numeric', autocomplete: 'off', maxlength: '11' }), cUlt4()], 'Seguir', async (d) => { const r = await pedir('identificar', d); if (!r.ok) return r; pasoFoto(r.token, null, () => porDni()); return null; }));
+    // Cualquiera puede crear su cuenta: alcanza con la foto del DNI.
+    puerta({ titulo: 'Creá tu cuenta', bajada: 'Empezá con una foto del frente de tu DNI, sin reflejos.', paso: 1, volver: volverAEntrar }, msg,
+      cajaDni(async (imagen) => { const t = await pedir('identificar', { libre: true }); if (!t.ok) return t; return trasFoto(await pedir('foto', { token: t.token, imagen })); }));
   }
 
   // La foto del DNI se achica en el teléfono antes de mandarla y no se guarda en ningún lado.
@@ -139,27 +140,51 @@
     visor.addEventListener('click', () => { if (!visor.classList.contains('leyendo')) botones[0].lastChild.click(); });
     return h('div', {}, zona, visor, h('div', {}, botones), h('p', { cls: 't-nota reserva' }, 'La foto no se guarda.'));
   }
+  function trasFoto(r, hijo) {
+    if (r.pide === 'ult4') { pasoUlt4(r.token, (x) => trasFoto(x, hijo), r.libre); return null; }
+    if (r.existe) { entrar(aviso({ message: `Ya tenés una cuenta con ${r.email}. Entrá con ese correo o con tu DNI.` }, true)); return null; }
+    if (r.reiniciar) { porDni(aviso(r)); return null; }
+    if (!r.ok) return r;
+    pasoCorreo(r, hijo); return null;
+  }
   function pasoFoto(token, hijo, atras) {
-    const sigue = (r) => {
-      if (r.pide === 'ult4') return pasoUlt4(r.token, sigue), null;
-      if (r.existe) { entrar(aviso({ message: `Ya tenés una cuenta con ${r.email}. Entrá con ese correo.` }, true)); return null; }
-      if (r.reiniciar) { porDni(aviso(r)); return null; }
-      if (!r.ok) return r;
-      pasoCorreo(r, hijo); return null;
-    };
+    const sigue = (r) => trasFoto(r, hijo);
     puerta({ titulo: hijo ? 'Ahora, tu DNI' : 'Tu DNI', bajada: hijo ? `El tuyo, no el de ${hijo}. El frente, sin reflejos.` : 'El frente, sin reflejos.', paso: 2, volver: atras }, cajaDni(async (imagen) => sigue(await pedir('foto', { token, imagen }))));
   }
-  function pasoUlt4(token, sigue) {
-    puerta({ titulo: 'Confirmá tu celular', bajada: 'El que tiene el consultorio.', paso: 2, volver: volverAEntrar }, formulario([cUlt4()], 'Seguir', async (d) => sigue(await pedir('foto-ult4', { token, ult4: d.ult4 }))));
+  function pasoUlt4(token, sigue, libre) {
+    const nada = libre && boton('enlace', 'No tengo ese número', async () => { nada.disabled = true; const r = await pedir('sin-verificar', { token }); nada.disabled = false; const e = sigue(r); if (e) toast(e.message); });
+    puerta({ titulo: 'Confirmá tu celular', bajada: libre ? 'Ya sos paciente. Es para mostrarte tu historia solo a vos.' : 'El que tiene el consultorio.', paso: 2, volver: volverAEntrar }, formulario([cUlt4()], 'Seguir', async (d) => sigue(await pedir('foto-ult4', { token, ult4: d.ult4 }))), libre && h('div', { cls: 'pie-puerta' }, nada));
   }
   function pasoCorreo(r, hijo) {
-    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), ...cClaveNueva()], 'Crear mi cuenta', async (d) => {
+    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([r.pideTel && campo('Celular', { name: 'telefono', type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', placeholder: '3442 123456' }), cCorreo(), ...cClaveNueva()].filter(Boolean), 'Crear mi cuenta', async (d) => {
       const duda = correoDudoso(d.email); if (duda) return duda;
       const x = await pedir('crear', { ...d, token: r.token });
-      if (x.ok) { await inicio(); if (hijo && yo) agregar(hijo); return null; }
+      if (x.ok) { bienvenida(r.nombre, async () => { await inicio(); if (hijo && yo) agregar(hijo); }); return null; }
       if (x.existe) { entrar(aviso(x, true)); return null; } if (x.reiniciar) { porDni(aviso(x)); return null; }
       return x;
     }));
+  }
+
+  // ---------- Bienvenida: una vez, al crear la cuenta ----------
+  function bienvenida(nombre, seguir) {
+    const P = [
+      [null, `¡Listo, ${nombre}! Te damos la bienvenida a Mi Consultorio`, 'Desde ahora tenés todo lo de tu boca en un solo lugar.'],
+      ['calendario', 'Tus turnos, sin llamar', 'Sacá, cambiá o confirmá tu turno a la hora que quieras.'],
+      ['diente', 'Tu boca, explicada', 'Mirá qué se te hizo, en qué diente y cuándo te toca volver.'],
+      ['familia', 'También para tus hijos', 'Sumalos a tu cuenta y llevá los turnos de todos juntos.'],
+    ];
+    let i = 0;
+    const fin = (b) => { b.disabled = true; seguir(); };
+    const ver = () => {
+      const [ic, t, d] = P[i], ultimo = i === P.length - 1, titulo = h('h1', { cls: 't-grande', tabindex: '-1' }, t);
+      document.body.classList.add('afuera'); nav.replaceChildren(); $('avisos').replaceChildren(); document.title = 'Bienvenida | Od. Franco Vinzón';
+      app.replaceChildren(h('div', { cls: 'puerta bienvenida entra' },
+        h('div', { cls: 'bv-cuerpo' }, ic ? h('span', { cls: 'bv-ico' }, I(ic)) : h('img', { cls: 'bv-ico', src: '/assets/app/icono-192.png', alt: '', width: 88, height: 88 }), titulo, h('p', { cls: 'bajada' }, d)),
+        h('div', { cls: 'bv-puntos', 'aria-hidden': 'true' }, P.map((_, n) => h('i', { cls: n === i ? 'ahora' : '' }))), h('span', { cls: 'oculto' }, `${i + 1} de ${P.length}`),
+        boton('btn ancho', ultimo ? 'Empezar' : 'Seguir', (e) => { if (ultimo) fin(e.currentTarget); else { i += 1; ver(); } }), !ultimo && boton('enlace gris', 'Saltar', (e) => fin(e.currentTarget))));
+      scrollTo(0, 0); titulo.focus({ preventScroll: true });
+    };
+    ver();
   }
 
   // ---------- Adentro ----------
@@ -280,6 +305,12 @@
       h('div', { cls: 'grupo', style: 'margin-top:12px' }, filaLink('Cómo llegar', 'Ameghino 410', MAPA), filaLink(quien[0], null, quien[1])));
     return boton('fila', [h('span', { cls: 'cuerpo-fila' }, 'El consultorio'), h('span', { cls: 'der' }, estado()), I('chevron', 'chev')], ver);
   }
+  // Lo que falta para tener todo en regla: verificación de identidad o datos por completar.
+  function tarjetaPendiente() {
+    if (datos.porVerificar) return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, 'Falta confirmar que sos vos'), h('p', { cls: 't-sec' }, 'Ya podés sacar turnos. Tu historia aparece cuando el consultorio lo confirme.'), h('a', { cls: 'btn suave ancho', href: `${WA}?text=${encodeURIComponent('Hola! Creé mi cuenta en Mi Consultorio y necesito que confirmen que soy yo.')}`, ...afuera }, 'Avisar al consultorio'));
+    if (!datos.faltan) return null;
+    return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, esYo() ? 'Completá tus datos' : `Completá los datos de ${persona().nombre}`), h('p', { cls: 't-sec' }, datos.faltan === 1 ? 'Falta un dato. Así no los tenés que dar en el consultorio.' : `Faltan ${datos.faltan}. Así no los tenés que dar en el consultorio.`), boton('btn suave ancho', 'Completar', (e) => verDatos(persona(), e.currentTarget)));
+  }
   function tarjetaOrto() {
     const o = datos.boca?.ortodoncia; if (!o) return null;
     const meses = o.desde ? Math.max(0, Math.round((Date.parse(hoy()) - Date.parse(o.desde)) / 2629800000)) : 0, dato = (k, v) => h('div', {}, h('dt', {}, k), h('dd', { cls: 'num' }, v));
@@ -288,7 +319,7 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, hist = datos.boca?.historia || [], sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, t ? pase(t) : sinTurno(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, tarjetaPendiente(), t ? pase(t) : sinTurno(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
       (hist.length > 0 || sola) && h('div', { cls: 'pila' }, hist.length > 0 && h('section', {}, h('div', { cls: 'con-link' }, h('h2', { cls: 't-titulo' }, 'Lo último que hicimos'), boton('enlace', 'Ver todo', () => irA('boca'), { 'aria-label': 'Ver todo lo que hicimos' })), h('ul', { cls: 'grupo' }, hist.slice(0, 3).map(visita))),
         sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo', () => agregar()))));
   }
@@ -364,7 +395,7 @@
   // ---------- Cuenta ----------
   async function verDatos(p, b) {
     b.disabled = true; const r = await pedirAdentro('datos', { id: p.id }); b.disabled = false; if (!r) return;
-    if (r.ok) location.href = r.link + '&cuenta=1'; else cartel('Datos personales', p.id !== 'yo' && /primera visita/.test(r.message) ? `Los datos de ${p.nombre} se cargan en su primera visita.` : r.message);
+    if (r.ok) location.href = r.link + '&cuenta=1'; else cartel('Datos personales', r.message);
   }
   const filaAccion = (t, click, cls = '') => boton(`fila ${cls}`, [h('span', { cls: 'cuerpo-fila' }, t), !cls && I('chevron', 'chev')], click);
   function verCuenta() {

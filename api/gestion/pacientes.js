@@ -78,6 +78,7 @@ import { debeIntentarLecturaSupabase, fichaSupabaseFresca } from '../../lib/lect
 import { aplicarEnSupabase, fusionarEnSupabase, escrituraPrimariaActiva, ejecutarEscrituraPrimaria } from '../../lib/escrituraPrimaria.js';
 import { buscarPacientesSupabase, listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { crearFichaSupabase } from '../../lib/crearFichaSupabase.js';
+import { cuentasPorVerificar, resolverCuenta } from '../../lib/cuentas.js';
 import { guardarRecetaSupabase, listarRecetasSupabase, descargarRecetaSupabase, guardarTemporalReceta, leerTemporalReceta, borrarTemporalReceta } from '../../lib/recetasSupabase.js';
 import { saludSupabase } from '../../lib/consolidadosSupabase.js';
 import { crearRespaldoDiario } from '../../lib/respaldoSupabase.js';
@@ -243,7 +244,12 @@ export default async function handler(req, res) {
       if (req.query.modo === 'telefono') return await obtenerTelefonoFicha(req, res);
       if (req.query.modo === 'mapeos') return await obtenerMapeos(req, res);
       if (req.query.modo === 'cumpleanos-hoy') return await cumpleanosHoy(req, res);
+      if (req.query.modo === 'cuentas') return res.status(200).json(await cuentasPorVerificar());
       return res.status(400).json({ error: 'modo inválido' });
+    }
+    if (req.method === 'POST' && req.body.accion === 'resolver-cuenta') {
+      if (!claveValida(req.body.key)) return res.status(401).json({ error: 'unauthorized' });
+      return res.status(200).json(await resolverCuenta(req.body.id, req.body.acepta === true));
     }
 
     if (req.method === 'POST' && req.body.accion === 'subir-foto') {

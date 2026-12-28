@@ -52,3 +52,9 @@ test('control: ajuste a las 4 semanas con ortodoncia, 6 meses sin ella', () => {
   assert.deepEqual(proximoControl(h, { sup: true }, { hoy: '2026-12-27', tieneTurno: false }), { motivo: 'ajuste', texto: 'ajuste de ortodoncia', desde: '2026-11-29', vencido: true });
   assert.equal(proximoControl(h, {}, { hoy: '2026-12-27', tieneTurno: false }).vencido, false); assert.equal(proximoControl(h, {}, { hoy: '2026-12-27', tieneTurno: true }), null);
 });
+
+test('ortodoncia: cuenta los ajustes desde la última colocación y desaparece si se retiró', () => {
+  const m = [['01/02/2024', 'Armado de ortodoncia superior e inferior'], ['10/03/2024', 'Ajuste de ortodoncia'], ['12/04/2024', 'Ajuste de ortodoncia']].map(([fecha, tratamiento]) => ({ fecha, tratamiento, debe: '1' }));
+  assert.deepEqual(bocaDePaciente({ movimientos: m }).ortodoncia, { desde: '2024-02-01', ajustes: 2, ultimo: '2024-04-12' });
+  assert.equal(bocaDePaciente({ movimientos: [{ fecha: '20/03/2026', tratamiento: 'Limpieza' }] }).ortodoncia, null);
+});

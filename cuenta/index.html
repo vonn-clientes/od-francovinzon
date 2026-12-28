@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Mi Consultorio">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -78,6 +79,10 @@
   /* Próximo turno: cuándo en una línea, el lugar en una fila y qué hacer. */
   .cuando { padding: 13px 16px 12px; } .cuando .linea { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .cuando h2 { min-width: 0; font-size: 19px; font-weight: 600; letter-spacing: -.018em; } .cuando strong { flex: none; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; } .cuando .linea.chica { gap: 8px; } .confirmado { flex: none; font-size: 14px; color: var(--ok); } .cuando .nota-aviso { margin-top: 4px; }
   .lugar { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; } .lugar::before, .lugar::after { content: ''; position: absolute; left: 16px; right: 0; height: 1px; background: var(--linea); } .lugar::before { top: 0; } .lugar::after { bottom: 0; }
+  .voy { padding: 12px 16px 0; } .en-hoja .voy { padding: 12px 0 0; } .voy + .acciones .btn:first-child { background: var(--marca-suave); color: var(--marca); }
+  .orto { padding: 14px 16px; } .orto dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; margin-top: 10px; } .orto dt { font-size: 13px; color: var(--texto-2); } .orto dd { font-size: 17px; font-weight: 600; letter-spacing: -.014em; }
+  .estado { display: inline-flex; align-items: center; gap: 7px; } .estado i { width: 8px; height: 8px; border-radius: 50%; background: #A9B3C1; } .estado.abierto i { background: var(--ok); }
+  .horas { display: grid; grid-template-columns: 1fr auto; gap: 9px 16px; padding: 14px 16px; font-size: 15px; } .horas dd { text-align: right; color: var(--texto-2); } .horas .hoy { font-weight: 600; color: var(--texto); }
   .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 16px; } .acciones .btn { min-height: 44px; padding: 0 6px; font-size: 15px; } .en-hoja .cuando { padding: 0 0 14px; } .en-hoja .lugar { padding: 0; } .en-hoja .lugar::before, .en-hoja .lugar::after { left: 0; } .en-hoja .acciones { padding: 14px 0 0; }
   .vacio { padding: 13px 16px 14px; } .vacio .btn { margin-top: 12px; } .vacio p { margin-top: 1px; }
 
@@ -116,6 +121,7 @@
 </style>
 </head>
 <body class="afuera">
+<div class="franja-app" aria-hidden="true"></div>
 <main id="app"></main>
 <aside class="retrato" aria-hidden="true"><img src="/assets/consultorio-exterior.jpg" alt="" loading="lazy"></aside>
 <nav class="barra" id="nav" aria-label="Secciones"></nav>
@@ -127,6 +133,7 @@
 <script src="/assets/limpieza.js"></script>
 <script src="/assets/odontograma-graficos.js"></script>
 <script src="/assets/odontograma.js"></script>
+<script src="/assets/correo.js"></script>
 <script src="/cuenta/instalar.js"></script>
 <script src="/cuenta/cuenta.js"></script>
 </body>

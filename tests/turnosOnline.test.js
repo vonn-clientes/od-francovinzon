@@ -121,7 +121,8 @@ test('nombre de una ficha con otro DNI: pide revisar, no dice por qué, y queda 
   await c.di({}); await c.di(v('mi')); await c.di('30111223'); await c.di('3442555666');
   let r = await c.di('juana perez');
   assert.match(r.mensajes[0], /está bien tu DNI\? Me pasaste 30\.111\.223/); assert.ok(!r.mensajes[0].includes('30.111.222'));
-  await c.di(v('si')); r = await c.di(v('consulta')); await c.di(v(String(r.opciones[0].ini)));
+  r = await c.di(v('si')); assert.deepEqual(r.datos.map((x) => x.v), ['3442 55-5666']); await c.di(v('si'));
+  r = await c.di(v('consulta')); await c.di(v(String(r.opciones[0].ini)));
   assert.deepEqual(c.creados[0].revisar, ['dni']);
 });
 
@@ -134,7 +135,7 @@ test('si corrige el DNI, lo reconoce sin volver a pedir todo', async () => {
 
 test('paciente nuevo que pide un implante: primero va una consulta', async () => {
   const c = mesa();
-  await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di('Ana Ruiz');
+  await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di('Ana Ruiz'); await c.di(v('si'));
   let r = await c.di('quiero ponerme un implante');
   assert.match(r.mensajes[0], /consulta/); assert.ok(r.opciones.length);
   r = await c.di(v(String(r.opciones[1].ini)));
@@ -247,16 +248,54 @@ test('reconocer al paciente: por todos los medios antes de darlo por nuevo', () 
 test('un paciente viejo con el DNI mal escrito no queda como nuevo; alguien que no está, sí', async () => {
   const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('30111322'); await a.di('3442111222');
   let r = await a.di('Juana Peres'); assert.match(r.mensajes[0], /está bien tu DNI/); await a.di(v('si')); r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
-  assert.equal(a.creados[0].nuevo, false); assert.deepEqual(a.creados[0].revisar, ['dni']);
-  const b = mesa(); r = await b.di({}); assert.ok(!r.botones.some((x) => /nuevo/i.test(x.t))); await b.di(v('mi')); await b.di('45222333'); await b.di('3442123456'); await b.di('Ana Ruiz'); r = await b.di(v('consulta')); await b.di(v(String(r.opciones[0].ini)));
+  assert.equal(a.creados[0].nuevo, false); assert.deepEqual(a.creados[0].revisar, ['dniFicha']); assert.equal(a.creados[0].dni, '30111222'); assert.equal(a.creados[0].dniEscrito, '30111322');
+  const b = mesa(); r = await b.di({}); assert.ok(!r.botones.some((x) => /nuevo/i.test(x.t))); await b.di(v('mi')); await b.di('45222333'); await b.di('3442123456'); r = await b.di('Ana Ruiz'); assert.deepEqual(r.datos.map((x) => x.v), ['Ana Ruiz', '45.222.333', '3442 12-3456']); await b.di(v('si')); r = await b.di(v('consulta')); await b.di(v(String(r.opciones[0].ini)));
   assert.equal(b.creados[0].nuevo, true); assert.deepEqual(b.creados[0].revisar, []);
 });
 
 test('nombre y apellido por separado: dos casilleros en la web, dos mensajes con Lucía', async () => {
   const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('45222333'); await a.di('3442123456');
-  await a.di({ nombre: 'ana maría', apellido: 'de la ruiz' }); let r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
+  await a.di({ nombre: 'ana maría', apellido: 'de la ruiz' }); await a.di(v('si')); let r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
   assert.equal(a.creados[0].nombre, 'Ana María De La Ruiz'); assert.equal(a.creados[0].pila, 'Ana María'); assert.equal(a.creados[0].apellido, 'De La Ruiz');
   const b = mesa(); await b.di('quiero una consulta', 'lucia'); r = await b.di('el 4', 'lucia'); await b.di('45222333', 'lucia'); r = await b.di('3442123456', 'lucia'); assert.equal(r.pide, 'nombre');
   r = await b.di('soy Ana Ruiz', 'lucia'); assert.equal(r.pide, 'apellido'); r = await b.di('Ruiz', 'lucia');
-  assert.ok(r.turno); assert.equal(b.creados[0].nombre, 'Ana Ruiz'); assert.equal(b.creados[0].pila, 'Ana');
+  assert.match(r.mensajes[0], /DNI 45\.222\.333\nCelular 3442 12-3456/); r = await b.di('si, esta todo bien', 'lucia'); assert.ok(r.turno); assert.equal(b.creados[0].nombre, 'Ana Ruiz'); assert.equal(b.creados[0].pila, 'Ana');
+});
+
+test('celular mal escrito: con DNI y nombre lo reconoce, relee el celular y no muestra el guardado', async () => {
+  const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111223');
+  let r = await c.di('Juana Perez'); assert.match(r.mensajes[0], /celular/); assert.deepEqual(r.datos.map((x) => x.v), ['3442 11-1223']); assert.ok(!JSON.stringify([r.mensajes, r.datos]).includes('1222'));
+  r = await c.di(v('tel')); assert.equal(r.pide, 'tel'); r = await c.di('3442111222');
+  assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nivel, 'tel'); assert.equal(c.estado.fichaId, 'sb-1'); assert.deepEqual(c.estado.revisar, []);
+  const d = mesa(); await d.di({}); await d.di(v('mi')); await d.di('30111222'); await d.di('3442999888'); await d.di('Juana Perez'); r = await d.di(v('si'));
+  assert.equal(r.pide, 'motivo'); assert.equal(d.estado.fichaId, 'sb-1'); assert.deepEqual(d.estado.revisar, ['cel']); // celular nuevo de verdad
+});
+test('característica mal: si el resto coincide, se guarda el celular bueno', async () => {
+  const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3424111222'); await c.di(v('si'));
+  assert.equal(c.estado.tel, '3442111222');
+  assert.match((await (async () => { const d = mesa(); await d.di({}); await d.di(v('mi')); await d.di('30111222'); return d.di('4442111222'); })()).mensajes[0], /Revisá el celular/);
+});
+test('nombre mal escrito con el DNI bien: es la misma persona', async () => {
+  const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('28333444'); await c.di('3442333445'); await c.di('Carlos Gomes'); const r = await c.di(v('si'));
+  assert.equal(r.pide, 'motivo'); assert.equal(c.estado.fichaId, 'sb-2');
+});
+test('hermanos: mismo celular y DNI seguido nunca se unen', () => {
+  const F = [{ nombre: 'Martin Lopez', dni: '50111222', tel: '3442111222', fichaId: 'm' }];
+  const x = buscarConocido({ nombre: 'Martina Lopez', dni: '50111223', tel: '3442111222' }, F); assert.ok(!x?.casi && !x?.seguro);
+  const y = buscarConocido({ nombre: 'Martina Lopez', dni: '50111223', tel: '3442111222' }, [{ ...F[0], dni: '' }]); assert.ok(!y?.seguro);
+  assert.equal(buscarConocido({ nombre: 'Martín López', dni: '50111223', tel: '3442111221' }, F).casi, true);
+});
+test('datos releídos: corrige uno sin perder los otros; Lucía entiende con palabras o con el número nuevo', async () => {
+  const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di({ nombre: 'Ana', apellido: 'Ruiz' });
+  let r = await c.di(v('no')); assert.deepEqual(r.botones.map((b) => b.v), ['dni', 'tel', 'nombre']); r = await c.di(v('dni')); assert.equal(r.pide, 'dni');
+  r = await c.di('45222334'); assert.equal(r.datos[1].v, '45.222.334'); assert.equal(r.datos[0].v, 'Ana Ruiz'); r = await c.di(v('si')); assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nuevo, true);
+  const l = mesa(); await l.di('quiero una consulta', 'lucia'); await l.di('el 4', 'lucia'); await l.di('45222333', 'lucia'); await l.di('3442123456', 'lucia'); await l.di('Ana', 'lucia'); await l.di('Ruiz', 'lucia');
+  r = await l.di('no, el celular es 3442123457', 'lucia'); assert.match(r.mensajes[0], /3442 12-3457/); r = await l.di('no el dni esta mal', 'lucia'); assert.equal(r.pide, 'dni');
+  r = await l.di('45222339', 'lucia'); r = await l.di('esta todo bien', 'lucia'); assert.ok(r.turno); assert.equal(l.creados[0].tel, '3442123457'); assert.equal(l.creados[0].dni, '45222339');
+});
+
+test('correo mal escrito: se sugiere el bueno y no se toca uno que está bien', async () => {
+  const { readFile } = await import('node:fs/promises'); const w = {}; new Function('window', 'document', 'HTMLInputElement', await readFile(new URL('../assets/correo.js', import.meta.url), 'utf8'))(w, { addEventListener() {} }, class {});
+  for (const [mal, bien] of [['ana@gmial.com', 'ana@gmail.com'], ['ana@gmail.con', 'ana@gmail.com'], ['ana@gmail', 'ana@gmail.com'], ['ana@hotmal.com', 'ana@hotmail.com'], ['ana@yahoo.com.a', 'ana@yahoo.com.ar'], ['ana ruiz@gmail.com', 'anaruiz@gmail.com'], ['ana,r@gmail,com', 'ana.r@gmail.com'], ['anagmail.com', 'ana@gmail.com'], ['ana@estudio.con', 'ana@estudio.com']]) assert.equal(w.Correo.sugerir(mal), bien, mal);
+  for (const ok of ['ana@gmail.com', 'ana@yahoo.com.ar', 'ana@uade.edu.ar', 'ana@vonn.com.ar', 'ana@estudiovinzon.com', 'ana@mail.com', 'ana@hotmail.es', 'ana@live.com.ar', 'ana@inta.gob.ar', '']) assert.equal(w.Correo.sugerir(ok), '', ok);
 });

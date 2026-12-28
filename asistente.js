@@ -134,9 +134,14 @@ try {
     const b = el('button', 'asis-accion', 'Guardar mi turno'); b.type = 'button';
     b.onclick = () => { if (window.GuardarTurno) window.GuardarTurno.abrir(t); };
     pie.append(b);
-    if (t.codigo) { const c = el('a', 'asis-accion asis-accion-2', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo; pie.append(c); }
     if (t.datos) { const a = el('a', 'asis-accion asis-accion-2', 'Revisar mis datos'); a.href = t.datos; a.target = '_blank'; a.rel = 'noopener'; pie.append(a); }
-    caja.append(pie); body.append(caja); bajar();
+    caja.append(pie); body.append(caja);
+    if (t.codigo) {
+      const k = el('div', 'asis-ticket asis-cuenta'), c = el('a', 'asis-accion', 'Crear mi cuenta'); c.href = '/cuenta/#c=' + t.codigo;
+      k.append(el('b', '', 'Creá tu cuenta'), el('p', '', 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tus hijos.'), c); body.append(k);
+      window.addEventListener('turno-hoja-cerrada', () => k.scrollIntoView({ block: 'end', behavior: 'smooth' }), { once: true });
+    }
+    bajar();
     setTimeout(() => { if (window.GuardarTurno) window.GuardarTurno.abrir({ ...t, ultimoPaso: true }); }, 1400);
     try { if (typeof gtag === 'function') gtag('event', 'turno_online', { origen: 'lucia' }); } catch (e) {}
   }

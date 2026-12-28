@@ -50,18 +50,18 @@
       cuerpo.push(cab('Agregá Mi Consultorio a tu pantalla de inicio', 'En el celular, tu cuenta se usa como una aplicación.'));
       if (pedido) cuerpo.push(btn('Agregar a mi celular', async (b) => { const p = pedido; pedido = null; b.disabled = true; p.prompt(); const r = await p.userChoice.catch(() => null); if (r?.outcome === 'accepted') instalada = true; pintar(); }));
       else cuerpo.push(ol(ios ? pasosIos() : pasosAndroid()));
-      cuerpo.push(el('p', 't-nota ap-nota', ios ? 'Después abrila desde el ícono nuevo. La primera vez te pide tu correo y tu contraseña.' : '¿Ya la agregaste? Abrila desde el ícono en tu pantalla de inicio.'));
+      cuerpo.push(el('p', 't-nota ap-nota', ios ? `Después abrila desde el ícono nuevo. La primera vez entrás con tu contraseña y ${correo ? `el correo ${correo}` : 'tu correo'}, o con tu DNI.` : '¿Ya la agregaste? Abrila desde el ícono en tu pantalla de inicio.'));
     }
     const a = el('a', 'enlace', 'Necesito ayuda'); a.href = WA; a.target = '_blank'; a.rel = 'noopener';
     const s = el('button', 'enlace gris', 'Cerrar sesión'); s.type = 'button'; s.onclick = () => alSalir();
     cuerpo.push(el('div', 'ap-pie', a, s)); dlg.replaceChildren(...cuerpo); dlg.querySelector('#ap-t').focus({ preventScroll: true });
   }
-  let alSalir = () => {};
+  let alSalir = () => {}, correo = '';
   window.Instalar = {
     enApp,
     hace_falta: () => (ios || android) && !enApp(),
-    abrir(salir) {
-      alSalir = salir;
+    abrir(salir, email = '') {
+      alSalir = salir; correo = email;
       if (!dlg) {
         dlg = el('dialog', 'hoja ap'); dlg.setAttribute('aria-labelledby', 'ap-t'); document.body.append(dlg);
         dlg.addEventListener('cancel', (e) => e.preventDefault()); // ni con el botón atrás ni con Escape

@@ -1,3 +1,7 @@
+## 2026-12-28 (2) — Lucía: guardar turno y respuestas de la gente
+- "Guardar mi turno" abría la ventana detrás del chat; ahora queda adelante.
+- Entiende "sisi", "yess", "ajá", "nono", 👍 y parecidos. Si no entiende un sí o no, vuelve a preguntar en vez de dejarle la respuesta a la IA, y nunca da por hecho un turno que todavía no se sacó.
+
 ## 2026-12-28 — La ficha asignada a un turno queda para siempre
 - Antes, al recargar /gestion se volvía a deducir por nombre + teléfono y se podía perder (y además se pisaba el nombre en el registro). Ahora la asignación a mano se guarda en `consultorio.vinculos_ficha` (`lib/vinculosFicha.js`, `supabase/vinculos_ficha.sql`): vale para ese turno y para los próximos de la misma persona, y sobrevive a la fusión de fichas.
 

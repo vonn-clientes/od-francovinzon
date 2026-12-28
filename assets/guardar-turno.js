@@ -3,7 +3,7 @@
 (() => {
   if (window.GuardarTurno) return;
   const css = `
-  .gt-fondo{position:fixed;inset:0;z-index:200;background:rgba(20,35,60,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s ease}
+  .gt-fondo{position:fixed;inset:0;z-index:2147483000;background:rgba(20,35,60,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s ease}
   .gt-fondo.on{opacity:1}
   .gt-hoja{width:min(460px,100%);background:#fff;border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(24px);transition:transform .22s cubic-bezier(.2,.8,.2,1);font-family:Inter,-apple-system,'Segoe UI',Roboto,sans-serif;color:#22344d}
   .gt-fondo.on .gt-hoja{transform:none}

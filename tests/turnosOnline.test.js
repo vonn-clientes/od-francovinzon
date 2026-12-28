@@ -224,3 +224,10 @@ test('modo prueba en la web publicada: solo con la clave del panel', async () =>
   assert.equal(await ver(''), false); assert.equal(await ver('otra'), false); assert.equal(await ver(process.env.GESTION_KEY), true);
   assert.equal(esPrueba(), false);
 });
+
+test('sí y no como los escribe la gente', async () => {
+  const { esSi, esNo } = await import('../lib/charlaTurnos.js');
+  for (const t of ['sisi', 'siii', 'Yess', 'sip', 'ajá', 'okey', '👍', 'si, soy yo', 'ya la tuve']) assert.equal(esSi(t), true, t);
+  for (const t of ['nono', 'nah', 'todavía no', 'no pero ya hablé']) assert.equal(esNo(t), true, t);
+  for (const t of ['siempre me duele', 'nose', 'sigo con dolor', 'noviembre', 'sirve el martes?']) { assert.equal(esSi(t), false, t); assert.equal(esNo(t), false, t); }
+});

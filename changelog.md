@@ -11,6 +11,15 @@
 
 # Changelog
 
+
+## 2026-12-27 — Turnos online conversando (/turnos y Lucía)
+- `lib/motorTurnos.js`: reglas de Ayelén (franjas por tratamiento, sobreturnos con tope 2/día y 5/semana, sin 24/25/31-12, sin días cercanos vacíos, ajuste cada 4 semanas, aviso mínimo de 2 h). Puro y con pruebas.
+- `lib/charlaTurnos.js`: la conversación, una sola para /turnos (botones) y Lucía (charla libre). `lib/turnosOnline.js` la conecta con la agenda; el estado viaja cifrado.
+- `api/reservar.js`: `accion: 'charla'` reemplaza la creación directa. Nuevo `opciones-mover`; mover y cancelar desde el link hasta 1 hora antes; `?codigo=X&ics=1` para el calendario del iPhone.
+- `api/asistente.js`: Lucía saca turnos. DNI, celular y nombre NUNCA se mandan a la IA (`lib/ia.js`).
+- El interruptor de /admin → Reserva online sigue mandando: pausada, todo queda como antes.
+- Vista previa de Vercel: lee la agenda real pero no escribe nada (`esPrueba()`). En la web publicada, `/turnos/?prueba=1` y `/lucia/?prueba=1` hacen lo mismo, solo en una pestaña con el panel abierto.
+
 ## 2026-12-27 (2) — Ficha a todo el ancho, motivos en ítems, corrección del odontograma y arreglos de QA
 - Ficha: el resumen del día se oculta al ver una ficha; Datos del paciente arriba (plegable con resumen); Movimientos a todo el ancho con el odontograma al costado (≥1200px).
 - Motivo como lista de ítems (trabajo + piezas + caras/arcada); texto limpio y original en "ver texto". Montos en cero se muestran vacíos.

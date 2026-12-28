@@ -199,3 +199,8 @@ body:not(.asis-solo) .asis-head { padding-top: 8px; }
 .asis-msg { overflow-wrap: anywhere; }
 html:has(.asis-solo), .asis-solo { overflow: hidden; touch-action: pan-y; max-width: 100vw; }
 .asis-body { overflow-x: clip; }
+
+/* Turno sacado con Lucía: guardar en el calendario y revisar datos */
+.asis-accion { display: inline-block; margin: 8px 6px 2px 0; padding: 10px 16px; border: 0; border-radius: 999px; background: #1E3A5F; color: #fff !important; font: inherit; font-weight: 600; font-size: .9rem; line-height: 1.2; text-decoration: none !important; cursor: pointer; }
+.asis-accion-2 { background: #fff; color: #1E3A5F !important; box-shadow: inset 0 0 0 1.5px #1E3A5F; }
+.asis-accion:focus-visible { outline: 3px solid #D4A24C; outline-offset: 2px; }

@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 
 const leer = (r) => readFileSync(new URL(r, import.meta.url), 'utf8');
 
-test('reservar.js: la reserva online pausada se corta en el servidor antes de crear el turno', () => {
+test('reservar.js: la reserva online pausada se corta en el servidor antes de conversar o agendar', () => {
   const src = leer('../api/reservar.js');
-  const iPausa = src.indexOf('await obtenerReservaOnlinePausada()');
-  const iCrear = src.indexOf("escribirAgendaRpc('consultorio_agenda_crear_turno'");
-  const iCrearGoogle = src.indexOf('await crearTurno(calendar');
+  const iPausa = src.indexOf("return res.status(200).json({ pausada: true })");
   assert.ok(iPausa > 0, 'falta el chequeo de pausa');
-  assert.ok(iPausa < iCrear && iPausa < iCrearGoogle, 'el chequeo debe ir antes de crear el turno');
-  // Mover/cancelar/obtener/confirmar siguen funcionando aunque esté pausada (se resuelven antes).
+  assert.ok(iPausa < src.indexOf('await charlar('), 'el chequeo debe ir antes de la charla');
+  // Ya no se puede crear un turno mandando fecha y hora directo: solo la charla, que aplica las reglas.
+  assert.ok(!src.includes('consultorio_agenda_crear_turno'));
   assert.ok(src.indexOf("accion === 'cancelar'") < iPausa);
+  assert.match(leer('../lib/turnosOnline.js'), /obtenerReservaOnlinePausada\(\)/);
 });
 
 test('admin.js: los cobros en dólares no se suman a los pesos', () => {

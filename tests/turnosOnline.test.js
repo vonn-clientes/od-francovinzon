@@ -1,0 +1,226 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+process.env.GESTION_KEY ||= 'clave-de-prueba';
+const M = await import('../lib/motorTurnos.js');
+const { charlar, eleccionDeTexto, mismoTelefono } = await import('../lib/charlaTurnos.js');
+
+const AHORA = Date.parse('2026-12-27T19:45:00-03:00'); // domingo
+const schedule = { 0: [], 1: [['08:00', '15:00']], 2: [['08:00', '12:00'], ['15:00', '19:00']], 3: [['08:00', '15:00']], 4: [['08:00', '15:00']], 5: [['08:00', '12:00']], 6: [] };
+// Días como los de la agenda real: horarios ocupados ("s" = sobreturno). Pacientes inventados.
+const DIAS = {
+  '2026-12-28': '08:00 08:30 08:45s 09:00 09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30 14:00 14:30',
+  '2026-12-29': '08:00 08:30 09:00 09:30 10:00 10:30 11:00 11:30 15:00 15:30 16:00 16:30 17:00 17:30 18:00 18:15s 18:30',
+  '2026-12-30': '08:00 08:30 09:00 09:30 10:00 10:30 11:00 11:15s 11:30 12:00 12:30 13:00 13:30 14:00 14:30',
+  '2027-01-04': '08:00 08:30 09:00 09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30',
+  '2027-01-05': '08:00 08:30 09:00 09:30 10:30 11:00 11:30 15:00 15:30 16:00 16:30 17:00 17:30 18:30',
+  '2027-01-06': '08:00 08:30 09:00 09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00',
+  '2027-01-08': '08:00 08:30 09:00 09:30 10:00 11:00 11:30',
+  '2027-01-12': '08:00 08:30 09:00 09:30 10:00 10:30 11:00 15:00 15:30 16:00 16:30 17:00 17:30 18:00',
+};
+const turnos = () => Object.entries(DIAS).flatMap(([d, l]) => l.split(' ').map((h) => { const s = h.endsWith('s'); const ini = M.aMs(d, h.slice(0, 5)); return { ini, fin: ini + (s ? 15 : 30) * M.MIN, tipo: s ? 'sobreturno' : 'turno' }; }));
+const bloqueos = [{ ini: M.aMs('2027-01-01'), fin: M.aMs('2027-01-02') }];
+const agenda = (extra = []) => M.prepararAgenda({ turnos: [...turnos(), ...extra], bloqueos, schedule });
+
+test('nunca ofrece 24, 25 ni 31/12, ni un día cercano sin turnos, ni bloqueos', () => {
+  for (const motivo of Object.keys(M.MOTIVOS)) {
+    const { normales, sobres } = M.horariosValidos(agenda(), { motivo, ahora: AHORA });
+    const dias = new Set([...normales, ...sobres].map((h) => h.fecha));
+    for (const d of ['2026-12-31', '2027-01-01', '2027-01-07']) assert.ok(!dias.has(d), `${motivo} ofreció ${d}`);
+  }
+});
+
+test('nunca pisa un turno, respeta horario de atención y franja de cada tratamiento', () => {
+  const ag = agenda();
+  for (const [motivo, def] of Object.entries(M.MOTIVOS)) {
+    const { normales } = M.horariosValidos(ag, { motivo, ahora: AHORA });
+    assert.ok(normales.length > 10, motivo);
+    for (const h of normales) {
+      assert.ok(!turnos().some((t) => t.tipo === 'turno' && t.ini < h.fin && t.fin > h.ini));
+      const hh = M.horaDe(h.ini);
+      if (['conducto', 'armado'].includes(motivo)) assert.ok(hh >= '09:00' && hh < '17:00', `${motivo} ${hh}`);
+      if (motivo === 'extraccion') assert.ok(hh < '17:00');
+      if (motivo === 'corona') assert.ok(hh < '12:00' || new Date(h.ini - 3 * 3600e3).getUTCDay() === 2);
+      assert.ok(def.agenda);
+    }
+  }
+});
+
+test('sobreturno: adelanta 3 días o más, a los :15/:45 y con topes de 2 por día y 5 por semana', () => {
+  const ops = M.elegirOpciones(agenda(), { motivo: 'arreglo', ahora: AHORA });
+  assert.equal(ops.length, 3);
+  assert.equal(ops[0].tipo, 'sobreturno');
+  assert.ok(['15', '45'].includes(M.horaDe(ops[0].ini).slice(3)));
+  assert.equal(M.diaDe(ops[0].ini), '2026-12-28');
+  assert.equal(ops.filter((o) => o.tipo === 'sobreturno').length, 1);
+  assert.equal(M.textoTurno(ops[1].ini, AHORA), 'lunes 4 de enero a las 14:00');
+  // Con 2 más esa semana se llega a 5: no se ofrece ninguno.
+  const s = (d, h) => { const ini = M.aMs(d, h); return { ini, fin: ini + 15 * M.MIN, tipo: 'sobreturno' }; };
+  const llena = agenda([s('2026-12-29', '09:15'), s('2026-12-30', '08:15')]);
+  assert.equal(M.horariosValidos(llena, { motivo: 'arreglo', ahora: AHORA }).sobres.filter((h) => h.fecha < '2027-01-03').length, 0);
+  // Un tratamiento largo nunca va como sobreturno.
+  assert.ok(M.elegirOpciones(agenda(), { motivo: 'conducto', ahora: AHORA }).every((o) => o.tipo === 'turno'));
+});
+
+test('aviso mínimo de 2 horas para el mismo día', () => {
+  const lunes = Date.parse('2027-01-04T12:30:00-03:00');
+  const { normales } = M.horariosValidos(agenda(), { motivo: 'consulta', ahora: lunes });
+  assert.equal(M.horaDe(normales[0].ini), '14:30');
+});
+
+test('prefiere horarios pegados a otros turnos, sin dejar huecos sueltos', () => {
+  const ops = M.elegirOpciones(agenda(), { motivo: 'consulta', ahora: AHORA, sinSobre: true });
+  const ag = agenda();
+  const { normales } = M.horariosValidos(ag, { motivo: 'consulta', ahora: AHORA });
+  for (const o of ops) assert.ok(normales.find((n) => n.ini === o.ini).pegado);
+});
+
+// ---------- Charla ----------
+const PACIENTES = [
+  { nombre: 'Juana Perez', dni: '30111222', tel: '3442111222', fichaId: 'sb-1' },
+  { nombre: 'Carlos Alberto Gomez', dni: '28333444', tel: '3442333444', fichaId: 'sb-2' },
+];
+function mesa({ hist = {}, fallaAgenda = false, ia = null } = {}) {
+  const creados = [];
+  const deps = {
+    ahora: AHORA, schedule, creados,
+    agenda: async () => { if (fallaAgenda) throw new Error('sin agenda'); return agenda(creados); },
+    paciente: async (dni) => { const p = PACIENTES.find((x) => x.dni === dni); return p ? { nombre: p.nombre, fichaId: p.fichaId, telefonos: [p.tel] } : null; },
+    hayOtroConNombre: async (t, dni) => PACIENTES.some((p) => p.dni !== dni && p.nombre.toLowerCase().split(' ').sort().join(' ') === t),
+    turnosDe: async (dni) => hist[dni] || [],
+    interpretar: async () => ia,
+    crear: async (t) => { creados.push(t); return { ok: true, codigo: 'ABC234' }; },
+  };
+  let estado = null, r;
+  return { creados, deps, di: async (x, voz = 'guia') => { const e = typeof x === 'string' ? { texto: x } : x; r = await charlar({ estado, ...e, voz, deps }); estado = structuredClone(r.estado); return r; }, get estado() { return estado; } };
+}
+const v = (valor) => ({ valor });
+const hace = (dias, motivo) => ({ ini: AHORA - dias * M.DIA, motivo });
+
+test('paciente conocido: DNI + celular → "¿Sos Juana?" → arreglo → agendado', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30.111.222');
+  let r = await c.di('0344215111222');
+  assert.match(r.mensajes[0], /¿Sos Juana Perez\?/);
+  r = await c.di(v('si')); assert.equal(r.pide, 'motivo');
+  r = await c.di(v('arreglo')); assert.equal(r.opciones.length, 3);
+  r = await c.di(v(String(r.opciones[1].ini)));
+  assert.equal(r.turno.fecha, '2027-01-04'); assert.equal(c.creados.length, 1);
+  assert.deepEqual(c.creados[0].revisar, []); assert.equal(c.creados[0].dni, '30111222');
+});
+
+test('con el DNI ajeno y otro celular no se muestra ningún nombre', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30111222');
+  const r = await c.di('3442999888');
+  assert.ok(!JSON.stringify([r.mensajes, r.botones]).includes('Juana')); assert.equal(r.pide, 'nombre');
+});
+
+test('nombre de una ficha con otro DNI: pide revisar, no dice por qué, y queda marcado', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30111223'); await c.di('3442555666');
+  let r = await c.di('juana perez');
+  assert.match(r.mensajes[0], /está bien tu DNI\? Me pasaste 30\.111\.223/); assert.ok(!r.mensajes[0].includes('30.111.222'));
+  await c.di(v('si')); r = await c.di(v('consulta')); await c.di(v(String(r.opciones[0].ini)));
+  assert.deepEqual(c.creados[0].revisar, ['dni']);
+});
+
+test('si corrige el DNI, lo reconoce sin volver a pedir todo', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30111223'); await c.di('3442111222'); await c.di('Juana Pérez');
+  await c.di(v('no')); const r = await c.di('30111222');
+  assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nivel, 'tel');
+});
+
+test('paciente nuevo que pide un implante: primero va una consulta', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('nuevo')); await c.di('45222333'); await c.di('3442123456'); await c.di('Ana Ruiz');
+  let r = await c.di('quiero ponerme un implante');
+  assert.match(r.mensajes[0], /consulta/); assert.ok(r.opciones.length);
+  r = await c.di(v(String(r.opciones[1].ini)));
+  assert.equal(c.creados[0].motivo, 'Consulta'); assert.match(c.creados[0].detalle, /Implante/); assert.equal(c.creados[0].nuevo, true);
+});
+
+test('extracción: con consulta en la agenda va directo; si no figura, pregunta y queda marcado', async () => {
+  const a = mesa({ hist: { 30111222: [hace(20, 'Consulta')] } });
+  await a.di({}); await a.di(v('mi')); await a.di('30111222'); await a.di('3442111222'); await a.di(v('si'));
+  assert.ok((await a.di(v('extraccion'))).opciones);
+  const b = mesa();
+  await b.di({}); await b.di(v('mi')); await b.di('30111222'); await b.di('3442111222'); await b.di(v('si'));
+  let r = await b.di(v('extraccion')); assert.match(r.mensajes[0], /¿Ya la tuviste\?/);
+  r = await b.di(v('si')); await b.di(v(String(r.opciones[0].ini)));
+  assert.deepEqual(b.creados[0].revisar, ['consulta']);
+});
+
+test('ajuste de ortodoncia: 4 semanas desde el último', async () => {
+  const c = mesa({ hist: { 30111222: [hace(10, 'ajuste de ortdoncia')] } });
+  await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111222'); await c.di(v('si'));
+  const r = await c.di(v('ajuste'));
+  assert.ok(r.opciones.every((o) => o.ini >= AHORA + 17 * M.DIA)); assert.match(r.mensajes[0], /4 semanas/);
+});
+
+test('ya tiene un turno: avisa y deja cambiar ese', async () => {
+  const c = mesa({ hist: { 30111222: [{ ini: AHORA + 5 * M.DIA, motivo: 'Arreglo', codigo: 'XYZ789' }] } });
+  await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111222');
+  const r = await c.di(v('si'));
+  assert.match(r.mensajes[0], /Ya tenés un turno/); assert.ok(r.botones.some((b) => b.v === 'link:/t/XYZ789'));
+});
+
+test('urgencia con el consultorio cerrado: da el WhatsApp de urgencias y sigue con el turno', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111222'); await c.di(v('si'));
+  const r = await c.di('tengo la cara hinchada y me duele muchísimo');
+  assert.ok(r.enlaces.includes('urgencias')); assert.ok(r.opciones.length);
+});
+
+test('si se ocupa justo, ofrece otros; si falla la agenda, manda a WhatsApp', async () => {
+  const c = mesa();
+  await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111222'); await c.di(v('si'));
+  const r = await c.di(v('arreglo')); const e = r.opciones[1];
+  c.creados.push({ ini: e.ini, fin: e.fin, tipo: 'turno' });
+  const r2 = await c.di(v(String(e.ini)));
+  assert.ok(!r2.turno); assert.match(r2.mensajes[0], /se ocupó/); assert.ok(!r2.opciones.some((o) => o.ini === e.ini));
+  const f = mesa({ fallaAgenda: true });
+  await f.di({}); await f.di(v('mi')); await f.di('30111222'); await f.di('3442111222'); await f.di(v('si'));
+  assert.deepEqual((await f.di(v('arreglo'))).enlaces, ['whatsapp']);
+});
+
+test('Lucía ofrece el horario directo y pide el DNI recién cuando aceptan', async () => {
+  const c = mesa(); const L = (t) => c.di(t, 'lucia');
+  let r = await L('hola quiero un turno para un arreglo'); assert.equal(r.opciones.length, 3); assert.match(r.mensajes.join(), /sobreturno/);
+  r = await L('el lunes 4 a las 14'); assert.equal(r.pide, 'dni');
+  await L('30111222'); r = await L('3442 111222'); assert.match(r.mensajes[0], /Sos Juana Perez\?/);
+  r = await L('si soy yo'); assert.equal(r.turno.hora, '14:00'); assert.equal(c.creados[0].voz, 'lucia');
+});
+
+test('Lucía: pide otro horario con sus palabras', async () => {
+  const c = mesa(); const L = (t) => c.di(t, 'lucia');
+  await L('necesito turno para una limpieza');
+  let r = await L('no puedo, tenés algo un martes a la tarde?');
+  assert.ok(r.opciones.every((o) => new Date(o.ini - 3 * 3600e3).getUTCDay() === 2 && M.horaDe(o.ini) >= '12:00'));
+  r = await L('el primero'); assert.equal(r.pide, 'dni');
+});
+
+test('elección por texto: solo si no hay dudas', () => {
+  const o = [{ ini: M.aMs('2026-12-28', '09:15'), tipo: 'sobreturno' }, { ini: M.aMs('2027-01-04', '14:00'), tipo: 'turno' }, { ini: M.aMs('2027-01-05', '10:00'), tipo: 'turno' }];
+  for (const [t, i] of [['la 2', 1], ['el segundo', 1], ['a las 10', 2], ['el martes', 2], ['el sobreturno', 0], ['el lunes', -1], ['hay algo el martes?', -1], ['no', -1], ['2 de la tarde me sirve', 1], ['el ultimo', 2]]) assert.equal(eleccionDeTexto(t, o), i, t);
+});
+
+test('teléfonos: compara aunque estén escritos distinto', () => {
+  assert.ok(mismoTelefono('+54 9 3442 11-1222', '3442111222')); assert.ok(mismoTelefono('15111222', '3442111222')); assert.ok(!mismoTelefono('', '3442111222'));
+});
+
+test('el estado viaja cifrado y no se puede alterar', async () => {
+  const { cerrarEstado, abrirEstado, armarIcs } = await import('../lib/turnosOnline.js');
+  const t = cerrarEstado({ v: 1, nombre: 'Juana' });
+  assert.ok(!Buffer.from(t, 'base64url').toString('latin1').includes('Juana'));
+  assert.equal(abrirEstado(t).nombre, 'Juana'); assert.equal(abrirEstado(t.slice(0, -3) + 'AAA'), null); assert.equal(abrirEstado(t, Date.now() + 3 * 3600e3), null);
+  const ics = armarIcs({ ini: M.aMs('2027-01-04', '14:00'), fin: M.aMs('2027-01-04', '14:30'), codigo: 'ABC234', base: 'https://odfrancovinzon.vonn.com.ar' });
+  assert.match(ics, /DTSTART:20270104T170000Z/); assert.match(ics.replace(/\r\n /g, ''), /\/t\/ABC234/); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+});
+
+test('modo prueba en la web publicada: solo con la clave del panel', async () => {
+  const { conModoPrueba, esPrueba } = await import('../lib/turnosOnline.js');
+  const ver = (k) => conModoPrueba(async () => esPrueba())({ headers: k ? { 'x-prueba-key': k } : {}, socket: {} });
+  assert.equal(await ver(''), false); assert.equal(await ver('otra'), false); assert.equal(await ver(process.env.GESTION_KEY), true);
+  assert.equal(esPrueba(), false);
+});

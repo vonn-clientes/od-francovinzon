@@ -1,7 +1,8 @@
 import '../lib/guardiaSupabase.js';
 import { getCalendarClient, getDisponibilidadMes, getHorariosLibresDia, toArgDate } from '../lib/googleCalendar.js';
 import { avisarFallo } from '../lib/alertas.js';
-import { getConfig, obtenerHorariosConfig, obtenerReservaOnlinePausada } from '../lib/adminConfig.js';
+import { getConfig, obtenerHorariosConfig } from '../lib/adminConfig.js';
+import { esPrueba, conModoPrueba, turnosOnlineActivos } from '../lib/turnosOnline.js';
 import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js';
 
 // Fusiona lo que antes eran disponibilidad-mes.js + horarios-dia.js (mismo patrón de
@@ -13,7 +14,8 @@ import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js'
 // ?modo=estado — GET: { pausada: bool } del interruptor de reserva online (ver el
 // pedido, 2026-08-14). Vive acá (no en api/gestion/admin.js) porque /turnos y la home
 // son páginas públicas sin ADMIN_KEY/GESTION_KEY, y este archivo ya es público.
-export default async function handler(req, res) {
+export default conModoPrueba(handler);
+async function handler(req, res) {
   const esModoDia = req.query.modo === 'dia';
   const esModoEstado = req.query.modo === 'estado';
   try {
@@ -23,8 +25,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ obrasSociales: listas.obrasSociales || [] });
     }
     if (esModoEstado) {
-      const pausada = await obtenerReservaOnlinePausada();
-      return res.status(200).json({ pausada });
+      return res.status(200).json({ pausada: !(await turnosOnlineActivos()), prueba: esPrueba() });
     }
 
     const { schedule, slotMinutes } = await obtenerHorariosConfig();

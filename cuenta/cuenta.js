@@ -109,6 +109,48 @@
       cajaDni(async (imagen) => { const t = await pedir('identificar', { libre: true }); if (!t.ok) return t; return trasFoto(await pedir('foto', { token: t.token, imagen })); }));
   }
 
+  // ---------- Con el QR que muestra Ayelén en el consultorio: sin foto del DNI ----------
+  // `pendiente`: la persona del QR que se suma apenas el adulto entra o crea su cuenta. Sobrevive si el celular recarga la página.
+  const pendiente = (v) => { try { if (v === undefined) return sessionStorage.getItem('qr-sumar') || ''; if (v) sessionStorage.setItem('qr-sumar', v); else sessionStorage.removeItem('qr-sumar'); } catch { /* sin almacenamiento */ } return ''; };
+  const cDni = () => campo('DNI', { name: 'dni', inputmode: 'numeric', maxlength: '10', autocomplete: 'off', placeholder: 'Sin puntos' });
+  const cCelular = () => campo('Celular', { name: 'telefono', type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', placeholder: '3442 123456' });
+  async function conQr(qr) {
+    const r = await pedir('qr', { qr }); if (!r.ok) { entrar(aviso(r)); return; }
+    const sumar = async () => { pendiente(qr); await inicio(); };
+    if (r.suya) { await sumar(); return; }
+    if (r.sesion) {
+      puerta({ titulo: `¿Sumamos a ${r.nombre} a tu cuenta?`, bajada: 'Vas a poder ver y manejar sus turnos desde tu celular.' }, boton('btn ancho', `Sumar a ${r.nombre}`, (e) => { e.currentTarget.disabled = true; sumar(); }),
+        h('div', { cls: 'pie-puerta' }, !r.menor && !r.existe && boton('enlace', `Crear la cuenta de ${r.nombre}`, async () => { await pedir('salir'); limpiar(); altaQr(qr, r); }), boton('enlace gris', 'Ahora no', () => inicio())));
+      return;
+    }
+    // Si la cuenta esperaba que confirmaran quién es, al entrar queda confirmada: el QR se lo mostraron en persona.
+    if (r.existe) { pendiente(qr); entrar(aviso({ message: `Ya tenés una cuenta con ${r.existe}. Entrá con ese correo o con tu DNI.` }, true)); } else if (r.menor) tutorQr(qr, r); else altaQr(qr, r);
+  }
+  function altaQr(qr, r) {
+    puerta({ titulo: `Hola, ${r.nombre}`, bajada: 'Poné tu correo, elegí una contraseña y listo.' }, formulario([r.pideDni && cDni(), r.pideTel && cCelular(), cCorreo(), ...cClaveNueva()].filter(Boolean), 'Crear mi cuenta', async (d) => {
+      const duda = correoDudoso(d.email); if (duda) return duda;
+      const x = await pedir('qr-crear', { ...d, qr });
+      if (x.ok) { bienvenida(r.nombre, () => inicio()); return null; }
+      if (x.existe || x.vencido) { entrar(aviso(x, !!x.existe)); return null; } if (x.menor) { tutorQr(qr, r); return null; }
+      return x;
+    }), h('div', { cls: 'pie-puerta' }, boton('enlace', `${r.nombre} está a mi cargo`, () => tutorQr(qr, r))));
+  }
+  function tutorQr(qr, r) {
+    pendiente(qr);
+    puerta({ titulo: `Sumemos a ${r.nombre}`, bajada: `Entrá a tu cuenta o creala, y ${r.nombre} queda con vos.` }, boton('btn ancho', 'Ya tengo cuenta', () => entrar()), boton('btn suave ancho', 'Crear mi cuenta', () => porDni(), { style: 'margin-top:10px' }));
+  }
+  // Suma a la persona del QR antes de mostrar la cuenta. Si a su ficha le falta el DNI, lo pide.
+  async function sumarPendiente(dni) {
+    const x = await pedir('qr-sumar', { qr: pendiente(), dni });
+    if (x.pideDni) {
+      if (dni) return x;
+      puerta({ titulo: `Falta el DNI de ${x.nombre}`, bajada: 'Es para guardarlo en su ficha.' }, formulario([cDni()], 'Seguir', async (d) => { const y = await sumarPendiente(d.dni || '0'); if (y?.pideDni) return y; await inicio(); return null; }), h('div', { cls: 'pie-puerta' }, boton('enlace gris', 'Más tarde', () => { pendiente(''); inicio(); })));
+      return { espera: true };
+    }
+    if (x.message !== 'No hay conexión. Probá de nuevo.') pendiente('');
+    return x;
+  }
+
   // La foto del DNI se achica en el teléfono antes de mandarla y no se guarda en ningún lado.
   const abrirImagen = (archivo) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
   async function achicar(archivo) {
@@ -216,15 +258,18 @@
   const limpiar = () => { guardados.clear(); yo = null; datos = null; sel = 'yo'; vista = 'inicio'; pieza = null; leche = null; recordar(false); };
 
   async function inicio() {
-    const r = await pedir('yo');
+    let r = await pedir('yo');
     if (r.pausada) return puerta({ titulo: 'Todavía no está disponible', bajada: 'Muy pronto vas a poder manejar tus turnos desde acá.' }, h('a', { cls: 'btn ancho', href: WA }, 'Escribir por WhatsApp'));
     if (!r.ok) { if (r.sesion === false) recordar(false); return entrar(r.sesion === false ? null : aviso(r)); }
+    let sumado = null;
+    if (!VER && pendiente()) { sumado = await sumarPendiente(); if (sumado.espera) return; if (sumado.ok) { const y = await pedir('yo'); if (y.ok) r = y; } }
     // En el celular la cuenta se usa como aplicación: desde el navegador se explica cómo agregarla y no se muestra nada más.
     if (!VER && window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', RUTA);
     renovarAvisos(); vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
     const quiereTurno = location.hash === '#sacar'; if (quiereTurno) history.replaceState(null, '', RUTA);
     if (pideAvisos()) cartelAvisos(); else await cargar();
+    if (sumado) { if (!sumado.ok) toast(sumado.message); else if (yo?.personas.length > 1 && sumado.nombre !== yo.nombre) toast(`${sumado.nombre} está en tu cuenta`); }
     if (quiereTurno && yo && datos?.ok && datos.online) sacar();
   }
   function armarNav() {
@@ -599,12 +644,13 @@
   }
 
   // ---------- Arranque ----------
-  const hash = new URLSearchParams(location.hash.slice(1)), clave = hash.get('clave'), codigo = hash.get('c'), alta = location.hash === '#crear'; // desde "Crear mi cuenta" de la página principal
-  if (clave || codigo || alta) history.replaceState(null, '', RUTA); // el link de un solo uso no queda en la barra ni en el historial
+  const hash = new URLSearchParams(location.hash.slice(1)), clave = hash.get('clave'), codigo = hash.get('c'), qr = hash.get('qr'), alta = location.hash === '#crear'; // desde "Crear mi cuenta" de la página principal
+  if (clave || codigo || qr || alta) history.replaceState(null, '', RUTA); // el link de un solo uso no queda en la barra ni en el historial
   let abierta = false; try { abierta = localStorage.getItem('cuenta-abierta') === '1'; } catch { /* sin almacenamiento */ }
-  if (abierta && !clave) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); armarNav(); nav.inert = true; nav.querySelector(`[data-v=${vista}]`).setAttribute('aria-current', 'page'); nav.style.setProperty('--i', String(VISTAS.findIndex(([v]) => v === vista))); app.append(h('div', { cls: 'cabeza' }, h('div', { cls: 'hueso cab' })), esqueleto(vista === 'cuenta' ? 'turnos' : vista)); app.querySelectorAll('.dibujo').forEach(encuadrar); }
+  if (abierta && !clave && !qr) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); armarNav(); nav.inert = true; nav.querySelector(`[data-v=${vista}]`).setAttribute('aria-current', 'page'); nav.style.setProperty('--i', String(VISTAS.findIndex(([v]) => v === vista))); app.append(h('div', { cls: 'cabeza' }, h('div', { cls: 'hueso cab' })), esqueleto(vista === 'cuenta' ? 'turnos' : vista)); app.querySelectorAll('.dibujo').forEach(encuadrar); }
   const listo = () => { nav.inert = false; };
   if (clave) claveNueva(clave);
+  else if (qr) conQr(qr).finally(listo);
   else if (codigo) pedir('yo').then((r) => (r.ok || r.pausada ? inicio() : crear(codigo))).finally(listo);
   else if (alta) pedir('yo').then((r) => (r.ok || r.pausada ? inicio() : porDni())).finally(listo);
   else inicio().finally(listo);

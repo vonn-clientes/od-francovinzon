@@ -71,14 +71,14 @@ import { parsearImporteAR } from '../../lib/cuentaSaldo.js';
 import { crearClienteSupabase, construirPayload, sincronizarFichas, filtrarArchivosModificados, conTimeout } from '../../lib/sincronizarSupabase.js';
 import { sincronizarTurnosVentana, espejarTurnosBestEffort } from '../../lib/espejoTurnos.js';
 import { copiarArchivosLote, listarArchivosDrive } from '../../lib/espejoArchivos.js';
-import { firmarToken, verificarToken, secretoAutoficha, CAMPOS_AUTOFICHA, vistaPublica, validarCambios } from '../../lib/autoficha.js';
+import { verificarToken, secretoAutoficha, CAMPOS_AUTOFICHA, vistaPublica, validarCambios } from '../../lib/autoficha.js';
 import { ACCIONES_SOMBRA, leerAntesSombra, registrarSombra } from '../../lib/sombraEscrituras.js';
 import { construirRespuestaFicha } from '../../lib/respuestaFicha.js';
 import { debeIntentarLecturaSupabase, fichaSupabaseFresca } from '../../lib/lecturasSupabase.js';
 import { aplicarEnSupabase, fusionarEnSupabase, escrituraPrimariaActiva, ejecutarEscrituraPrimaria } from '../../lib/escrituraPrimaria.js';
 import { buscarPacientesSupabase, listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { crearFichaSupabase } from '../../lib/crearFichaSupabase.js';
-import { cuentasPorVerificar, resolverCuenta } from '../../lib/cuentas.js';
+import { cuentasPorVerificar, resolverCuenta, tokenQr } from '../../lib/cuentas.js';
 import { guardarRecetaSupabase, listarRecetasSupabase, descargarRecetaSupabase, guardarTemporalReceta, leerTemporalReceta, borrarTemporalReceta } from '../../lib/recetasSupabase.js';
 import { saludSupabase } from '../../lib/consolidadosSupabase.js';
 import { crearRespaldoDiario } from '../../lib/respaldoSupabase.js';
@@ -1075,6 +1075,7 @@ async function datosFichaGuardar(req, res) {
     return res.status(200).json({ ok: true, guardados: cambios.map((c) => c.campo) });
   } catch { return res.status(500).json({ ok: false, error: 'No se pudieron guardar los datos.' }); }
 }
+// QR que Ayelén le muestra al paciente: lo lleva a crear su cuenta, sin foto del DNI (lib/cuentas.js).
 async function autofichaToken(req, res) {
   if (!claveValida(req.body?.key)) return res.status(401).json({ error: 'unauthorized' });
   const fichaId = String(req.body?.fichaId || '');
@@ -1082,18 +1083,16 @@ async function autofichaToken(req, res) {
   try {
     if (fichaId.startsWith('sb-')) {
       if (!await leerFichaSupabase(fichaId)) return res.status(404).json({ error: 'Ficha no encontrada.' });
-      const token = firmarToken({ fichaId, secreto: secretoAutoficha(process.env.GESTION_KEY) });
       const base = baseUrlPublica(req);
       res.setHeader('Cache-Control', 'no-store, private');
-      return res.status(200).json({ url: `${base}/mis-datos/?t=${token}` });
+      return res.status(200).json({ url: `${base}/cuenta/#qr=${tokenQr(fichaId)}` });
     }
     const drive = getPacientesDriveClient();
     const { data } = await conReintentos(() => drive.files.get({ fileId: fichaId, fields: 'id,parents,trashed' }));
     if (data.trashed || !(data.parents || []).includes(PACIENTES_FOLDER_ID)) return res.status(404).json({ error: 'Ficha no encontrada.' });
-    const token = firmarToken({ fichaId, secreto: secretoAutoficha(process.env.GESTION_KEY) });
     const base = baseUrlPublica(req);
     res.setHeader('Cache-Control', 'no-store, private');
-    return res.status(200).json({ url: `${base}/mis-datos/?t=${token}` });
+    return res.status(200).json({ url: `${base}/cuenta/#qr=${tokenQr(fichaId)}` });
   } catch (error) {
     return res.status(500).json({ error: 'No se pudo generar el QR.' });
   }

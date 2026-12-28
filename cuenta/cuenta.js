@@ -432,13 +432,16 @@
   }
 
   // ---------- Mi boca ----------
-  // "36" no le dice nada a un paciente: se traduce a qué diente es y dónde está.
+  // "36" solo no le dice nada a un paciente: se dice qué diente es, dónde está y el número de pieza.
   function nombrePieza(p) {
     const c = Math.floor(p / 10), n = p % 10, deLeche = c > 4, q = deLeche ? c - 4 : c;
     const tipo = deLeche ? (n >= 4 ? 'Muela de leche' : n === 3 ? 'Colmillo de leche' : 'Diente de leche') : ['', 'Diente de adelante', 'Diente de adelante', 'Colmillo', 'Premolar', 'Premolar', 'Primera muela', 'Segunda muela', 'Muela de juicio'][n];
     return { tipo, lugar: `${q <= 2 ? 'arriba' : 'abajo'}, ${q === 1 || q === 4 ? 'derecha' : 'izquierda'}` };
   }
-  const dondeEsta = (ps) => { const l = [...new Set(ps.map((p) => { const x = nombrePieza(p); return `${x.tipo} de ${x.lugar}`; }))]; return l.slice(0, 3).join(' · ') + (l.length > 3 ? ` y ${l.length - 3} más` : ''); };
+  const dondeEsta = (ps) => {
+    const g = new Map(); [...new Set(ps)].forEach((p) => { const x = nombrePieza(p), k = `${x.tipo} de ${x.lugar}`; g.set(k, [...(g.get(k) || []), p]); });
+    const l = [...g].map(([k, n]) => `${k} (${n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n[0]})`); return l.slice(0, 3).join(' · ') + (l.length > 3 ? ` y ${l.length - 3} más` : '');
+  };
   const MARCA = { restauracion: 'Arreglo', base: 'Arreglo', sellador: 'Sellador', conducto: 'Tratamiento de conducto', perno: 'Perno', extraccion: 'Extracción', corona: 'Corona', provisorio: 'Provisorio', puente: 'Puente fijo', carilla: 'Carilla', implante: 'Implante', incrustacion: 'Incrustación', bracket: 'Ortodoncia', tubo: 'Ortodoncia', boton: 'Ortodoncia', attachment: 'Alineadores', banda: 'Ortodoncia', stripping: 'Desgaste entre dientes', contencion: 'Contención' };
   const PENDIENTE = { ...MARCA, caries: 'Caries', resto: 'Resto de raíz', infeccion: 'Infección', sensibilidad: 'Sensibilidad', fractura: 'Fractura', movilidad: 'Diente flojo', apertura: 'Terminar el conducto' };
   // El historial llama "Prótesis" a un puente; si esas piezas están unidas en el dibujo, se nombra igual que ahí.
@@ -473,7 +476,7 @@
     dib.querySelectorAll('.og-diente').forEach((g) => {
       const p = Number(g.dataset.pieza), x = hechoEn(p); if (!x.hecho.length && !x.falta.length) return; conAlgo += 1; hayFalta ||= x.falta.length > 0;
       const n = nombrePieza(p), c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', ancha.matches ? '30' : '25'); c.setAttribute('class', 'toque'); g.append(c); g.classList.add('toca');
-      Object.entries({ tabindex: '0', role: 'button', 'aria-pressed': 'false', 'aria-label': `${n.tipo} de ${n.lugar}: ${[...x.hecho.map((y) => y.nombre), ...x.falta.map((y) => `falta ${y}`)].join(', ')}` }).forEach(([a, v]) => g.setAttribute(a, v)); g.removeAttribute('aria-hidden');
+      Object.entries({ tabindex: '0', role: 'button', 'aria-pressed': 'false', 'aria-label': `${n.tipo} de ${n.lugar}, pieza ${p}: ${[...x.hecho.map((y) => y.nombre), ...x.falta.map((y) => `falta ${y}`)].join(', ')}` }).forEach(([a, v]) => g.setAttribute(a, v)); g.removeAttribute('aria-hidden');
       g.addEventListener('click', () => elegir(p, true)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(p, true); } });
     });
     const orto = est.orto.sup || est.orto.inf, clave = (color, t) => h('span', {}, h('i', { style: `--c: ${color}` }), t);
@@ -488,7 +491,7 @@
   }
   function tarjetaPieza(p, cerrarla) {
     const n = nombrePieza(p), { hecho, falta: f } = hechoEn(p);
-    return h('div', { cls: 'tarjeta pieza fija', role: 'status' }, h('div', { cls: 'tit' }, h('div', {}, h('h2', { cls: 't-fila' }, n.tipo), h('p', { cls: 't-sec mayus' }, n.lugar)), boton('redondo', I('cerrar'), cerrarla, { 'aria-label': 'Cerrar' })),
+    return h('div', { cls: 'tarjeta pieza fija', role: 'status' }, h('div', { cls: 'tit' }, h('div', {}, h('h2', { cls: 't-fila' }, `${n.tipo} (${p})`), h('p', { cls: 't-sec mayus' }, n.lugar)), boton('redondo', I('cerrar'), cerrarla, { 'aria-label': 'Cerrar' })),
       h('ul', {}, hecho.map((x) => h('li', {}, h('span', {}, x.nombre), x.fecha && h('time', { cls: 't-sec', datetime: x.fecha }, conAnio(x.fecha)))), f.map((x) => h('li', {}, h('span', {}, x), h('span', { cls: 'falta' }, 'Falta hacer')))));
   }
 

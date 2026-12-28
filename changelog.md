@@ -1,3 +1,6 @@
+## 2026-12-28 (20) — Número de pieza en la cuenta del paciente
+- Cada trabajo y cada diente dice también su número: "Primera muela de abajo, izquierda (36)". Lucía lo dice igual.
+
 ## 2026-12-28 (19) — Arreglos en /pacientes
 - La ficha se abre desde arriba (antes quedaba a la altura de la lista) y al volver, la lista queda donde estaba.
 - El botón flotante ya no tapa "Recuperar" en Fichas borradas.

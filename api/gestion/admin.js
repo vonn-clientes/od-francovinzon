@@ -98,6 +98,7 @@ export default async function handler(req, res) {
       if (recurso === 'metricas-avanzadas') return await servirMetricas('avanzadas', getMetricasAvanzadas, req, res);
       if (recurso === 'publico-objetivo') return await servirMetricas('perfil', calcularPerfilJson, req, res);
       if (recurso === 'pacientes-totales') return await conError(getPacientesTotales, req, res);
+      if (recurso === 'app-pacientes') return await conError(async (_q, r) => { const l = await listarPacientesSupabase(); return r.status(200).json({ ok: Array.isArray(l), pacientes: (l || []).map((p) => ({ id: p.id, nombre: `${p.apellido || ''}, ${p.nombre || ''}`.replace(/^, |, $/g, '').trim() || 'Sin nombre', sinDni: !normalizarDni(p.dni) })) }); }, req, res);
       if (recurso === 'uso-cuentas') return await conError(async (_q, r) => r.status(200).json(await resumenUso(Number(_q.query.dias) || 30)), req, res);
       if (recurso === 'tratamientos') return await conError(getEstadisticasTratamientos, req, res);
       // Los export-* devuelven un archivo (PDF/CSV), no JSON — si algo dentro tira,

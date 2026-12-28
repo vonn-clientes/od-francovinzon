@@ -194,6 +194,17 @@
   .tabs-hacer button.activa { background: var(--navy); color: #fff; border-color: var(--navy); }
   .tabs-hacer button .n { display: inline-block; margin-left: 6px; font-size: 11.5px; padding: 0 6px; border-radius: 99px; background: rgba(212,162,76,.25); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ver-app { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 24px; align-items: start; }
+  .ver-lista ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 700px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .ver-lista li button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 12px; font: inherit; font-size: 13.5px; color: var(--navy); cursor: pointer; }
+  .ver-lista li:last-child button { border-bottom: 0; }
+  .ver-lista li button[aria-current] { background: var(--navy); color: var(--white); }
+  .ver-lista li small { display: block; color: inherit; opacity: .7; }
+  .ver-marco { min-width: 0; }
+  #ver-tele { display: block; width: 390px; max-width: 100%; height: 780px; border: 1px solid var(--line); border-radius: 32px; background: #fff; box-shadow: 0 10px 30px rgba(30, 58, 95, .12); }
+  #ver-tele[hidden] { display: none; }
+  #ver-tele.compu { width: 100%; border-radius: 14px; }
+  @media (max-width: 860px) { .ver-app { grid-template-columns: minmax(0, 1fr); } .ver-lista ul { max-height: 210px; } #ver-tele { border-radius: 18px; } }
   .bars .bar.oro { background: var(--gold); }
   /* La etiqueta de las primeras y últimas barras no se sale de la tarjeta. */
   .bars .bar:nth-child(-n+8)::after { left: 0; right: auto; transform: none; }
@@ -225,6 +236,7 @@
     <div class="nav" id="nav">
       <button data-sec="dashboard" class="active">📊 Dashboard</button>
       <button data-sec="reserva-online">🌐 Reserva online</button>
+      <button data-sec="app">📱 App de pacientes</button>
       <button data-sec="campanas">📣 Campañas</button>
       <button data-sec="horarios">🗓️ Horarios y agenda</button>
       <button data-sec="textos">✏️ Textos y plantillas</button>
@@ -409,6 +421,29 @@
           <div id="pub-secciones"></div>
           <div class="msg" id="pub-msg"></div>
           <p class="hint" style="margin-top:12px;"><strong>Qué falta para un buyer persona completo:</strong> el sistema todavía no guarda <em>cómo conoció al consultorio</em> cada paciente (Google, Instagram, recomendación…), ni sus intereses u objeciones. Es el dato más valioso para saber en qué canal invertir; se puede agregar como una pregunta más al reservar o en la ficha.</p>
+        </div>
+      </div>
+
+      <!-- ---------- App de pacientes ---------- -->
+      <div class="section hidden" id="sec-app">
+        <div class="card span-2">
+          <h2>Ver la app de un paciente</h2>
+          <p class="hint">Mi Consultorio tal como la ve esa persona, con sus datos de hoy. Es solo para mirar: podés tocar todo y hasta sacar un turno, pero no se guarda ni se cambia nada. Preguntarle a Lucía usa la IA de verdad.</p>
+          <div class="ver-app">
+            <div class="ver-lista">
+              <div class="field"><label for="ver-buscar">Buscar paciente</label><input type="search" id="ver-buscar" autocomplete="off" placeholder="Apellido o nombre"></div>
+              <p class="hint" id="ver-cuantos" role="status"></p>
+              <ul id="ver-pacientes"></ul>
+            </div>
+            <div class="ver-marco">
+              <div class="row-actions" style="margin:0 0 12px;align-items:center;">
+                <button class="btn btn-outline" id="ver-antes" disabled>Anterior</button><button class="btn btn-outline" id="ver-despues" disabled>Siguiente</button>
+                <button class="btn btn-outline" id="ver-tamano" aria-pressed="false" disabled>Ver en compu</button>
+              </div>
+              <p class="hint" id="ver-aviso" role="status">Elegí un paciente de la lista.</p>
+              <iframe id="ver-tele" title="App del paciente" hidden></iframe>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -767,6 +802,7 @@
         await Promise.all([cargarDashboard(), cargarPacientesTotales(), cargarUso(), cargarSinFicha(), cargarSeguimiento(), cargarTratamientos()]);
         await cargarDashboardAvanzado();
       },
+      app: cargarApps,
       'reserva-online': cargarReservaOnline,
       campanas: cargarCampanas,
       horarios: cargarHorarios, textos: cargarTextos,
@@ -782,6 +818,33 @@
     el.className = `msg ${tipo || ''}`;
   }
 
+
+  // ---------- App de pacientes: verla como la ve cada uno ----------
+  let apps = [], appsVistas = [], appActual = '';
+  const plano = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  async function cargarApps() {
+    const E = (x) => document.getElementById(`ver-${x}`); E('cuantos').textContent = 'Leyendo pacientes…';
+    try { const r = await apiGet('app-pacientes'); if (!r.ok) throw new Error('sin datos'); apps = r.pacientes.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); listarApps(); }
+    catch (e) { if (e.message !== 'unauthorized') { E('cuantos').textContent = 'No se pudo leer la lista. Volvé a entrar a esta sección.'; SECCIONES_CARGADAS.delete('app'); } }
+  }
+  function listarApps() {
+    const q = plano(document.getElementById('ver-buscar').value).split(/[\s,]+/).filter(Boolean); appsVistas = apps.filter((p) => q.every((w) => plano(p.nombre).includes(w)));
+    document.getElementById('ver-cuantos').textContent = appsVistas.length === 1 ? '1 paciente' : `${appsVistas.length} pacientes`;
+    document.getElementById('ver-pacientes').innerHTML = appsVistas.map((p) => `<li><button type="button" data-id="${esc(p.id)}"${p.id === appActual ? ' aria-current="true"' : ''}>${esc(p.nombre)}${p.sinDni ? '<small>Sin DNI cargado</small>' : ''}</button></li>`).join('');
+    botonesApp();
+  }
+  function botonesApp() { const i = appsVistas.findIndex((p) => p.id === appActual); document.getElementById('ver-antes').disabled = i <= 0; document.getElementById('ver-despues').disabled = !appsVistas.length || i === appsVistas.length - 1; }
+  function verApp(id) {
+    const p = apps.find((x) => x.id === id); if (!p) return; appActual = id; const t = document.getElementById('ver-tele');
+    try { sessionStorage.setItem('adminKey', adminKey); } catch (e) {}
+    t.hidden = false; t.src = `/cuenta/?ver=${encodeURIComponent(id)}`; document.getElementById('ver-tamano').disabled = false;
+    document.getElementById('ver-aviso').textContent = p.sinDni ? `${p.nombre}. No tiene el DNI cargado: si hoy crea la cuenta, no se une sola a esta ficha.` : p.nombre;
+    document.querySelectorAll('#ver-pacientes button').forEach((b) => { if (b.dataset.id === id) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current'); }); botonesApp();
+  }
+  document.getElementById('ver-buscar').addEventListener('input', listarApps);
+  document.getElementById('ver-pacientes').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) verApp(b.dataset.id); });
+  [['antes', -1], ['despues', 1]].forEach(([x, d]) => document.getElementById(`ver-${x}`).addEventListener('click', () => { const p = appsVistas[appsVistas.findIndex((y) => y.id === appActual) + d]; if (p) verApp(p.id); }));
+  document.getElementById('ver-tamano').addEventListener('click', (e) => { const c = document.getElementById('ver-tele').classList.toggle('compu'); e.currentTarget.textContent = c ? 'Ver en celular' : 'Ver en compu'; e.currentTarget.setAttribute('aria-pressed', String(c)); });
 
   // ---------- Campañas ----------
   // Solo totales por defecto (ver api/gestion/admin.js, recurso=campanas): los nombres se piden

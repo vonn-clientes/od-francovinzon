@@ -15,7 +15,8 @@ import { obtenerHorariosConfig, logActividad } from '../lib/adminConfig.js';
 import { espejarTurnosBestEffort } from '../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../lib/agendaSupabase.js';
 import { charlar } from '../lib/charlaTurnos.js';
-import { estadoCharlaDeCuenta, fichaTrasTurno } from '../lib/cuentas.js';
+import { isValidAdminKey } from '../lib/adminAuth.js';
+import { estadoCharlaDeCuenta, estadoDeFicha, fichaTrasTurno } from '../lib/cuentas.js';
 import {
   esPrueba, conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
   turnoPorId, opcionesParaMover, sePuedeMoverA,
@@ -69,6 +70,7 @@ async function handler(req, res) {
     let estado = abrirEstado(req.body.estado);
     if (estado?.v !== 1) estado = null;
     // Desde la cuenta: la identidad sale de la sesión, nunca de lo que mande el navegador.
+    if (req.body.cuenta && !estado && req.headers['x-ver-ficha']) { estado = isValidAdminKey(req.headers['x-prueba-key']) && await estadoDeFicha(String(req.headers['x-ver-ficha']).slice(0, 80), sugeridoDe(req.body)); if (!estado) return res.status(200).json({ sesion: false }); }
     if (req.body.cuenta && !estado) { estado = await estadoCharlaDeCuenta(req, String(req.body.persona || 'yo'), sugeridoDe(req.body)); if (!estado) return res.status(200).json({ sesion: false }); }
     // Probar muchos DNI seguidos no es algo que haga un paciente.
     if (['dni', 'tel', 'nombre'].includes(estado?.paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });

@@ -515,6 +515,10 @@
   /* Recetas (ver el pedido, 2026-08-20) — capa de presentación sobre una receta ya
      emitida en MisRX/RCTA, nunca un generador de recetas legales (ver decisions.md). */
   .receta-box { max-width: 560px; }
+  .avatar-pac { position: relative; display: inline-grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #E6EDF6; color: var(--navy); font: 600 19px/1 'Inter', sans-serif; }
+  .avatar-pac img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .avatar-pac.con-foto { cursor: zoom-in; } .avatar-pac.hidden { display: none; }
+  .patient-row .avatar-pac { width: 40px; height: 40px; font-size: 15px; margin-right: 12px; } .patient-row > .pac-datos { flex: 1; min-width: 0; }
+  #foto-grande { margin: auto; border: 0; padding: 0; border-radius: 28px; overflow: hidden; background: #fff; } #foto-grande::backdrop { background: rgba(15,26,42,.55); } #foto-grande img { display: block; width: min(80vw, 420px); aspect-ratio: 1; object-fit: cover; }
   .receta-lista-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .receta-lista-item:last-child { border-bottom: none; }
   .receta-lista-item .desc { font-size: 13px; color: var(--text); font-weight: 600; }
@@ -828,6 +832,7 @@
   <div id="vista-ficha" class="vista hidden">
     <div class="ficha-header">
       <button type="button" class="btn-volver" id="volver-lista">← Volver a la lista</button>
+      <button type="button" class="avatar-pac hidden" id="f-avatar" aria-label="Ver la foto del paciente"></button>
       <div class="ficha-titulo">
         <h1 id="f-titulo">—</h1>
         <div class="dni" id="f-dni-header"></div>
@@ -1301,6 +1306,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => appEl.classList.add('fade-in')));
     mostrarAnimado(document.getElementById('vista-lista'));
     cargarLista();
+    cargarFotosPerfil();
     iniciarEscaneoDuplicados();
     cargarListasDesplegables();
     cargarCumpleanosHoy();
@@ -1441,6 +1447,35 @@
     }
   }
 
+  // ---- Foto de perfil: la sube el paciente desde /cuenta. Sin foto, iniciales. ----
+  const iniciales = (n, a) => `${String(n || '').trim()[0] || ''}${String(a || '').trim()[0] || ''}`.toUpperCase() || '·';
+  let fotosPerfil = {}; const urlsFoto = new Map();
+  async function cargarFotosPerfil() {
+    try { const r = await fetchMovil('/api/gestion/pacientes?modo=fotos-perfil'); if (r.ok) { fotosPerfil = await r.json(); ponerFotos(document); } } catch { /* quedan las iniciales */ }
+  }
+  async function urlFoto(id) {
+    const v = fotosPerfil[id]; if (!v) return ''; const k = `${id}|${v}`;
+    if (!urlsFoto.has(k)) urlsFoto.set(k, fetchMovil(`/api/gestion/pacientes?modo=foto-perfil&id=${encodeURIComponent(id)}&v=${v}`).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : '')).catch(() => ''));
+    return urlsFoto.get(k);
+  }
+  function ponerFotos(raiz) {
+    raiz.querySelectorAll('[data-foto]').forEach(async (e) => {
+      const id = e.dataset.foto; if (!fotosPerfil[id] || e.querySelector('img')) return;
+      const u = await urlFoto(id); if (!u || e.dataset.foto !== id || e.querySelector('img')) return;
+      const i = new Image(); i.alt = ''; i.src = u; e.append(i); e.classList.add('con-foto');
+    });
+  }
+  const avatarFicha = document.getElementById('f-avatar');
+  function pintarAvatarFicha() {
+    const c = fichaActual.campos; avatarFicha.textContent = iniciales(c.nombre, c.apellido); avatarFicha.classList.remove('hidden', 'con-foto');
+    avatarFicha.dataset.foto = fichaActual.id; ponerFotos(avatarFicha.parentElement);
+  }
+  avatarFicha.addEventListener('click', () => {
+    const i = avatarFicha.querySelector('img'); if (!i) return;
+    let d = document.getElementById('foto-grande'); if (!d) { d = document.createElement('dialog'); d.id = 'foto-grande'; d.setAttribute('aria-label', 'Foto del paciente'); d.append(new Image()); d.addEventListener('click', () => d.close()); document.body.append(d); }
+    d.querySelector('img').src = i.src; d.querySelector('img').alt = `Foto de ${document.getElementById('f-titulo').textContent}`; d.showModal();
+  });
+
   function renderLista() {
     const q = normalizar(searchInput.value.trim());
     const filtrados = q
@@ -1453,13 +1488,15 @@
     }
     patientListEl.innerHTML = filtrados.map((p) => `
       <div class="patient-row" data-id="${p.id}">
-        <div>
+        <span class="avatar-pac" data-foto="${escapeHtml(p.id)}" aria-hidden="true">${escapeHtml(iniciales(p.nombre, p.apellido))}</span>
+        <div class="pac-datos">
           <div class="patient-nombre">${escapeHtml(p.nombre)} ${escapeHtml(p.apellido)}</div>
           <div class="patient-dni">${p.dni ? 'DNI ' + escapeHtml(formatearDni(p.dni)) : 'Sin DNI cargado'}</div>
         </div>
         <div class="chev">›</div>
       </div>
     `).join('');
+    ponerFotos(patientListEl);
     patientListEl.querySelectorAll('.patient-row').forEach((row) => {
       row.addEventListener('click', () => {
         if (asignarFila) return asignarATurno(row.dataset.id, row.querySelector('.patient-nombre').textContent);
@@ -2089,6 +2126,7 @@
     fichaLista = false;
     cambiarVista(vistaFicha, vistaLista, vistaDuplicados, vistaFusion, vistaObraSocial);
     document.getElementById('f-titulo').textContent = 'Cargando…';
+    avatarFicha.classList.add('hidden');
     // Lo de arriba de la ficha no puede quedar mostrando el tratamiento del paciente anterior.
     document.getElementById('trat-activos').innerHTML = '';
     document.getElementById('panel-proximo').classList.add('hidden');
@@ -2149,6 +2187,7 @@
     const c = fichaActual.campos;
     const nombreCompleto = `${c.nombre} ${c.apellido}`.trim() || 'Sin nombre';
     document.getElementById('f-titulo').textContent = nombreCompleto;
+    pintarAvatarFicha();
     document.getElementById('f-dni-header').textContent = c.dni ? `DNI ${formatearDni(c.dni)}` : '';
     document.getElementById('os-paciente-nombre').textContent = c.dni ? `${nombreCompleto} · DNI ${formatearDni(c.dni)}` : nombreCompleto;
 

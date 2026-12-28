@@ -1,3 +1,9 @@
+## 2026-12-28 (17) — Cargar visita con obra social, y saldo a favor en verde
+- Cargar visita: si el paciente tiene obra social no se exige el costo. Una sola pregunta con botones: "Lo cubre la obra social", "Pagó algo", "No sé, lo completa Ayelén". A la IA solo le llega que tiene obra social, nunca cuál.
+- El movimiento guarda `cobertura` (`obra_social` / `a_completar`) y la ficha lo muestra al lado del $0. En los viejos se deduce de una prestación autorizada de la misma pieza.
+- Pagar de más ya no figura como "DEBE $-15.000" en rojo: dice "a favor", en verde (ficha, movimientos y PDF).
+- Recuperar contraseña: si el correo no sale ya no manda a WhatsApp; avisa, deja reintentar y queda registrado como alerta. Falta cargar `RESEND_API_KEY` en Vercel.
+
 ## 2026-12-28 (16) — El sitio público con la misma identidad
 - Inicio, tratamientos, blog, obras sociales y Conocé al odontólogo con los colores y la letra de Mi Consultorio (`styles.css`, `alineadores.css`). Textos, orden y direcciones sin cambios.
 

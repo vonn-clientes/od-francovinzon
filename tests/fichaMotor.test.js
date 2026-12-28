@@ -15,8 +15,8 @@ test('recalcula sumas ARS, saldo, estado y anulaciones',()=>{
   const f=base();f.movimientos=[{debe:'$1.000,00',haber:'$200,00',fecha:'1/10/2026'},{debe:'$9.000,00',haber:'$8.000,00',fecha:'2/10/2026',anulado:true},{debe:0,haber:0,fecha:'3/10/2026',tratamiento:'[ANULADO] ajuste'}];
   const r=recalcularDerivados(f,{ahora});assert.equal(r.financiero.total,'$1.000,00');assert.equal(r.financiero.pagado,'$200,00');assert.equal(r.financiero.saldo,'$800,00');assert.equal(r.financiero.alDiaTexto,'🔴 DEBE $800');assert.equal(r.financiero.diasSinPagoTexto,'21');
   assert.equal(recalcularDerivados({...f,movimientos:[{debe:'749.322,17'}]},{ahora}).financiero.alDiaTexto,'🔴 DEBE $749.322');
-  assert.equal(recalcularDerivados({...f,movimientos:[{haber:'10.000,00'}]},{ahora}).financiero.alDiaTexto,'🔴 DEBE $-10.000');
-  assert.equal(recalcularDerivados({...f,movimientos:[{haber:'0,44'}]},{ahora}).financiero.alDiaTexto,'🔴 DEBE $0');
+  assert.equal(recalcularDerivados({...f,movimientos:[{haber:'10.000,00'}]},{ahora}).financiero.alDiaTexto,'🟢 A FAVOR $10.000');
+  assert.equal(recalcularDerivados({...f,movimientos:[{haber:'0,44'}]},{ahora}).financiero.alDiaTexto,'🟢 A FAVOR $0');
   assert.equal(recalcularDerivados({...f,movimientos:[{debe:'10,00',haber:'10,00'}]},{ahora}).financiero.alDiaTexto,'✅ AL DÍA');
 });
 test('días desde último pago o último movimiento, en fechas locales de Argentina',()=>{

@@ -5,7 +5,8 @@
 - `lib/cuentas.js` atiende `/api/cuenta` desde `api/disponibilidad.js` (tope de 12 funciones). Recuperar contraseña por Resend (`lib/correo.js`, `RESEND_API_KEY`).
 - Base: `supabase/cuentas_pacientes.sql` (aplicar ANTES de publicar).
 - Al sacar un turno se abre "Último paso: guardá tu turno", con opción de guardarlo como imagen.
-- Con la reserva online pausada, /cuenta también queda cerrada.
+- Con la reserva online pausada, /cuenta funciona igual, pero sacar, cambiar o cancelar pasa a WhatsApp y ninguna página la enlaza todavía.
+
 ## 2026-12-27 (4) — Atajo "Guardar receta" y títulos
 
 - `accion=receta-subir-original` (en `api/gestion/pacientes.js`, sin archivo nuevo): recibe el PDF de la receta emitida (Receto, MisRx…), lo lee con el OCR existente, encuentra la ficha por DNI (o nombre si hay una sola coincidencia) y guarda el PDF **tal cual** en Recetas. Exige `x-gestion-key`. Si no encuentra una única ficha, no guarda y lo explica.

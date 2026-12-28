@@ -33,7 +33,7 @@ test('un pedido desde otra web se rechaza', async () => {
   const antes = process.env.TURNOS_ONLINE;
   await conBase({ reservaOnlinePausada: false }, () => manejarCuenta({ method: 'POST', headers: { origin: 'https://otra.com', host: 'a.com' }, query: {}, body: { accion: 'yo' } }, res));
   if (antes === undefined) delete process.env.TURNOS_ONLINE;
-  assert.ok(c === 403 || c === 200); // 200 = pausada; nunca llega a la acción
+  assert.equal(c, 403);
 });
 test('DNI: exige documento real, legible y con fecha posible', () => {
   const ok = { es_dni_argentino: true, es_foto_de_documento: true, legible: true, dni: '30.111.222', nombre: 'JUANA', apellido: 'PEREZ', nacimiento: '1983-05-02' };

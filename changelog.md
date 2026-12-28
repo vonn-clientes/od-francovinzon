@@ -1,3 +1,8 @@
+## 2026-12-28 (15) — Una sola estética en los paneles y a quién llamar
+- /gestion, /pacientes, /admin, carga de fotos y recetas usan los colores y la letra de Mi Consultorio (`assets/panel.css`). Solo estilo y solo en pantalla: ningún botón cambió de lugar ni de nombre, la letra no se achicó y lo impreso queda igual. Ámbar sigue siendo sobreturno.
+- /pacientes en el celular: el resumen de "Datos del paciente" ya no queda aplastado.
+- /admin → Para hacer: pestaña "Les toca volver y no tienen turno", con el WhatsApp escrito para mandar a mano (`lib/tocaVolver.js`).
+
 ## 2026-12-28 (14) — La app revisada con las 499 fichas reales
 - Se armó la app de cada paciente con sus datos y se corrigió lo que se leía mal. Cuándo volver (`proximoControl`): ortodoncia colocada antes del sistema cuenta como en curso; tratamiento sin terminar, 15 días; cuenta también el último turno al que vino. Un "posible" o una impresión no figuran como trabajo hecho. Dos turnos pegados son una sola visita (y un solo aviso). Motivos de la agenda en palabras claras. Las notas junto al nombre no se muestran.
 - /admin → App de pacientes: ver Mi Consultorio como la ve cualquier paciente. Solo con la clave de admin y solo lectura (`verComo` en `lib/cuentas.js`); queda registrado en Actividad.

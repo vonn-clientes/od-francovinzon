@@ -40,6 +40,7 @@ import { analizarPeriodo, metricasCampana, metricasConResumenFinal, hoyAR, parse
 import { randomBytes } from 'node:crypto';
 import { listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { resumenUso } from '../../lib/usoApp.js';
+import { tocaVolver } from '../../lib/tocaVolver.js';
 import { sugerirTurnoCompartido, claveCompartido } from '../../lib/turnoCompartido.js';
 
 // Config de solo-lectura que también necesita /pacientes y /gestion (listas
@@ -99,6 +100,7 @@ export default async function handler(req, res) {
       if (recurso === 'publico-objetivo') return await servirMetricas('perfil', calcularPerfilJson, req, res);
       if (recurso === 'pacientes-totales') return await conError(getPacientesTotales, req, res);
       if (recurso === 'app-pacientes') return await conError(async (_q, r) => { const l = await listarPacientesSupabase(); return r.status(200).json({ ok: Array.isArray(l), pacientes: (l || []).map((p) => ({ id: p.id, nombre: `${p.apellido || ''}, ${p.nombre || ''}`.replace(/^, |, $/g, '').trim() || 'Sin nombre', sinDni: !normalizarDni(p.dni) })) }); }, req, res);
+      if (recurso === 'toca-volver') return await conError(getTocaVolver, req, res);
       if (recurso === 'uso-cuentas') return await conError(async (_q, r) => r.status(200).json(await resumenUso(Number(_q.query.dias) || 30)), req, res);
       if (recurso === 'tratamientos') return await conError(getEstadisticasTratamientos, req, res);
       // Los export-* devuelven un archivo (PDF/CSV), no JSON — si algo dentro tira,
@@ -1545,6 +1547,15 @@ async function getEstadisticasTratamientos(req, res) {
   const escaneo = await escanearFichasAdmin(!!req.query.forzar);
   const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
   res.status(200).json({ success: true, ...estadisticasTratamientos(escaneo.fichas || [], hoy), fichasFallidas: escaneo.fallidos || 0 });
+}
+
+async function getTocaVolver(_req, res) {
+  const ahora = Date.now(), dia = 86400000;
+  const [escaneo, agenda] = await Promise.all([escanearFichasAdmin(), leerAgendaRpc('consultorio_agenda_listar', { p_desde: new Date(ahora - 200 * dia).toISOString(), p_hasta: new Date(ahora + 365 * dia).toISOString() }, { timeoutMs: 8000 })]);
+  // Sin la agenda no se puede saber quién ya tiene turno: mejor no mostrar nada que molestar a alguien que ya sacó.
+  if (!agenda || !escaneo.fichas?.length) return res.status(200).json({ ok: false });
+  const turnos = turnosDeLectura(agenda), vinculo = await buscarVinculos(turnos.map((t) => ({ id: t.id, dni: t.dni, nombre: t.paciente_nombre, telefono: t.telefono })));
+  return res.status(200).json({ ok: true, lista: tocaVolver(escaneo.fichas, turnos, vinculo, ahora) });
 }
 
 async function getPacientesTotales(_req, res) {

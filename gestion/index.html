@@ -2788,8 +2788,7 @@
     afOverlay.classList.remove('show');
     setTimeout(() => afOverlay.classList.add('hidden'), 180);
   }
-  function afAplicarLocal(fichaId) {
-    const base = afItem;
+  function afAplicarLocal(fichaId, base) {
     const dni = (base.dni || '').replace(/\D/g, '').replace(/^(\d)\1*$/, ''); // 22222222 lo comparten muchos
     agendaItems.forEach((it) => {
       if (it.tipo === 'bloqueo' || it.fichaId) return;
@@ -2803,11 +2802,10 @@
     if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); }
     return r.json();
   }
-  async function afAsignar(fichaId) {
-    const item = afItem;
+  async function afAsignar(fichaId, item) {
     const r = await afPost({ accion: 'asignar-turno-a-ficha', fichaId, virtual: { id: item.id || '', nombre: item.title || '', dni: item.dni || '', telefono: item.telefono || '' } });
     if (!r.success) throw new Error(r.message || 'No se pudo asignar la ficha.');
-    afAplicarLocal(fichaId);
+    afAplicarLocal(fichaId, item);
   }
   afEl('af-lista').addEventListener('click', (e) => {
     const b = e.target.closest('[data-af-id]');
@@ -2824,13 +2822,14 @@
   afEl('af-confirmar').addEventListener('click', async () => {
     if (afOcupado) return;
     afOcupado = true;
+    const item = afItem; // si cierra y abre otro turno mientras guarda, la ficha sigue siendo de este
     const btn = afEl('af-confirmar');
     btn.disabled = true;
     try {
       if (afModo === 'buscar') {
         afMsg('Asignando…');
-        await afAsignar(afSel);
-        afCerrar();
+        await afAsignar(afSel, item);
+        if (afItem === item) afCerrar();
       } else {
         const nombre = afEl('af-nombre').value.trim(), apellido = afEl('af-apellido').value.trim();
         if (!nombre || !apellido) { afMsg('Nombre y apellido son obligatorios.', true); return; }
@@ -2847,8 +2846,10 @@
         const r = await afPost({ accion: 'crear', nombre, apellido, campos });
         if (r.success) {
           if (afFichas) afFichas.push({ id: r.id, nombre, apellido, dni: campos.dni });
-          try { await afAsignar(r.id); } catch { afAplicarLocal(r.id); }
-          afCerrar();
+          try { await afAsignar(r.id, item); } catch { afAplicarLocal(r.id, item); }
+          if (afItem === item) afCerrar();
+        } else if (afItem !== item) {
+          toast('No se creó la ficha del turno anterior. Volvé a abrirlo.');
         } else if (r.duplicado) {
           afSel = r.id;
           afVista('buscar');

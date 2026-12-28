@@ -231,7 +231,7 @@
   }
   addEventListener('popstate', () => {
     if (dlg.open) cerrar();
-    if (yo) { vista = vistaDeUrl(); pieza = null; dibujar(true); } else if (!history.state?.puerta) entrar();
+    if (yo) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); pieza = null; if (datos) dibujar(true); else cargar(); } else if (!history.state?.puerta) entrar();
   });
   ancha.addEventListener('change', () => { if (yo && vista === 'boca') dibujar(); });
 
@@ -334,7 +334,7 @@
   async function activarAvisos(b, cartelPropio) {
     b.disabled = true; if (!b.closest('.fila')) b.textContent = 'Un momento…'; const p = await Notification.requestPermission().catch(() => 'default');
     if (p !== 'granted') { b.disabled = false; if (!cartelPropio) dibujar(); if (p === 'denied') cartel('Los recordatorios están bloqueados', 'Prendelos desde los ajustes de tu celular, en Notificaciones, Mi Consultorio.'); return; }
-    try { await suscribir(); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo desde Cuenta.'); } if (!cartelPropio) dibujar();
+    try { await Promise.race([suscribir(), new Promise((_, no) => setTimeout(no, 10000))]); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo desde Cuenta.'); } if (!cartelPropio) dibujar();
   }
   // Si ya dio permiso, se renueva en silencio al abrir: los celulares cambian su dirección de avisos cada tanto.
   const renovarAvisos = () => { if (puedeAvisar() && Notification.permission === 'granted') suscribir().catch(() => {}); };

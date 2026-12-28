@@ -1,4 +1,5 @@
 import { fichaVisible } from '../../lib/cuentas.js';
+import { listarFotosPerfil, nombreFoto, leerFotoPerfil, mandarFoto } from '../../lib/fotoPerfil.js';
 import '../../lib/guardiaSupabase.js';
 import { interpretarVisita } from '../../lib/interpreteVisita.js';
 import { interpretarOdontograma, limpiarCambios } from '../../lib/interpreteOdontograma.js';
@@ -215,7 +216,15 @@ export default async function handler(req, res) {
       if (req.query.modo === 'sync-archivos') return await sincronizarArchivosModo(req, res);
       if (req.query.modo === 'sync-config') return await sincronizarConfigModo(req, res);
       if (req.query.modo === 'sync-turnos') return await sincronizarTurnosModo(req, res);
-      if (!claveValida(req.query.key)) return res.status(401).json({ error: 'unauthorized' });
+      if (!claveValida(req.headers?.['x-gestion-key'] || req.query.key)) return res.status(401).json({ error: 'unauthorized' });
+      // Foto de perfil que el paciente subió en /cuenta (lib/fotoPerfil.js).
+      if (['fotos-perfil', 'foto-perfil'].includes(req.query.modo)) {
+        const lista = (await listarPacientesSupabase()) || [];
+        if (req.query.modo === 'foto-perfil') { const p = lista.find((x) => x.id === req.query.id); return mandarFoto(res, p && await leerFotoPerfil(p.dni)); }
+        const fotos = await listarFotosPerfil(); const r = {};
+        for (const p of lista) { const v = fotos.get(nombreFoto(p.dni)); if (v) r[p.id] = v; }
+        return res.status(200).json(r);
+      }
       // Recálculo manual de asistencia (botón "Actualizar" de /gestion Pacientes) —
       // ?dryRun=1 para contar sin escribir, tandas con maxFichas/offset. El cron diario
       // de 5:30 usa el mismo modo pero autenticado con CRON_SECRET (ver más abajo).

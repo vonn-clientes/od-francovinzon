@@ -1,3 +1,8 @@
+## 2026-12-28 (3) — Rediseño de las pantallas del paciente
+- Sistema visual propio (`assets/paciente.css`, `assets/iconos.js`): letra del sistema, tarjetas blancas, azul marino para la acción y dorado solo para avisos. Lo usan /cuenta, /turnos, /turno y /mis-datos; Lucía lleva los mismos valores aislados en `asistente.css`.
+- Foto de perfil por persona en /cuenta (`lib/fotoPerfil.js`, bucket privado); se ve en la lista y en la ficha de /pacientes.
+- Guardar turno: ticket, calendario según el teléfono, imagen y link. Mi boca: tocar un diente muestra qué se hizo.
+
 ## 2026-12-28 (2) — Lucía: guardar turno y respuestas de la gente
 - "Guardar mi turno" abría la ventana detrás del chat; ahora queda adelante.
 - Entiende "sisi", "yess", "ajá", "nono", 👍 y parecidos. Si no entiende un sí o no, vuelve a preguntar en vez de dejarle la respuesta a la IA, y nunca da por hecho un turno que todavía no se sacó.

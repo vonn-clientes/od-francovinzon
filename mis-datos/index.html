@@ -2,125 +2,269 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F3F5F8">
   <title>Mis datos · Odontólogo Franco Vinzón</title>
-  <link rel="icon" href="../assets/isologo.png">
+  <link rel="icon" href="/assets/isologo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/paciente.css">
   <style>
-    :root{--navy:#1E3A5F;--gold:#D4A24C;--cream:#FAF9F6;--line:#E9E4D8;--text:#2A2A2A;--muted:#625f57;--red:#a52d25;--green:#276d36}
-    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--text);font:18px/1.55 Inter,-apple-system,"Segoe UI",sans-serif}
-    main{width:min(100% - 28px,640px);margin:0 auto;padding:28px 0 56px}.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 28px #1e3a5f0c}
-    .brand{display:block;width:min(240px,70%);height:auto;margin:0 auto 24px}h1,h2{font-family:Fraunces,Georgia,serif;color:var(--navy);line-height:1.2}h1{font-size:clamp(30px,8vw,40px);text-align:center;margin:0 0 10px}h2{font-size:30px;margin:0 0 12px}p{margin:0 0 18px}.intro{text-align:center;color:var(--muted);font-size:17px}
-    .field{margin:0 0 18px}.field label{display:block;font-weight:700;margin-bottom:7px;color:var(--navy)}input{width:100%;min-height:56px;padding:12px 14px;border:2px solid #c9c3b5;border-radius:12px;background:#fff;color:var(--text);font:inherit;font-size:18px}input:focus{outline:3px solid #d4a24c66;border-color:#9a6c1e}input:disabled{background:#f1f0ed;color:#45433e;border-color:#ddd8ce;opacity:1}.locked{font-size:15px;color:var(--muted);margin:6px 0 0}
-    button{font:700 18px Inter,sans-serif;min-height:58px;border:0;border-radius:13px;padding:14px 20px;background:var(--navy);color:white;cursor:pointer;width:100%;margin-top:8px}button:hover{background:#294d78}button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}button:disabled{opacity:.65;cursor:wait}.retry{background:white;color:var(--navy);border:2px solid var(--navy)}.notice{padding:15px;border-radius:12px;background:#f7f4ec;color:var(--text)}.error{color:var(--red);font-size:16px;font-weight:600;margin:6px 0 14px}.status{text-align:center;padding:30px 4px}.status p{font-size:18px;color:var(--muted)}[hidden]{display:none!important}
-    @media(min-width:560px){main{padding-top:48px}.card{padding:36px}.brand{margin-bottom:32px}}
-  .cob-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field .cob-op{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;min-height:58px;padding:10px 12px;border:2px solid #c9c3b5;border-radius:14px;background:#fff;color:var(--navy);font-weight:700;font-size:1em;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}.field .cob-op input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;min-height:0;cursor:pointer}.field .cob-op:has(input:checked){border-color:#1E3A5F;background:#1E3A5F;color:#fff}.field .cob-op:has(input:checked) span::before{content:'✓ '}.field .cob-op:has(input:focus-visible){outline:3px solid #D4A24C;outline-offset:2px}
+    /* La lista de localidades y obras sociales (combo-localidad.js) toma sus colores de acá. */
+    :root { --navy: var(--marca); --line: var(--linea); --muted: var(--texto-2); }
+    html { scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+    .barra { display: flex; align-items: center; justify-content: space-between; width: min(100%, 1000px); min-height: 56px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 20px 0; }
+    .volver { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -8px; padding-right: 10px; border-radius: 12px; font-weight: 500; text-decoration: none; }
+    .volver svg { width: 24px; height: 24px; }
+    .marca { height: 30px; width: auto; margin-left: auto; } .barra:not(:has(.volver:not([hidden]))) .marca { margin-left: 0; }
+    main { width: min(100%, 1000px); margin: 0 auto; padding: 14px 20px 40px; }
+    .cabeza .t-sec { margin-top: 6px; font-size: 17px; text-wrap: balance; } h1:focus { outline: none; }
+
+    .seccion { margin-top: 32px; } .seccion > h2 { margin: 0 4px 12px; }
+    .campos { display: grid; gap: 18px; }
+    .campo > label, .campo > .rotulo { display: block; margin: 0 0 7px 4px; font-size: 15px; font-weight: 600; }
+    .campo { position: relative; min-width: 0; }
+    .campo input::placeholder { color: var(--texto-3); }
+    .campo.mal input:not([type=radio]), .campo.mal select { box-shadow: 0 0 0 2px var(--error); }
+    .campo .falla { display: flex; gap: 6px; margin: 8px 4px 0; font-size: 15px; line-height: 1.35; color: var(--error); }
+    .campo .falla svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+
+    /* Lo que ya está confirmado se lee, no se edita: filas, no campos grises. */
+    .fijos .fila { min-height: 54px; justify-content: space-between; }
+    .fijos dt { color: var(--texto-2); } .fijos dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+    .pie-fijos { display: flex; gap: 7px; margin: 10px 4px 0; color: var(--texto-2); } .pie-fijos svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+    .fijos + .pie-fijos + .campos { margin-top: 20px; }
+
+    /* Selector de dos opciones, como el de iOS. */
+    .dos { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 16px; background: #E1E7EF; isolation: isolate; }
+    .dos::before { content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(20,36,58,.16); transition: transform .32s var(--curva); }
+    .dos:has(label:last-child input:checked)::before { transform: translateX(100%); }
+    .dos label { position: relative; display: grid; place-items: center; min-height: 46px; padding: 6px; border-radius: 13px; font-size: 16px; font-weight: 500; text-align: center; color: var(--texto-2); cursor: pointer; transition: color .2s; }
+    .dos label:has(input:checked) { color: var(--texto); font-weight: 600; }
+    .dos label:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--marca) 45%, transparent); outline-offset: 2px; }
+    .campo .dos input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+    .de-obra { animation: entra .3s var(--curva); }
+    @keyframes entra { from { opacity: 0; transform: translateY(-6px); } }
+
+    body .cl-lista { padding: 6px; border: 0; border-radius: 18px; box-shadow: 0 0 0 1px var(--linea), var(--sombra-flota); max-height: 268px; }
+    body .cl-op { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 17px; font-weight: 400; color: var(--texto); }
+    body .cl-op:hover, body .cl-op.cl-act { background: var(--marca-suave); }
+    body .cl-tit { padding: 8px 12px 6px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .campo .fn3 select { text-overflow: ellipsis; } .campo .fn3 select.fn-vacio { color: var(--texto-3) !important; }
+
+    .guardar { position: sticky; bottom: 0; z-index: 5; margin: 28px -20px -40px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--fondo) 78%, transparent); }
+    .guardar .mensaje { margin-bottom: 10px; }
+    .giro { width: 20px; height: 20px; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: gira .8s linear infinite; } @keyframes gira { to { transform: rotate(1turn); } }
+
+    .estado { display: grid; align-content: center; justify-items: center; min-height: calc(100dvh - 170px); max-width: 400px; margin: 0 auto; text-align: center; }
+    .sello { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 22px; border-radius: 50%; background: var(--superficie-2); color: var(--texto-2); } .sello svg { width: 34px; height: 34px; }
+    .sello.ok { background: var(--ok-suave); color: var(--ok); animation: sella .5s var(--curva); } @keyframes sella { from { transform: scale(.6); opacity: 0; } }
+    .sello.ok path { stroke-dasharray: 24; animation: traza .45s .18s var(--curva) backwards; } @keyframes traza { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    .estado .t-grande { font-size: 28px; } .estado p { margin-top: 10px; font-size: 17px; color: var(--texto-2); }
+    .estado .acciones { display: grid; gap: 6px; width: 100%; margin-top: 28px; }
+    .cargando { display: grid; gap: 18px; padding-top: 6px; } .cargando .hueso { height: 54px; } .cargando .hueso:first-child { width: 190px; height: 38px; border-radius: 12px; } .cargando .hueso:nth-child(2) { height: 164px; margin-bottom: 12px; }
+    .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    @media (min-width: 620px) {
+      .campos { grid-template-columns: 1fr 1fr; gap: 20px 16px; } .campos .largo { grid-column: 1 / -1; }
+      main { padding-inline: 32px; } .barra { padding-inline: 32px; }
+      .guardar { position: static; display: flex; flex-direction: column; align-items: flex-end; margin: 32px 0 0; padding: 0; background: none; } .guardar .mensaje { width: 100%; } .guardar .btn { width: auto; min-width: 240px; }
+      .estado .acciones { width: auto; min-width: 240px; }
+    }
+    /* En compu: el título queda a la izquierda y el formulario corre a la derecha. */
+    @media (min-width: 960px) {
+      .barra { padding-top: 20px; } main { padding-top: 36px; }
+      #form-card { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 56px; align-items: start; }
+      .cabeza { position: sticky; top: 36px; } .cabeza .t-grande { font-size: 40px; }
+      .seccion:first-child { margin-top: 4px; }
+    }
   </style>
 </head>
 <body>
+  <header class="barra">
+    <a class="volver" id="volver" href="/cuenta/" hidden><i data-icono="atras" style="display:contents"></i>Mi cuenta</a>
+    <img class="marca" src="/assets/logo-horizontal.png" alt="Odontólogo Franco Vinzón">
+  </header>
   <main>
-    <img class="brand" src="../assets/logo-horizontal.png" alt="Consultorio Odontológico Franco Vinzón">
-    <section id="loading" class="card status" aria-live="polite"><h1>Cargando tus datos</h1><p>Un momento, por favor.</p></section>
-    <section id="expired" class="card status" hidden><h1>Este enlace venció</h1><p>Pedile a la secretaria que te muestre el QR de nuevo.</p></section>
-    <section id="network" class="card status" hidden><h1>No pudimos conectar</h1><p>Revisá tu conexión e intentá otra vez.</p><button id="retry" class="retry" type="button">Reintentar</button></section>
-    <section id="form-card" class="card" hidden>
-      <h1>Mis datos</h1><p id="greeting" class="intro">Revisá tus datos y completá lo que falte.</p>
-      <form id="form" novalidate><div id="fields"></div><div id="form-error" class="error" role="alert" aria-live="polite"></div><button id="save" type="submit">Guardar mis datos</button></form>
+    <section id="loading" class="cargando" role="status"><span class="oculto">Cargando tus datos</span><div class="hueso"></div><div class="hueso"></div><div class="hueso"></div><div class="hueso"></div></section>
+    <section id="expired" class="estado" hidden>
+      <span class="sello"><i data-icono="reloj" style="display:contents"></i></span>
+      <h1 class="t-grande" tabindex="-1">Este enlace venció</h1>
+      <p id="expired-texto">Pedile a la secretaria que te muestre el QR de nuevo.</p>
+      <div class="acciones" data-cuenta hidden><a class="btn" href="/cuenta/">Volver a mi cuenta</a></div>
     </section>
-    <section id="done" class="card status" hidden><h1>¡Gracias por completar tus datos!</h1><p>Ya quedaron guardados. Podés cerrar esta pantalla.</p></section>
+    <section id="network" class="estado" hidden>
+      <span class="sello"><i data-icono="alerta" style="display:contents"></i></span>
+      <h1 class="t-grande" tabindex="-1">No pudimos cargar tus datos</h1>
+      <p>Revisá tu conexión y probá otra vez.</p>
+      <div class="acciones"><button id="retry" class="btn" type="button">Reintentar</button></div>
+    </section>
+    <section id="form-card" hidden>
+      <div class="cabeza"><h1 class="t-grande" tabindex="-1">Mis datos</h1><p id="greeting" class="t-sec"></p></div>
+      <form id="form" novalidate>
+        <div id="fields"></div>
+        <div class="guardar"><p id="form-error" class="mensaje" role="alert" hidden></p><button id="save" class="btn ancho" type="submit">Guardar</button></div>
+      </form>
+    </section>
+    <section id="done" class="estado" hidden>
+      <span class="sello ok"><i data-icono="listo" style="display:contents"></i></span>
+      <h1 class="t-grande" tabindex="-1">Tus datos quedaron guardados</h1>
+      <p id="done-texto">Ya podés cerrar esta pantalla.</p>
+      <div class="acciones"><a class="btn" href="/cuenta/" data-cuenta hidden>Volver a mi cuenta</a><button id="otra" class="btn plano" type="button">Corregir algo</button></div>
+    </section>
   </main>
+  <script src="/assets/iconos.js"></script>
+  <script src="/assets/combo-localidad.js"></script>
+  <script src="/assets/fecha-nacimiento.js"></script>
   <script>
     (() => {
-      const token = new URLSearchParams(location.search).get('t') || '';
+      const $ = (id) => document.getElementById(id);
+      const url = new URLSearchParams(location.search), token = url.get('t') || '';
+      // Viene de su cuenta: ?cuenta=1, o el navegador lo dice.
+      let deCuenta = url.get('cuenta') === '1';
+      try { const r = new URL(document.referrer); deCuenta = deCuenta || (r.origin === location.origin && r.pathname.startsWith('/cuenta')); } catch { /* sin referencia */ }
+      if (deCuenta) {
+        $('volver').hidden = false; document.querySelectorAll('[data-cuenta]').forEach((e) => { e.hidden = false; });
+        $('expired-texto').textContent = 'Volvé a tu cuenta y entrá de nuevo a tus datos.'; $('done-texto').hidden = true;
+      }
 
-  // ===== COBERTURA: particular u obra social =====
-  // Pregunta primero cómo se atiende. "Particular" oculta obra social, afiliado y plan y
-  // guarda obraSocial = PARTICULAR (lo que ya usan las fichas). "Con obra social" los muestra.
-  // Nunca borra datos: si ya tenía afiliado/plan y marca Particular, solo se ocultan.
-  function aplicarCobertura(cont){
-    const q=(n)=>cont.querySelector('input[name="'+n+'"]');
-    const os=q('obraSocial'),af=q('nAfiliado'),pl=q('plan'); if(!os||!af||!pl) return;
-    const wOs=os.closest('.field'),wAf=af.closest('.field'),wPl=pl.closest('.field');
-    const original=os.value.trim(), esPart=/^particular$/i.test(original);
-    const box=document.createElement('div'); box.className='field cobertura';
-    box.innerHTML='<label id="cob-l">¿Cómo te atendés?</label><div class="cob-opts" role="radiogroup" aria-labelledby="cob-l"><label class="cob-op"><input type="radio" name="cobertura" value="particular"><span>Particular</span></label><label class="cob-op"><input type="radio" name="cobertura" value="os"><span>Con obra social</span></label></div>';
-    wOs.before(box);
-    if(window.ComboObraSocial){wOs.style.position='relative';setTimeout(()=>window.ComboObraSocial.attach(os),0);}
-    const mostrar=(v)=>{ const ver=v==='os'; wOs.style.display=wAf.style.display=wPl.style.display=ver?'':'none'; };
-    const elegir=(v)=>{
-      mostrar(v);
-      if(v==='particular'&&!/^particular$/i.test(os.value.trim())) os.value='PARTICULAR';
-      if(v==='os'&&/^particular$/i.test(os.value.trim())) os.value='';
-    };
-    box.querySelectorAll('input').forEach((r)=>r.addEventListener('change',()=>elegir(r.value)));
-    const ini=(esPart||!original)?'particular':'os';
-    box.querySelector('input[value="'+ini+'"]').checked=true; mostrar(ini); if(!original) os.value='PARTICULAR';
-    cont.dataset.cobOriginal=original;
-  }
-  // Antes de guardar: si eligió "Con obra social" pero dejó la obra social vacía, se restaura
-  // el valor original (para no borrar PARTICULAR por accidente).
-  function cobFix(cont){
-    const os=cont.querySelector('input[name="obraSocial"]'); if(!os) return;
-    const sel=cont.querySelector('input[name="cobertura"]:checked');
-    if(sel&&sel.value==='os'&&!os.value.trim()) os.value=cont.dataset.cobOriginal||'';
-  }
-      const estados = ['loading','expired','network','form-card','done'];
-      const mostrar = (id) => estados.forEach((e) => { document.getElementById(e).hidden = e !== id; });
-      const inputFor = (campo) => {
-        const wrap = document.createElement('div'); wrap.className = 'field';
-        const label = document.createElement('label'); const id = `campo-${campo.clave}`; label.htmlFor = id; label.textContent = campo.etiqueta;
-        const input = document.createElement('input'); input.id = id; input.name = campo.clave; input.type = campo.tipo === 'tel' ? 'tel' : 'text'; input.autocomplete = campo.autocomplete || 'off'; input.maxLength = 120;
-        if (campo.clave === 'telefono') input.inputMode = 'tel';
-        if (campo.clave === 'localidad' && window.ComboLocalidad) { wrap.style.position = 'relative'; setTimeout(() => window.ComboLocalidad.attach(input), 0); }
-        if (campo.clave === 'dni') input.inputMode = 'numeric';
-        if (campo.clave === 'fechaNacimiento' && window.FechaNacimiento) { setTimeout(() => window.FechaNacimiento.attach(input), 0); }
-        input.value = campo.valor ?? ''; input.dataset.original = input.value;
-        if (campo.bloqueado) { input.disabled = true; const note = document.createElement('p'); note.className = 'locked'; note.textContent = 'Si hay un error, avisale a la secretaria'; wrap.append(label,input,note); }
-        else wrap.append(label,input);
-        return wrap;
+      const estados = ['loading', 'expired', 'network', 'form-card', 'done'];
+      const mostrar = (id, enfocar = true) => {
+        estados.forEach((e) => { $(e).hidden = e !== id; }); window.scrollTo(0, 0);
+        const t = $(id).querySelector('h1'); if (t && enfocar) t.focus({ preventScroll: true });
       };
+      const h = (tag, props = {}, ...hijos) => {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'cls') e.className = v; else e.setAttribute(k, v === true ? '' : v); }
+        e.append(...hijos.filter((x) => x != null)); return e;
+      };
+      const SECCIONES = [
+        { titulo: 'Sobre vos', claves: ['nombre', 'apellido', 'dni', 'fechaNacimiento'] },
+        { titulo: 'Contacto', claves: ['telefono', 'domicilio', 'localidad'] },
+        { titulo: 'Cobertura', claves: ['obraSocial', 'nAfiliado', 'plan'] },
+      ];
+      const LARGOS = new Set(['fechaNacimiento', 'telefono', 'obraSocial']);
+      const TECLADO = {
+        nombre: { autocapitalize: 'words' }, apellido: { autocapitalize: 'words' }, dni: { inputmode: 'numeric' }, telefono: { inputmode: 'tel', placeholder: '3442 123456' },
+        domicilio: { autocapitalize: 'words', placeholder: 'Calle y número' }, localidad: { autocapitalize: 'words' },
+        obraSocial: { autocapitalize: 'words', placeholder: 'Buscá o escribí la tuya' }, nAfiliado: { autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' }, plan: { autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' },
+      };
+      const conPuntos = (v) => (/^\d{7,8}$/.test(v) ? v.replace(/\B(?=(\d{3})+$)/g, '.') : v);
+
+      // ---------- Validación: las mismas reglas que el servidor, avisadas al salir del campo ----------
+      const cambio = (i) => i.value.trim() !== i.dataset.original.trim();
+      function revisar(input) {
+        const v = input.value.trim();
+        if (input.name === 'fechaNacimiento') return input.dataset.fnIncompleta ? 'Completá día, mes y año, o dejalos vacíos.' : fechaFutura(v) ? 'Esa fecha todavía no llegó.' : '';
+        if (input.name === 'obraSocial') return cobertura() === 'os' && !v ? 'Decinos cuál es tu obra social.' : '';
+        if (!cambio(input)) return '';
+        if (input.name === 'telefono' && (!/^[\d+\s-]*$/.test(v) || v.replace(/\D/g, '').length < 8)) return 'Revisá el teléfono: característica y número, al menos 8 dígitos.';
+        if (input.name === 'dni' && !/^\d{7,8}$/.test(v.replace(/\D/g, ''))) return 'El DNI tiene 7 u 8 números.';
+        return '';
+      }
+      const fechaFutura = (v) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); return !!m && new Date(m[3], m[2] - 1, m[1]) > new Date(); };
+      const controles = (input) => (input.name === 'fechaNacimiento' ? [...input.closest('.campo').querySelectorAll('select')] : [input]);
+      function marcar(input, texto) {
+        const campo = input.closest('.campo'); campo.querySelector('.falla')?.remove(); campo.classList.toggle('mal', !!texto);
+        const id = `error-${input.name}`;
+        controles(input).forEach((c) => { if (texto) { c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', id); } else { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); } });
+        if (texto) campo.append(h('p', { cls: 'falla', id }, window.Icono('alerta'), texto));
+      }
+      const editables = () => [...$('fields').querySelectorAll('input')].filter((i) => i.dataset.original !== undefined);
+
+      // ---------- Campos ----------
+      function campoDe(c) {
+        const id = `campo-${c.clave}`, fecha = c.clave === 'fechaNacimiento';
+        const input = h('input', { id, name: c.clave, type: c.tipo === 'tel' ? 'tel' : 'text', autocomplete: c.autocomplete || 'off', maxlength: 120, enterkeyhint: 'next', ...TECLADO[c.clave] });
+        input.value = c.valor ?? ''; input.dataset.original = input.value;
+        const caja = h('div', { cls: 'campo' + (LARGOS.has(c.clave) ? ' largo' : ''), ...(fecha ? { role: 'group', 'aria-labelledby': `rotulo-${c.clave}` } : {}) },
+          fecha ? h('span', { cls: 'rotulo', id: `rotulo-${c.clave}` }, c.etiqueta) : h('label', { for: id }, c.etiqueta), input);
+        // Avisa al salir; mientras corrige, el aviso se va apenas queda bien.
+        caja.addEventListener('focusout', (e) => { if (!caja.contains(e.relatedTarget)) setTimeout(() => { if (caja.isConnected && !caja.contains(document.activeElement) && !(input.name === 'obraSocial' && !input.value.trim())) marcar(input, revisar(input)); }, 140); });
+        const aliviar = () => { if (caja.classList.contains('mal') && !revisar(input)) marcar(input, ''); if (!$('form-error').hidden && !$('fields').querySelector('.mal')) avisar(''); };
+        input.addEventListener('input', aliviar); caja.addEventListener('change', aliviar);
+        return caja;
+      }
+      const cobertura = () => $('fields').querySelector('input[name="cobertura"]:checked')?.value;
+
+      // "Particular" guarda obraSocial = PARTICULAR (lo que ya usan las fichas) y oculta el resto sin borrarlo.
+      function armarCobertura(cajas) {
+        const os = cajas[0].querySelector('input'), esPart = (v) => /^particular$/i.test(v.trim());
+        const inicio = !os.value.trim() || esPart(os.value) ? 'particular' : 'os';
+        const op = (v, t) => { const r = h('input', { type: 'radio', name: 'cobertura', value: v }); r.checked = v === inicio; r.addEventListener('change', () => elegir(v)); return h('label', {}, r, h('span', {}, t)); };
+        const resto = h('div', { cls: 'campos largo de-obra' }, ...cajas);
+        let escrita = esPart(os.value) ? '' : os.value;
+        const elegir = (v) => { if (v === 'particular') { if (!esPart(os.value)) escrita = os.value; os.value = 'PARTICULAR'; marcar(os, ''); } else os.value = escrita; resto.hidden = v !== 'os'; };
+        resto.hidden = inicio !== 'os'; if (!os.value.trim()) os.value = 'PARTICULAR';
+        return [h('div', { cls: 'campo largo' }, h('div', { cls: 'dos', role: 'radiogroup', 'aria-label': '¿Cómo te atendés?' }, op('particular', 'Particular'), op('os', 'Con obra social'))), resto];
+      }
+
+      function armar(campos) {
+        const por = new Map(campos.map((c) => [c.clave, c])), partes = [];
+        const usadas = new Set(SECCIONES.flatMap((s) => s.claves)), sueltas = campos.filter((c) => !usadas.has(c.clave)).map((c) => c.clave);
+        for (const s of [...SECCIONES, ...(sueltas.length ? [{ titulo: 'Otros datos', claves: sueltas }] : [])]) {
+          const lista = s.claves.map((k) => por.get(k)).filter(Boolean); if (!lista.length) continue;
+          const fijos = lista.filter((c) => c.bloqueado), libres = lista.filter((c) => !c.bloqueado);
+          let cajas = libres.map(campoDe);
+          if (libres[0]?.clave === 'obraSocial' && libres.length === 3) cajas = armarCobertura(cajas);
+          const id = `s-${partes.length}`;
+          partes.push(h('section', { cls: 'seccion', 'aria-labelledby': id }, h('h2', { cls: 't-titulo', id }, s.titulo),
+            fijos.length ? h('dl', { cls: 'grupo fijos' }, ...fijos.map((c) => h('div', { cls: 'fila' }, h('dt', {}, c.etiqueta), h('dd', { cls: 'num' }, c.clave === 'dni' ? conPuntos(String(c.valor)) : String(c.valor))))) : null,
+            fijos.length ? h('p', { cls: 'pie-fijos t-nota' }, window.Icono('candado'), 'Si hay un error, avisale a la secretaria.') : null,
+            cajas.length ? h('div', { cls: 'campos' }, ...cajas) : null));
+        }
+        $('fields').replaceChildren(...partes);
+      }
+      function enganchar() {
+        const q = (n) => $('fields').querySelector(`input[name="${n}"]`);
+        if (q('localidad')) window.ComboLocalidad?.attach(q('localidad'));
+        if (q('obraSocial')) window.ComboObraSocial?.attach(q('obraSocial'));
+        if (q('fechaNacimiento')) window.FechaNacimiento?.attach(q('fechaNacimiento'));
+      }
+
       async function cargar() {
         mostrar('loading');
         try {
-          const r = await fetch(`/api/gestion/pacientes?modo=autoficha&t=${encodeURIComponent(token)}`, { headers:{Accept:'application/json'}, cache:'no-store' });
+          const r = await fetch(`/api/gestion/pacientes?modo=autoficha&t=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
           const data = await r.json().catch(() => ({}));
-          if (r.status === 410 || data.motivo === 'expirado' || data.error === 'expirado') { mostrar('expired'); return; }
+          if (r.status === 410 || r.status === 401 || data.motivo === 'expirado' || data.error === 'expirado') { mostrar('expired'); return; }
           if (!r.ok || !data.ok || !Array.isArray(data.campos)) throw new Error('respuesta');
-          document.getElementById('greeting').textContent = data.saludo || 'Revisá tus datos y completá lo que falte.';
-          const fields = document.getElementById('fields'); fields.replaceChildren(...data.campos.map(inputFor)); aplicarCobertura(fields); mostrar('form-card');
+          $('greeting').textContent = data.saludo ? `${data.saludo}. Revisá que esté todo bien.` : 'Completá lo que falte.';
+          armar(data.campos); avisar(''); mostrar('form-card', false); enganchar();
         } catch { mostrar('network'); }
       }
-      document.getElementById('retry').addEventListener('click', cargar);
-      document.getElementById('form').addEventListener('submit', async (event) => {
-        event.preventDefault(); cobFix(document.getElementById('fields')); const button = document.getElementById('save'), error = document.getElementById('form-error'); error.textContent = '';
-        const cambios = {}; document.querySelectorAll('#fields input:not(:disabled)').forEach((input) => { if (input.type === 'radio' || input.dataset.original === undefined) return; if (input.value.trim() !== input.dataset.original.trim()) cambios[input.name] = input.value; });
-        if (document.querySelector('#fields [data-fn-incompleta]')) { error.textContent = 'Completá día, mes y año de nacimiento (o dejalos vacíos).'; return; }
-        button.disabled = true; button.textContent = 'Guardando…';
+
+      const avisar = (t) => { const e = $('form-error'); e.textContent = t; e.hidden = !t; };
+      const irA = (input) => { const c = controles(input).find((x) => !x.value) || controles(input)[0]; c.focus({ preventScroll: true }); input.closest('.campo').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+      let guardando = false;
+      $('form').addEventListener('submit', async (event) => {
+        event.preventDefault(); if (guardando) return; avisar('');
+        let primero = null;
+        for (const i of editables()) { const t = revisar(i); marcar(i, t); if (t && !primero) primero = i; }
+        if (primero) { irA(primero); return; }
+        const cambios = {}; editables().forEach((i) => { if (cambio(i)) cambios[i.name] = i.value; });
+        const boton = $('save'); guardando = true; boton.setAttribute('aria-disabled', 'true'); boton.replaceChildren(h('span', { cls: 'giro', 'aria-hidden': 'true' }), 'Guardando');
         try {
-          const r = await fetch('/api/gestion/pacientes', { method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'}, body:JSON.stringify({accion:'autoficha-guardar',t:token,cambios}) });
+          const r = await fetch('/api/gestion/pacientes', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ accion: 'autoficha-guardar', t: token, cambios }) })
+            .catch(() => { throw new Error('No pudimos conectar. Lo que escribiste sigue acá: probá de nuevo.'); });
           const data = await r.json().catch(() => ({}));
-          if (r.status === 410 || data.motivo === 'expirado') { mostrar('expired'); return; }
-          document.querySelectorAll('#fields p.error').forEach((n) => n.remove());
+          if (r.status === 410 || r.status === 401 || data.motivo === 'expirado') { mostrar('expired'); return; }
           if (data.errores && Object.keys(data.errores).length) {
-            for (const [clave,msg] of Object.entries(data.errores)) {
-              const input = document.querySelector(`[name="${CSS.escape(clave)}"]`);
-              if (input) { const note = document.createElement('p'); note.id = `error-${clave}`; note.className = 'error'; note.textContent = msg; input.setAttribute('aria-describedby', note.id); input.after(note); }
-            }
-            error.textContent = 'Revisá los campos marcados.'; return;
+            for (const [clave, msg] of Object.entries(data.errores)) { const i = editables().find((x) => x.name === clave); if (i) { marcar(i, String(msg)); primero = primero || i; } }
+            if (primero) irA(primero); else avisar('Hay datos para revisar.');
+            return;
           }
-          if (!r.ok) throw new Error('No se pudieron guardar los datos. Intentá de nuevo.');
-          mostrar('done');
-        } catch (e) { error.textContent = e.message || 'No pudimos conectar. Intentá de nuevo.'; }
-        finally { button.disabled = false; button.textContent = 'Guardar mis datos'; }
+          if (!r.ok) throw new Error('No se pudieron guardar los datos. Probá de nuevo.');
+          editables().forEach((i) => { i.dataset.original = i.value; }); mostrar('done');
+        } catch (e) { avisar(e.message); }
+        finally { guardando = false; boton.removeAttribute('aria-disabled'); boton.textContent = 'Guardar'; }
       });
+      $('retry').addEventListener('click', cargar); $('otra').addEventListener('click', cargar);
       if (!token) mostrar('expired'); else cargar();
     })();
   </script>
-<script src="/assets/combo-localidad.js"></script>
-<script src="/assets/fecha-nacimiento.js"></script>
 </body>
 </html>

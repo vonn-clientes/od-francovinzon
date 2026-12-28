@@ -2733,7 +2733,7 @@
   }
   async function afAsignar(fichaId) {
     const item = agendaItems[afIdx];
-    const r = await afPost({ accion: 'asignar-turno-a-ficha', fichaId, virtual: { nombre: item.title || '', dni: item.dni || '', telefono: item.telefono || '' } });
+    const r = await afPost({ accion: 'asignar-turno-a-ficha', fichaId, virtual: { id: item.id || '', nombre: item.title || '', dni: item.dni || '', telefono: item.telefono || '' } });
     if (!r.success) throw new Error(r.message || 'No se pudo asignar la ficha.');
     afAplicarLocal(fichaId);
   }

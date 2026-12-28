@@ -1684,7 +1684,8 @@
     if (deshacer) {
       deshacer.disabled = true;
       try {
-        const r = await apiPost('desasignar-ficha', { fila: Number(deshacer.dataset.sfDeshacer) });
+        const pv = sinFichaLista.find((p) => p.virtual && String(claveSf(p)) === deshacer.dataset.sfClave);
+        const r = await apiPost('desasignar-ficha', pv ? { virtual: { nombre: pv.nombre, dni: pv.dni, telefono: pv.telefono }, fichaId: asignadasAhora.get(claveSf(pv))?.id } : { fila: Number(deshacer.dataset.sfDeshacer) });
         if (r.success) { asignadasAhora.delete(deshacer.dataset.sfClave.startsWith('v:') ? deshacer.dataset.sfClave : Number(deshacer.dataset.sfClave)); renderSinFicha(); setMsg('sf-msg', 'Asignación cancelada.', 'ok'); }
         else { setMsg('sf-msg', r.error || 'No se pudo cancelar.', 'error'); deshacer.disabled = false; }
       } catch (e) { if (e.message !== 'unauthorized') { setMsg('sf-msg', 'Error de red.', 'error'); deshacer.disabled = false; } }

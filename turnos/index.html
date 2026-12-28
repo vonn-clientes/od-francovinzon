@@ -42,13 +42,12 @@
   @keyframes entra { from { opacity: 0; transform: translateX(20px); } } @keyframes vuelve { from { opacity: 0; transform: translateX(-20px); } }
   .yo { display: flex; justify-content: flex-end; margin-bottom: 12px; }
   .yo span { max-width: 82%; padding: 6px 12px; border-radius: 16px; background: #E1E8F1; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-line; }
-  .antes { font-size: 16px; color: var(--texto-2); margin-bottom: 4px; text-wrap: pretty; }
-  .pregunta { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; outline: none; }
-  .pregunta.larga { font-size: 18px; font-weight: 600; line-height: 1.32; letter-spacing: -.014em; }
-  .despues { margin-top: 5px; font-size: 16px; color: var(--texto-2); text-wrap: pretty; }
+  .antes { font-size: 15px; color: var(--texto-2); margin-bottom: 4px; text-wrap: pretty; }
+  .pregunta { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; outline: none; }
+  .pregunta.larga { font-size: 17px; font-weight: 600; line-height: 1.32; letter-spacing: -.014em; }
+  .despues { margin-top: 4px; font-size: 15px; color: var(--texto-2); text-wrap: pretty; }
   .paso:not(:last-child) { padding-bottom: 0; } .paso:not(:last-child) .pregunta { font-size: 15px; font-weight: 400; color: var(--texto-2); letter-spacing: -.008em; }
   .paso:not(:last-child) :is(.antes, .despues, .urgente) { display: none; }
-  .paso .grupo > .fila, .paso .grupo > li > .fila { min-height: 50px; font-size: 17px; }
   .urgente { margin-bottom: 16px; color: var(--error); font-size: 15px; } .urgente a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: none; } .urgente a svg { width: 16px; height: 16px; margin-left: 2px; }
   .puntos { display: flex; align-items: center; gap: 5px; min-height: 26px; color: var(--texto-2); font-size: 15px; }
   .puntos i { width: 6px; height: 6px; border-radius: 50%; background: #8E9BAE; animation: late 1.1s infinite ease-in-out; }

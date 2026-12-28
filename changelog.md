@@ -1,5 +1,6 @@
 ## 2026-12-28 (7) — Logo, volver al inicio y recetas
-- Logo y letra un 10 % más grandes en /turnos (logo también en /turno, /cuenta y /mis-datos); flecha para volver a la home en /turnos, /turno y la entrada de /cuenta.
+- Logo un 10 % más grande en /turnos, /turno, /cuenta y /mis-datos (la letra queda igual); flecha para volver a la home en /turnos, /turno y la entrada de /cuenta.
+- La entrada de /cuenta en computadora muestra la fachada del consultorio, no el retrato (ese va solo en "Conocé al odontólogo").
 - El paciente ya no ve recetas en su cuenta: fuera de la pantalla y de la API. El panel interno no cambia.
 
 ## 2026-12-28 (6) — Teclado del celular

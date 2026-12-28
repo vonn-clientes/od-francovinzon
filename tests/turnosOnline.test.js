@@ -217,3 +217,10 @@ test('el estado viaja cifrado y no se puede alterar', async () => {
   const ics = armarIcs({ ini: M.aMs('2027-01-04', '14:00'), fin: M.aMs('2027-01-04', '14:30'), codigo: 'ABC234', base: 'https://odfrancovinzon.vonn.com.ar' });
   assert.match(ics, /DTSTART:20270104T170000Z/); assert.match(ics.replace(/\r\n /g, ''), /\/t\/ABC234/); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
 });
+
+test('modo prueba en la web publicada: solo con la clave del panel', async () => {
+  const { conModoPrueba, esPrueba } = await import('../lib/turnosOnline.js');
+  const ver = (k) => conModoPrueba(async () => esPrueba())({ headers: k ? { 'x-prueba-key': k } : {}, socket: {} });
+  assert.equal(await ver(''), false); assert.equal(await ver('otra'), false); assert.equal(await ver(process.env.GESTION_KEY), true);
+  assert.equal(esPrueba(), false);
+});

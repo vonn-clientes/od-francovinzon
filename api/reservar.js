@@ -15,7 +15,7 @@ import { espejarTurnosBestEffort } from '../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../lib/agendaSupabase.js';
 import { charlar } from '../lib/charlaTurnos.js';
 import {
-  esPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
+  esPrueba, conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, puedeCambiar, armarIcs,
   turnoPorId, opcionesParaMover, sePuedeMoverA,
 } from '../lib/turnosOnline.js';
 
@@ -27,7 +27,8 @@ function resolverCalendarId(calendarId) {
   return calendarId === SOBRETURNOS_CALENDAR_ID ? SOBRETURNOS_CALENDAR_ID : CALENDAR_ID;
 }
 
-export default async function handler(req, res) {
+export default conModoPrueba(handler);
+async function handler(req, res) {
   // Link corto /t/CODIGO (rewrite en vercel.json, "/t/:codigo" -> "/api/reservar?codigo=:codigo")
   // — público, GET, sin key. Ver resolverCodigoCorto más abajo.
   if (req.method === 'GET' && req.query.codigo) {

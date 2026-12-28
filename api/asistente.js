@@ -6,7 +6,7 @@ import '../lib/guardiaSupabase.js';
 import { proveedores, preguntar, taparDatos } from '../lib/ia.js';
 import { charlar } from '../lib/charlaTurnos.js';
 import { MOTIVOS, motivoDeTexto, urgenciaDeTexto, limpio, textoTurno } from '../lib/motorTurnos.js';
-import { turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos } from '../lib/turnosOnline.js';
+import { conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos } from '../lib/turnosOnline.js';
 
 const MAX_MSGS = 12;
 const MAX_CHARS = 600;
@@ -116,7 +116,8 @@ const armarRespuesta = (r, antes = '') => {
   return [antes, ...r.mensajes].filter(Boolean).join('\n') + marca;
 };
 
-export default async function handler(req, res) {
+export default conModoPrueba(handler);
+async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const lista = proveedores();
   if (req.method === 'GET') {

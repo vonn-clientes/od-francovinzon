@@ -107,7 +107,7 @@
     <a href="/" aria-label="Ir al sitio"><img src="../assets/logo-horizontal.png" alt="Franco Vinzón Odontólogo"></a>
     <a class="urg" id="urg" href="https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental" target="_blank" rel="noopener">Tengo una urgencia</a>
   </header>
-  <div class="prueba hidden" id="prueba">Vista previa: los turnos son de prueba y no quedan en la agenda.</div>
+  <div class="prueba hidden" id="prueba">Modo prueba: los turnos son de prueba y no quedan en la agenda.</div>
   <div class="charla" id="charla" aria-live="polite"></div>
   <form class="pie hidden" id="pie" autocomplete="off">
     <input id="texto" type="text" maxlength="300" aria-label="Tu respuesta">
@@ -138,6 +138,10 @@
     motivo: ['Contame con tus palabras', 'text'], opcion: ['Otro día u horario', 'text'],
   };
   let estado = '', ocupado = false;
+  // Modo prueba (?prueba=1, con la sesión del panel abierta en esta pestaña): los turnos no se guardan.
+  let kPrueba = '';
+  try { if (new URLSearchParams(location.search).get('prueba')) kPrueba = sessionStorage.getItem('gestionKey') || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
+  const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}) });
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const bajar = () => requestAnimationFrame(() => { charla.scrollTop = charla.scrollHeight; });
   const mostrar = (e) => { charla.append(e); bajar(); return e; };
@@ -199,7 +203,7 @@
     const p = el('div', 'puntos'); p.append(el('i'), el('i'), el('i')); mostrar(p);
     const t0 = Date.now(); let r;
     try {
-      const x = await fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'charla', estado, ...datos }) });
+      const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...datos }) });
       r = x.status === 429 ? { mensajes: ['Fueron muchos intentos seguidos. Probá en un rato o escribile a Ayelén.'], enlaces: ['whatsapp'] } : await x.json();
       if (!r.mensajes && !r.pausada) throw new Error('respuesta');
     } catch (e) { r = { mensajes: ['Se cortó la conexión. Probá de nuevo o escribile a Ayelén.'], enlaces: ['whatsapp'], botones: [{ v: 'reintentar', t: 'Probar de nuevo' }], reintento: datos }; }
@@ -217,7 +221,7 @@
   const vv = window.visualViewport;
   if (vv && matchMedia('(max-width: 640px)').matches) { const aj = () => { app.style.height = vv.height + 'px'; window.scrollTo(0, 0); bajar(); }; vv.addEventListener('resize', aj); }
 
-  fetch('/api/disponibilidad?modo=estado').then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {
+  fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {
     if (d.pausada !== false) { $('pausa').classList.remove('hidden'); return; }
     app.classList.remove('hidden'); $('prueba').classList.toggle('hidden', !d.prueba); mandar({});
   });

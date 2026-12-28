@@ -51,6 +51,7 @@
     .nav button { text-align: left; }
   }
   .content { flex: 1; min-width: 0; }
+  @media (max-width: 979px) { .layout { display: block; } .nav { max-width: 100%; } .nav button { flex-shrink: 0; } .table-wrap { overflow-x: auto; } }
 
   .card { background: var(--white); border-radius: 16px; padding: 22px; box-shadow: 0 1px 8px rgba(30,58,95,.06); margin-bottom: 18px; }
   .card h2 { font-size: 18px; margin-bottom: 4px; }
@@ -159,6 +160,42 @@
   .sf-candidata { text-align:left; white-space:normal; line-height:1.3; }
   .sf-candidata small { display:block; color:var(--muted); font-size:11px; }
 .sf-compartido-item{display:flex;flex-direction:column;padding:4px 0}.sf-compartido-item small{color:#666}
+
+  /* ===== Dashboard: grilla de 2 columnas, KPIs con variación y barras horizontales ===== */
+  #app { max-width: 1440px; }
+  #sec-dashboard:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  #sec-dashboard > .card { margin: 0; min-width: 0; }
+  #sec-dashboard > .card.span-2, #sec-dashboard > .card:has(table#dash-ingresos-mensual), #sec-dashboard > .card:first-of-type:not(.card-resumen) { grid-column: 1 / -1; }
+  @media (max-width: 979px) { #sec-dashboard:not(.hidden) { grid-template-columns: 1fr; } }
+  .resumen-cab { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .resumen-cab h2 { margin: 0; }
+  .stat-grid.kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1280px) { .stat-grid.kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); } .kpi .stat-tile .spark { width: 52px; } }
+  @media (max-width: 600px) { .stat-grid.kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  #ver-todos-hacer { margin-top: 10px; }
+  .stat-grid.mini { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 10px; }
+  .kpi .stat-tile { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--gold); position: relative; }
+  .stat-tile .delta { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-top: 6px; }
+  .delta.up { color: #2f7d32; background: rgba(79,154,60,.12); } .delta.down { color: #b23b30; background: rgba(193,68,55,.1); } .delta.flat { color: var(--muted); background: var(--cream); }
+  .stat-tile .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .stat-tile .spark { position: absolute; right: 10px; top: 12px; width: 72px; height: 26px; }
+  .spark polyline { fill: none; stroke: #1E3A5F; stroke-width: 1.6; } .spark circle { fill: #D4A24C; }
+  .hbars { list-style: none; margin: 6px 0 0; padding: 0; }
+  .hbars li { display: grid; grid-template-columns: minmax(110px, 40%) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+  .hbars .track { height: 8px; background: var(--cream); border-radius: 99px; overflow: hidden; }
+  .hbars .fill { display: block; height: 100%; background: var(--navy); border-radius: 99px; }
+  .hbars li:first-child .fill { background: var(--gold); }
+  .hbars .v { font-variant-numeric: tabular-nums; color: var(--navy); font-weight: 700; white-space: nowrap; }
+  .hbars .fill.b { background: #c9c2b2; }
+  details.more > summary { cursor: pointer; color: var(--navy); font-weight: 700; font-size: 12.5px; margin-top: 12px; }
+  .mini-tit { font-size: 13.5px; margin: 16px 0 6px; color: var(--navy); }
+  .tabs-hacer { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
+  .tabs-hacer button { border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 700; font-size: 13px; color: var(--navy); }
+  .tabs-hacer button.activa { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tabs-hacer button .n { display: inline-block; margin-left: 6px; font-size: 11.5px; padding: 0 6px; border-radius: 99px; background: rgba(212,162,76,.25); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bars .bar.oro { background: var(--gold); }
+  .barras-doble { display: grid; grid-template-columns: 60px 1fr auto; gap: 4px 10px; align-items: center; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -218,21 +255,53 @@
           <div class="table-wrap"><table id="dash-deudores-antiguedad"><thead><tr><th>Paciente</th><th>Días sin pago</th></tr></thead><tbody></tbody></table></div>
         </div>
 
-        <div class="card" id="card-tratamientos">
-          <h2>Qué se hace en el consultorio</h2>
-          <p class="hint">Todos los movimientos de las fichas pasados en limpio y categorizados. <span id="trat-calidad"></span> <button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
-          <div class="stat-grid" id="trat-stats"></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Lo que más se hace</h3>
-          <div class="table-wrap"><table id="trat-tipos"><thead><tr><th>Trabajo</th><th>Veces</th><th>Pacientes</th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Por mes (últimos 12)</h3>
-          <div class="table-wrap"><table id="trat-meses"><thead></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Lo cobrado por área (últimos 12 meses, columna Debe)</h3>
-          <div class="table-wrap"><table id="trat-cobrado"><thead><tr><th>Área</th><th>Pesos</th><th>Dólares</th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Piezas más trabajadas (sin ortodoncia)</h3>
-          <div id="trat-piezas" class="hint"></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Para llamar: les quedó algo pendiente y hace +45 días que no vienen</h3>
-          <div class="table-wrap"><table id="trat-pendientes"><thead><tr><th>Paciente</th><th>Última visita</th><th>Quedó pendiente</th></tr></thead><tbody></tbody></table></div>
+        <div class="card span-2 card-resumen" id="card-resumen">
+          <div class="resumen-cab"><h2>Resumen del consultorio</h2><span class="hint" id="trat-calidad"></span><button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;margin-left:auto;">Actualizar</button></div>
+          <div class="stat-grid kpi" id="kpi-tiles"><p class="hint">Leyendo fichas…</p></div>
           <div class="msg" id="trat-msg"></div>
+        </div>
+        <div class="card span-2" id="card-para-hacer">
+          <h2>Para hacer: a quién llamar</h2>
+          <p class="hint">Sale de las fichas. Tocá una pestaña.</p>
+          <div class="tabs-hacer" role="tablist" id="tabs-hacer"></div>
+          <div class="table-wrap"><table id="tabla-hacer"><thead></thead><tbody></tbody></table></div>
+          <button type="button" class="btn btn-outline" id="ver-todos-hacer" hidden>Ver todos</button>
+        </div>
+        <div class="card" id="card-tratamientos">
+          <h2>Lo que más se hace</h2>
+          <p class="hint">Todo el historial cargado, por tipo de trabajo.</p>
+          <div id="trat-tipos"></div>
+          <details class="more"><summary>Por mes</summary><div class="table-wrap"><table id="trat-meses"><thead></thead><tbody></tbody></table></div></details>
+          <h3 class="mini-tit">Piezas más trabajadas (sin ortodoncia)</h3>
+          <div id="trat-piezas"></div>
+        </div>
+        <div class="card" id="card-precios">
+          <h2>Precio real por trabajo</h2>
+          <p class="hint">Lo que se cobra de verdad (mediana de lo cargado en filas de un solo trabajo, en pesos). Sirve como lista de precios y para ver aumentos.</p>
+          <div class="table-wrap"><table id="tabla-precios"><thead><tr><th>Trabajo</th><th class="num">Típico</th><th class="num">Rango</th><th class="num">Últimos 2 meses</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="card-ortodoncia">
+          <h2>Ortodoncia</h2>
+          <div class="stat-grid mini" id="orto-tiles"></div>
+          <h3 class="mini-tit">Controles por mes <span class="hint">(dorado: aparatos nuevos)</span></h3>
+          <div class="bars" id="orto-bars"></div>
+        </div>
+        <div class="card" id="card-cobranza">
+          <h2>Cobranza</h2>
+          <div class="stat-grid mini" id="cobranza-tiles"></div>
+          <h3 class="mini-tit">Cobrado vs. cargado por mes</h3>
+          <div id="cobranza-meses"></div>
+          <h3 class="mini-tit">Lo cargado por área (12 meses)</h3>
+          <div id="trat-cobrado"></div>
+        </div>
+        <div class="card" id="card-semana">
+          <h2>Días de más trabajo</h2>
+          <div id="semana-bars"></div>
+        </div>
+        <div class="card" id="card-pacientes-frec">
+          <h2>Cuánto vuelven los pacientes</h2>
+          <div class="stat-grid mini" id="frec-tiles"></div>
+          <div id="frec-bars"></div>
         </div>
 
         <div class="card">
@@ -1047,38 +1116,97 @@
   }
 
   // ---------- Qué se hace en el consultorio (lib/estadisticasTratamientos.js) ----------
+  // ---------- Resumen, para hacer e insights (lib/estadisticasTratamientos.js) ----------
+  const fmtPesosCorto = (n) => n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('es-AR')} mil` : `$${Math.round(n).toLocaleString('es-AR')}`;
+  function sparkSvg(vals) {
+    const v = vals.filter((x) => x != null); if (v.length < 2) return '';
+    const mx = Math.max(...v), mn = Math.min(...v), r = mx - mn || 1;
+    const p = v.map((x, i) => `${((i / (v.length - 1)) * 70 + 1).toFixed(1)},${(25 - ((x - mn) / r) * 23).toFixed(1)}`);
+    const u = p[p.length - 1].split(',');
+    return `<svg class="spark" viewBox="0 0 72 26" aria-hidden="true"><polyline points="${p.join(' ')}"/><circle r="2.4" cx="${u[0]}" cy="${u[1]}"/></svg>`;
+  }
+  function kpiTile(label, texto, actual, anterior, serie, sub, invertir) {
+    const e = escapeHtmlAdmin;
+    let delta = '';
+    if (anterior > 0 && actual != null) {
+      const d = Math.round(((actual - anterior) / anterior) * 100);
+      const cls = d === 0 ? 'flat' : ((d > 0) !== !!invertir ? 'up' : 'down');
+      delta = `<span class="delta ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d)}% vs mes anterior</span>`;
+    }
+    return `<div class="stat-tile">${serie ? sparkSvg(serie) : ''}<div class="num">${e(texto)}</div><div class="label">${e(label)}</div>${delta}${sub ? `<div class="sub">${e(sub)}</div>` : ''}</div>`;
+  }
+  function hbarsHtml(filas, fmt) {
+    const e = escapeHtmlAdmin; const mx = Math.max(1, ...filas.map((f) => f.v));
+    return filas.length ? `<ul class="hbars">${filas.map((f) => `<li><span>${e(f.l)}</span><span class="track"><span class="fill" style="width:${Math.round((f.v / mx) * 100)}%"></span></span><span class="v">${e(fmt ? fmt(f.v) : String(f.v))}</span></li>`).join('')}</ul>` : '<p class="hint">Sin datos todavía.</p>';
+  }
+  let datosHacer = null, tabHacer = 'orto', hacerTodos = false;
+  function renderHacer() {
+    const e = escapeHtmlAdmin; const r = datosHacer; if (!r) return;
+    const fecha = (x) => String(x || '').split('-').reverse().join('/');
+    const tabs = {
+      orto: { t: 'Ortodoncia que dejó de venir', n: r.ortodoncia.enRiesgo, cab: ['Paciente', 'Último control', 'Días sin venir'], filas: r.ortodoncia.riesgo.map((x) => [x.paciente, fecha(x.ultimo), x.diasSinControl]) },
+      cond: { t: 'Conductos sin terminar', n: r.conductosAbiertosTotal, cab: ['Paciente', 'Último conducto', 'Días'], filas: r.conductosAbiertos.map((x) => [x.paciente, fecha(x.fecha), x.dias]) },
+      pend: { t: 'Les quedó algo pendiente', n: r.pendientes.length, cab: ['Paciente', 'Última visita', 'Quedó pendiente'], filas: r.pendientes.map((x) => [x.paciente, `${fecha(x.ultimaVisita)} (${x.diasSinVenir} días)`, x.pendiente]) },
+      novol: { t: 'Vinieron una vez y no volvieron', n: r.frecuencia.noVolvieron, cab: ['Paciente', 'Única visita', ''], filas: r.frecuencia.noVolvieronLista.map((x) => [x.paciente, fecha(x.ultimaVisita), '']) },
+    };
+    document.getElementById('tabs-hacer').innerHTML = Object.entries(tabs).map(([k, v]) => `<button type="button" role="tab" data-k="${k}" class="${k === tabHacer ? 'activa' : ''}" aria-selected="${k === tabHacer}">${e(v.t)}<span class="n">${v.n}</span></button>`).join('');
+    document.querySelectorAll('#tabs-hacer button').forEach((b) => b.addEventListener('click', () => { tabHacer = b.dataset.k; hacerTodos = false; renderHacer(); }));
+    const t = tabs[tabHacer];
+    document.querySelector('#tabla-hacer thead').innerHTML = `<tr>${t.cab.map((c) => `<th>${e(c)}</th>`).join('')}</tr>`;
+    const filasV = hacerTodos ? t.filas : t.filas.slice(0, 8);
+    const vt = document.getElementById('ver-todos-hacer');
+    vt.hidden = t.filas.length <= 8; vt.textContent = hacerTodos ? 'Ver menos' : `Ver los ${t.filas.length}`;
+    document.querySelector('#tabla-hacer tbody').innerHTML = filasV.length ? filasV.map((f) => `<tr>${f.map((c) => `<td>${e(String(c))}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
+  }
   async function cargarTratamientos(forzar) {
     const e = escapeHtmlAdmin;
-    document.getElementById('trat-stats').innerHTML = '<p class="hint">Leyendo fichas…</p>';
+    document.getElementById('kpi-tiles').innerHTML = '<p class="hint">Leyendo fichas…</p>';
     try {
       const r = await apiGet('tratamientos', forzar ? { forzar: 1 } : {});
       if (!r.success) throw new Error(r.error || 'No se pudieron calcular.');
       const c = r.calidad || {};
-      document.getElementById('trat-calidad').textContent = c.movimientos ? `${Math.round((c.categorizados / c.movimientos) * 100)}% categorizado (${c.categorizados} de ${c.movimientos}).` : '';
-      const ult12 = r.tipos.reduce((a, t) => a + t.ultimos12, 0);
-      document.getElementById('trat-stats').innerHTML = [
-        ['Trabajos (12 meses)', ult12], ['Pacientes atendidos este mes', r.pacientesPorMes[r.pacientesPorMes.length - 1] || 0],
-        ['En ortodoncia (vinieron en 90 días)', r.ortodonciaActivos], ['Con algo pendiente para llamar', r.pendientes.length],
-      ].map(([l, n]) => `<div class="stat-tile"><div class="num">${e(String(n))}</div><div class="label">${e(l)}</div></div>`).join('');
-      const maxT = Math.max(1, ...r.tipos.map((t) => t.veces));
-      document.querySelector('#trat-tipos tbody').innerHTML = r.tipos.map((t) => `<tr><td>${e(t.nombre)}<div class="trat-barra" style="width:${Math.round((t.veces / maxT) * 100)}%"></div></td><td>${t.veces}</td><td>${t.pacientes}</td></tr>`).join('');
-      const meses = r.meses.map((m) => fmtMesCorto(m));
-      const desde = r.pacientesPorMes.findIndex((n) => n > 0);
+      document.getElementById('trat-calidad').textContent = c.movimientos ? `${Math.round((c.categorizados / c.movimientos) * 100)}% de los movimientos categorizados` : '';
+      const n = r.meses.length; const ult = n - 1, ant = n - 2;
+      const conDatos = (arr) => { const i = arr.findIndex((x) => x > 0); return i < 0 ? [] : arr.slice(i); };
+      const cob = r.pagos.cobradoPorMes, fac = r.pagos.facturadoPorMes;
+      const pctCobro = fac[ult] ? Math.round((cob[ult] / fac[ult]) * 100) : null;
+      document.getElementById('kpi-tiles').innerHTML = [
+        kpiTile('Pacientes atendidos este mes', String(r.pacientesPorMes[ult]), r.pacientesPorMes[ult], r.pacientesPorMes[ant], conDatos(r.pacientesPorMes)),
+        kpiTile('Cobrado este mes', fmtPesosCorto(cob[ult]), cob[ult], cob[ant], conDatos(cob), 'según los pagos cargados en las fichas'),
+        kpiTile('Se cobró de lo cargado', pctCobro == null ? '—' : `${pctCobro}%`, pctCobro, fac[ant] ? Math.round((cob[ant] / fac[ant]) * 100) : null, null, `${r.pagos.mismoDia ?? '—'}% de las visitas se pagan el mismo día`),
+        kpiTile('En ortodoncia', String(r.ortodoncia.activos), null, null, conDatos(r.ortodoncia.controlesPorMes), `≈ ${fmtPesosCorto(r.ortodoncia.ingresoMensualEstimado)} por mes en controles`),
+        kpiTile('Para recuperar', String(r.ortodoncia.enRiesgo + r.conductosAbiertosTotal), null, null, null, `${r.ortodoncia.enRiesgo} de ortodoncia · ${r.conductosAbiertosTotal} conductos sin terminar`),
+        kpiTile('Lo planeado que se hizo', r.planHecho.porcentaje == null ? '—' : `${r.planHecho.porcentaje}%`, null, null, null, r.planHecho.total ? `en ${r.planHecho.diasMediana} días en promedio · ${r.pendientesValor.pacientes} pacientes con algo pendiente (≈ ${fmtPesosCorto(r.pendientesValor.pesos)})` : ''),
+      ].join('');
+      datosHacer = r; renderHacer();
+      document.getElementById('trat-tipos').innerHTML = hbarsHtml(r.tipos.slice(0, 12).map((t) => ({ l: t.nombre, v: t.veces })));
+      const meses = r.meses.map((m) => fmtMesCorto(m)); const desde = r.pacientesPorMes.findIndex((x) => x > 0);
       const idx = r.meses.map((_, i) => i).filter((i) => desde < 0 || i >= desde);
-      document.querySelector('#trat-meses thead').innerHTML = `<tr><th>Área</th>${idx.map((i) => `<th>${e(meses[i])}</th>`).join('')}</tr>`;
-      document.querySelector('#trat-meses tbody').innerHTML = r.grupos.map((g) => `<tr><td>${e(g.nombre)}</td>${idx.map((i) => `<td>${g.porMes[i] || ''}</td>`).join('')}</tr>`).join('')
-        + `<tr><td><strong>Pacientes distintos</strong></td>${idx.map((i) => `<td><strong>${r.pacientesPorMes[i]}</strong></td>`).join('')}</tr>`;
-      document.querySelector('#trat-cobrado tbody').innerHTML = r.cobradoPorGrupo.map((g) => `<tr><td>${e(g.nombre)}</td><td>${g.ARS ? fmtArs(g.ARS) : '—'}</td><td>${g.USD ? 'US$ ' + g.USD.toLocaleString('es-AR') : '—'}</td></tr>`).join('');
+      document.querySelector('#trat-meses thead').innerHTML = `<tr><th>Área</th>${idx.map((i) => `<th class="num">${e(meses[i])}</th>`).join('')}</tr>`;
+      document.querySelector('#trat-meses tbody').innerHTML = r.grupos.map((g) => `<tr><td>${e(g.nombre)}</td>${idx.map((i) => `<td class="num">${g.porMes[i] || ''}</td>`).join('')}</tr>`).join('') + `<tr><td><strong>Pacientes distintos</strong></td>${idx.map((i) => `<td class="num"><strong>${r.pacientesPorMes[i]}</strong></td>`).join('')}</tr>`;
       document.getElementById('trat-piezas').innerHTML = r.piezas.map((p) => `<span class="trat-pieza"><strong>${p.pieza}</strong> · ${p.veces}</span>`).join(' ');
-      document.querySelector('#trat-pendientes tbody').innerHTML = r.pendientes.length
-        ? r.pendientes.map((p) => `<tr><td>${e(p.paciente)}</td><td>${e(p.ultimaVisita.split('-').reverse().join('/'))} <span class="hint">(${p.diasSinVenir} días)</span></td><td>${e(p.pendiente)}</td></tr>`).join('')
-        : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
+      document.querySelector('#tabla-precios tbody').innerHTML = r.precios.length ? r.precios.slice(0, 14).map((p) => `<tr><td>${e(p.nombre)} <span class="hint">(${p.casos})</span></td><td class="num"><strong>${fmtArs(p.mediana)}</strong></td><td class="num hint">${fmtPesosCorto(p.p25)} – ${fmtPesosCorto(p.p75)}</td><td class="num">${p.reciente ? fmtArs(p.reciente) + (p.reciente > p.mediana ? ' ▲' : '') : '—'}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Sin datos todavía.</td></tr>';
+      const o = r.ortodoncia;
+      document.getElementById('orto-tiles').innerHTML = [['Activos', o.activos, 'control en los últimos 60 días'], ['Dejaron de venir', o.enRiesgo, '+60 días sin control'], ['Terminados', o.terminados, 'con retiro o contención']].map(([l, v, sub]) => `<div class="stat-tile"><div class="num">${v}</div><div class="label">${e(l)}</div><div class="sub">${e(sub)}</div></div>`).join('');
+      const maxC = Math.max(1, ...o.controlesPorMes);
+      document.getElementById('orto-bars').innerHTML = idx.map((i) => `<div class="bar" style="height:${Math.max(2, Math.round((o.controlesPorMes[i] / maxC) * 116))}px" data-tooltip="${o.controlesPorMes[i]} controles · ${o.armadosPorMes[i]} aparatos nuevos — ${e(meses[i])}"></div>`).join('');
+      document.getElementById('cobranza-tiles').innerHTML = [['Pagan el mismo día', r.pagos.mismoDia == null ? '—' : `${r.pagos.mismoDia}%`], ['El 10% que más paga aporta', r.frecuencia.top10Porcentaje == null ? '—' : `${r.frecuencia.top10Porcentaje}%`]].map(([l, v]) => `<div class="stat-tile"><div class="num">${e(v)}</div><div class="label">${e(l)}</div></div>`).join('');
+      document.getElementById('cobranza-meses').innerHTML = hbarsHtml(idx.map((i) => ({ l: `${meses[i]} · ${fac[i] ? Math.round((cob[i] / fac[i]) * 100) : 0}% cobrado`, v: cob[i] })), fmtPesosCorto);
+      document.getElementById('trat-cobrado').innerHTML = hbarsHtml(r.cobradoPorGrupo.map((g) => ({ l: g.nombre + (g.USD ? ` (+US$ ${g.USD.toLocaleString('es-AR')})` : ''), v: g.ARS })), fmtPesosCorto);
+      document.getElementById('semana-bars').innerHTML = hbarsHtml(r.semana.filter((d) => d.visitas).map((d) => ({ l: `${d.dia} · ${fmtPesosCorto(d.cobrado)} cobrados`, v: d.visitas })), (v) => `${v} visitas`);
+      document.getElementById('frec-tiles').innerHTML = [['Visitas por paciente', String(r.frecuencia.promedio).replace('.', ',')], ['No volvieron', r.frecuencia.noVolvieron]].map(([l, v]) => `<div class="stat-tile"><div class="num">${e(String(v))}</div><div class="label">${e(l)}</div></div>`).join('');
+      document.getElementById('frec-bars').innerHTML = hbarsHtml(r.frecuencia.grupos.map((g) => ({ l: g.nombre, v: g.pacientes })), (v) => `${v} pacientes`);
       setMsg('trat-msg', '', '');
     } catch (err) {
-      if (err.message !== 'unauthorized') { document.getElementById('trat-stats').innerHTML = ''; setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error'); }
+      if (err.message !== 'unauthorized') {
+        ['kpi-tiles', 'trat-tipos', 'trat-piezas', 'orto-tiles', 'orto-bars', 'cobranza-tiles', 'cobranza-meses', 'trat-cobrado', 'semana-bars', 'frec-tiles', 'frec-bars', 'tabs-hacer'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+        ['#tabla-hacer tbody', '#tabla-precios tbody', '#trat-meses tbody'].forEach((q) => { const el = document.querySelector(q); if (el) el.innerHTML = ''; });
+        setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error');
+      }
     }
   }
   document.getElementById('trat-refrescar').addEventListener('click', () => cargarTratamientos(true));
+  document.getElementById('ver-todos-hacer').addEventListener('click', () => { hacerTodos = !hacerTodos; renderHacer(); });
 
   async function cargarPacientesTotales() {
     document.getElementById('dash-pacientes-stats').innerHTML = '<p class="hint">Leyendo pacientes…</p>';
@@ -1235,9 +1363,9 @@
       ).join('') || '<p class="hint">Sin turnos pasados en el período.</p>';
 
       // (c) Ingresos: stats (mes actual / año actual) + serie diaria del mes actual + tablas mensual/anual
-      const hoy = new Date();
-      const mesActualKey = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
-      const anioActualKey = String(hoy.getFullYear());
+      const hoyArg = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit' }).format(new Date());
+      const mesActualKey = hoyArg.slice(0, 7);
+      const anioActualKey = hoyArg.slice(0, 4);
       const ingresos = m.ingresosDiarios || [];
       const ingresosMesActual = ingresos.filter((d) => d.fecha.startsWith(mesActualKey));
       const totalMesActual = ingresosMesActual.reduce((acc, d) => acc + d.monto, 0);

@@ -20,7 +20,8 @@ test('tapa el nombre sin importar tildes y no rompe palabras del oficio', () => 
   assert.equal(sinIdentidad('corona en 36, tr fausto 40', p), 'corona en 36, tr fausto 40');
   assert.doesNotMatch(sinIdentidad('Fausto Corona rest en 36', p), /fausto|corona/i);
   assert.doesNotMatch(sinIdentidad('PEREZ dni 11-222-333', { apellido: 'Pérez', dni: '11222333' }), /perez|222/i);
-  assert.equal(sinIdentidad('1112223334', p), '1112223334');
+  assert.equal(sinIdentidad('tel 3442 123456 o 1112223334', p), 'tel [teléfono] o [teléfono]');
+  assert.equal(sinIdentidad('80000 y 1.770.000', p), '80000 y 1.770.000');
 });
 test('una visita completa queda lista', () => {
   const { pagoRespondido, ...esperada } = completa;

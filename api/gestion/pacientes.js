@@ -1,5 +1,21 @@
 import '../../lib/guardiaSupabase.js';
 import { interpretarVisita } from '../../lib/interpreteVisita.js';
+import { interpretarOdontograma, limpiarCambios } from '../../lib/interpreteOdontograma.js';
+import { leerFichaSupabase } from '../../lib/fichaDesdeSupabase.js';
+
+// Límite simple de pedidos a la IA por instancia (evita loops y gasto): 40 por minuto.
+const usoIA = [];
+function cupoIA() { const ahora = Date.now(); while (usoIA.length && ahora - usoIA[0] > 60000) usoIA.shift(); if (usoIA.length >= 40) return false; usoIA.push(ahora); return true; }
+// Un aviso por tipo de falla cada 15 minutos (no inundar mail y Telegram).
+const ultimosAvisosIA = new Map();
+function avisoIAUnaVez(clave) { const ahora = Date.now(); if (ahora - (ultimosAvisosIA.get(clave) || 0) < 15 * 60000) return false; ultimosAvisosIA.set(clave, ahora); return true; }
+// Nombre y DNI para ocultarlos antes de mandar el texto a la IA: se toman de la ficha guardada, no del navegador.
+async function pacienteParaIA(req) {
+  const id = req.body?.id;
+  if (id) { const f = await leerFichaSupabase(id).catch(() => null); if (f?.campos) return { nombre: f.campos.nombre || '', apellido: f.campos.apellido || '', dni: f.campos.dni || '' }; }
+  const p = req.body?.paciente || {};
+  return { nombre: String(p.nombre || ''), apellido: String(p.apellido || ''), dni: String(p.dni || '') };
+}
 // Módulo de Pacientes (Fase 1) — TODAS las acciones en un solo archivo a propósito,
 // para no pasarnos del límite de 12 funciones serverless del plan Hobby (ver
 // CLAUDE.md). Lecturas van por GET con `modo`, escrituras por POST con `accion` —
@@ -60,7 +76,6 @@ import { debeIntentarLecturaSupabase, fichaSupabaseFresca } from '../../lib/lect
 import { aplicarEnSupabase, fusionarEnSupabase, escrituraPrimariaActiva, ejecutarEscrituraPrimaria } from '../../lib/escrituraPrimaria.js';
 import { buscarPacientesSupabase, listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { crearFichaSupabase } from '../../lib/crearFichaSupabase.js';
-import { leerFichaSupabase } from '../../lib/fichaDesdeSupabase.js';
 import { guardarRecetaSupabase, listarRecetasSupabase, descargarRecetaSupabase, guardarTemporalReceta, leerTemporalReceta, borrarTemporalReceta } from '../../lib/recetasSupabase.js';
 import { saludSupabase } from '../../lib/consolidadosSupabase.js';
 import { crearRespaldoDiario } from '../../lib/respaldoSupabase.js';
@@ -305,6 +320,22 @@ async function despacharPostOriginal(req, res) {
   const handlers = { 'movimiento-agregar': movimientoAgregar, 'movimiento-editar': movimientoEditar, 'movimiento-anular': movimientoAnular, 'movimiento-limpiar': movimientoLimpiar, 'prestacion-agregar': prestacionAgregar, 'prestacion-editar': prestacionEditar, 'prestacion-eliminar': prestacionEliminar };
   if (handlers[a]) return handlers[a](req, res);
   if (ACCIONES_TRATAMIENTO.has(a)) return guardarTratamiento(req, res);
+  if (a === 'odontograma-agregar' || a === 'odontograma-quitar') {
+    const { id, idRegistro } = req.body;
+    const texto = String(req.body.texto || '').slice(0, 500), resumen = String(req.body.resumen || '').slice(0, 300);
+    const cambios = limpiarCambios(req.body.cambios);
+    if (!id || !idRegistro) return res.status(400).json({ success: false, message: 'Faltan datos.' });
+    if (await intentarEscrituraFicha(id, a, { idRegistro, texto, resumen, cambios }, res, (r) => ({ success: true, odontograma: r.ficha.odontograma || [] }))) return;
+    return res.status(503).json({ success: false, message: 'No se pudo guardar el odontograma. Reintentá en unos segundos.' });
+  }
+  if (a === 'interpretar-odontograma') {
+    if (!cupoIA(req)) return res.status(429).json({ success: false, motivo: 'muchos_pedidos', message: 'Demasiados pedidos seguidos. Esperá un minuto.' });
+    const r = await interpretarOdontograma({ mensajes: req.body.mensajes, paciente: await pacienteParaIA(req) });
+    if (r.ok) return res.status(200).json({ success: true, odontograma: r.odontograma });
+    console.error('[interpretar-odontograma]', r.motivo, r.detalle || '');
+    if (r.motivo !== 'sin_texto' && avisoIAUnaVez(`odontograma:${r.motivo}`)) await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: `interpretar-odontograma: ${r.motivo}`, error: new Error(r.detalle || r.motivo) });
+    return res.status(503).json({ success: false, motivo: r.motivo, message: 'No pude entenderlo ahora. Probá de nuevo.' });
+  }
   if (a === 'visita-guardar') {
     const { id, visitaId, fecha, movimientos, trabajos, proximoTurno } = req.body;
     if (!id) return res.status(400).json({ success: false, message: 'Falta la ficha.' });
@@ -314,12 +345,13 @@ async function despacharPostOriginal(req, res) {
   }
   if (a === 'interpretar-visita') {
     // Solo entiende el texto y lo devuelve ordenado; no escribe en la ficha.
-    const r = await interpretarVisita({ mensajes: req.body.mensajes, paciente: req.body.paciente });
+    if (!cupoIA(req)) return res.status(429).json({ success: false, motivo: 'muchos_pedidos', message: 'Demasiados pedidos seguidos. Esperá un minuto.' });
+    const r = await interpretarVisita({ mensajes: req.body.mensajes, paciente: await pacienteParaIA(req) });
     if (r.ok) return res.status(200).json({ success: true, visita: r.visita });
     // El motivo técnico (nunca el texto de la visita) se muestra y se avisa, para poder arreglarlo.
     console.error('[interpretar-visita]', r.motivo, r.detalle || '');
-    if (r.motivo !== 'sin_texto') await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: `interpretar-visita: ${r.motivo}`, error: new Error(r.detalle || r.motivo) });
-    return res.status(503).json({ success: false, motivo: r.motivo, detalle: r.detalle || '', message: 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.' });
+    if (r.motivo !== 'sin_texto' && avisoIAUnaVez(`visita:${r.motivo}`)) await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: `interpretar-visita: ${r.motivo}`, error: new Error(r.detalle || r.motivo) });
+    return res.status(503).json({ success: false, motivo: r.motivo, message: 'No pude entenderlo ahora. Probá de nuevo o cargalo a mano.' });
   }
   return res.status(400).json({ error: 'acción inválida' });
 }

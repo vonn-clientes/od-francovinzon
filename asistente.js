@@ -17,6 +17,11 @@ try {
   const URG = 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental';
   const historial = [];
   let ocupado = false, estadoTurno = '';
+  // Modo prueba (?prueba=1, con la sesión del panel abierta en esta pestaña): los turnos no se guardan.
+  let kPrueba = '';
+  try { if (new URLSearchParams(location.search).get('prueba')) kPrueba = sessionStorage.getItem('gestionKey') || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
+  const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}) });
+
 
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt) e.textContent = txt; return e; };
 
@@ -115,7 +120,7 @@ try {
     burbuja('user', texto); historial.push({ role: 'user', content: texto });
     estado.textContent = 'escribiendo…'; const typing = el('div', 'asis-typing'); typing.append(el('i'), el('i'), el('i')); body.append(typing); bajar();
     try {
-      const r = await fetch('/api/asistente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: historial.slice(-10), estado: estadoTurno }) });
+      const r = await fetch('/api/asistente', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ messages: historial.slice(-10), estado: estadoTurno }) });
       const d = await r.json().catch(() => ({}));
       typing.remove();
       if (r.ok && d.reply) {
@@ -136,8 +141,9 @@ try {
 
   async function saludar() {
     let online = false;
-    try { online = (await (await fetch('/api/disponibilidad?modo=estado')).json()).pausada === false; } catch (e) {}
+    try { online = (await (await fetch('/api/disponibilidad?modo=estado', { headers: cab({}) })).json()).pausada === false; } catch (e) {}
     if (body.childElementCount) return;
+    if (kPrueba) burbuja('bot', 'MODO PRUEBA: los turnos que saques acá no quedan en la agenda.');
     burbuja('bot', online
       ? '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te puedo sacar un turno o contestarte lo que necesites. ¿En qué te ayudo?'
       : '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp. ¿En qué te ayudo?');

@@ -83,6 +83,7 @@ import { guardarRecetaSupabase, listarRecetasSupabase, descargarRecetaSupabase, 
 import { saludSupabase } from '../../lib/consolidadosSupabase.js';
 import { crearRespaldoDiario } from '../../lib/respaldoSupabase.js';
 import { moverVinculos } from '../../lib/vinculosFicha.js';
+import { rpcConsolidados } from '../../lib/consolidadosSupabase.js';
 import { esExtensionDeNombre } from '../../lib/identidadTurno.js';
 import { agendaPrimariaActiva, eventosAgenda, escribirAgendaRpc } from '../../lib/agendaSupabase.js';
 
@@ -237,6 +238,7 @@ export default async function handler(req, res) {
         return res.status(200).json(r);
       }
       if (req.query.modo === 'listar') return await listar(req, res);
+      if (req.query.modo === 'papelera') { const r = await rpcConsolidados('consultorio_papelera', { p: { accion: 'listar' } }).catch(() => null); return res.status(200).json({ success: !!r?.ok, fichas: r?.fichas || [] }); }
       if (req.query.modo === 'ficha') return await obtenerFicha(req, res);
       if (req.query.modo === 'dolar-blue') return await obtenerDolarBlue(req, res);
       if (req.query.modo === 'modified') return await obtenerModified(req, res);
@@ -334,6 +336,7 @@ async function despacharPostOriginal(req, res) {
   if (a === 'actualizar-campo') return actualizarCampo(req, res);
   if (a === 'actualizar-paciente-central') return actualizarPacienteCentral(req, res);
   if (a === 'fusionar') return fusionarPacientes(req, res);
+  if (a === 'ficha-eliminar' || a === 'ficha-restaurar') return papeleraFicha(req, res);
   if (a === 'completar-telefono-turno') return completarTelefonoTurno(req, res);
   if (a === 'confirmar-match') return confirmarMatch(req, res);
   if (a === 'asignar-turno-a-ficha' && req.body.virtual) {
@@ -1535,6 +1538,10 @@ async function crearPaciente(req, res) {
   if (!nombre || !nombre.trim() || !apellido || !apellido.trim()) {
     return res.status(400).json({ success: false, message: 'Nombre y apellido son obligatorios.' });
   }
+  // Una ficha con el nombre solo no sirve para nada: no se puede ubicar a la persona ni unir con sus turnos.
+  if (!normalizarDni(campos.dni) && String(campos.telefono || '').replace(/\D/g, '').length < 6) {
+    return res.status(400).json({ success: false, message: 'Cargá al menos el DNI o el teléfono. Una ficha sin datos no se guarda.' });
+  }
   const resultado = await crearPacienteInterno({ nombre, apellido, campos });
   res.status(200).json(resultado);
 }
@@ -1742,6 +1749,19 @@ async function confirmarFilaLibre(sheets, id, fila, esPrestacion) {
 // finales en la ficha que se mantiene, migra TODOS los movimientos y prestaciones de la
 // ficha que se va a la que queda, y manda la ficha vieja a la papelera de Drive (no se
 // borra para siempre — se puede recuperar a mano desde Drive si hace falta).
+// Borrar = mandar a la papelera (supabase/papelera_fichas.sql). Nunca se destruye una historia clínica.
+async function papeleraFicha(req, res) {
+  const { id, accion } = req.body, borrar = accion === 'ficha-eliminar';
+  if (typeof id !== 'string' || !id || id.length > 120) return res.status(400).json({ success: false, message: 'Falta la ficha.' });
+  const r = await rpcConsolidados('consultorio_papelera', { p: { accion: borrar ? 'eliminar' : 'restaurar', ficha: id } }).catch(() => null);
+  if (!r?.ok) {
+    const message = r?.motivo === 'dni_duplicado' ? 'Ya hay otra ficha con ese DNI. Primero revisá cuál es la correcta.' : r?.motivo === 'sin_ficha' ? 'Esa ficha ya no existe.' : 'No se pudo guardar. Probá de nuevo en unos segundos.';
+    return res.status(r?.motivo ? 409 : 503).json({ success: false, message });
+  }
+  const f = await leerFichaSupabase(id).catch(() => null);
+  logActividad({ tipo: borrar ? 'ficha_eliminada' : 'ficha_recuperada', detalle: `${f?.campos?.nombre || ''} ${f?.campos?.apellido || ''}`.trim() || 'Ficha sin nombre', actor: 'gestion' }).catch(() => {});
+  return res.status(200).json({ success: true });
+}
 async function fusionarPacientes(req, res) {
   const { idMantener, idEliminar, campos } = req.body;
   if (!idMantener || !idEliminar || idMantener === idEliminar) {

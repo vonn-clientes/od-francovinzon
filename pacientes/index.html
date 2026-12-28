@@ -673,6 +673,13 @@
   .vz-chip.pend { background: rgba(193,68,58,.1); color: #9b2f27; }
   .vz-texto { font-size: 15px; line-height: 1.35; padding-top: 4px; }
   .vz-nada { color: var(--muted); }
+
+  .receta-qr-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 0; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--navy); font-weight: 700; font-size: 15px; }
+  .receta-qr-btn:hover { border-color: var(--gold); }
+  .receta-qr { text-align: center; padding: 16px 8px 6px; }
+  .receta-qr img { width: 220px; height: 220px; border-radius: 12px; background: #fff; padding: 8px; border: 1px solid var(--line); }
+  .receta-qr p { margin: 10px auto 4px; max-width: 300px; font-size: 14px; color: var(--muted); }
+  .receta-qr a { font-size: 13px; color: var(--navy); font-weight: 700; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -1120,6 +1127,12 @@
         <span id="receta-input-texto">Subir PDF de receta (MisRX/RCTA)</span>
         <input type="file" accept="application/pdf" id="receta-input">
       </label>
+      <button type="button" class="receta-qr-btn" id="receta-qr-btn"><span aria-hidden="true">▦</span> QR para que el paciente cargue sus datos</button>
+      <div class="receta-qr hidden" id="receta-qr">
+        <img src="/assets/qr-receto.svg" alt="QR del perfil de Receto del Od. Franco Vinzón" width="220" height="220">
+        <p>Que el paciente lo escanee con la cámara del celular y complete sus datos en Receto.</p>
+        <a href="https://receto.com.ar/vinzon-hector-francisco" target="_blank" rel="noopener">receto.com.ar/vinzon-hector-francisco</a>
+      </div>
       <div class="panel-msg hidden" id="receta-procesando-msg"></div>
       <div id="recetas-lista"></div>
       <p class="hint hidden" id="recetas-vacio" style="text-align:center; padding: 20px 0;">Todavía no hay recetas guardadas.</p>
@@ -4067,6 +4080,10 @@
   }
 
   document.getElementById('visita-abrir').addEventListener('click', abrirVisita);
+  document.getElementById('receta-qr-btn').addEventListener('click', () => {
+    const qr = document.getElementById('receta-qr'), abierto = qr.classList.toggle('hidden') === false;
+    document.getElementById('receta-qr-btn').setAttribute('aria-expanded', String(abierto));
+  });
   document.getElementById('visita-cerrar').addEventListener('click', cerrarVisita);
   visitaEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarVisita(); });
   visitaTexto.addEventListener('keydown', (e) => {

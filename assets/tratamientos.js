@@ -69,7 +69,7 @@
     if (corte) { if (!pendiente) pendiente = hecho.slice(corte.index + corte[0].length); hecho = hecho.slice(0, corte.index); }
     hecho = primeraMayus(sinPlata(hecho)); pendiente = primeraMayus(sinPlata(pendiente));
     if (!hecho && !pendiente) return null;
-    return { fecha: ult.iso, hace: haceCuanto(ult.iso, hoy), hecho: hecho, pendiente: pendiente };
+    return { fecha: ult.iso, hace: haceCuanto(ult.iso, hoy), hecho: hecho, pendiente: pendiente, mov: ult.m };
   }
   raiz.Tratamientos = { duracion: duracion, haceCuanto: haceCuanto, fechaCorta: fechaCorta, separar: separar, ultimaVisita: ultimaVisita, sinPlata: sinPlata };
 })(typeof window !== 'undefined' ? window : globalThis);

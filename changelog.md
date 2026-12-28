@@ -1,3 +1,6 @@
+## 2026-12-28 (6) — Teclado del celular
+- Al escribir, el encabezado y la pregunta quedan siempre a la vista: en /turnos el campo va pegado a la pregunta; Lucía y las hojas de /cuenta suben con el teclado (`assets/teclado.js`) con la misma curva. En /cuenta y /mis-datos la barra de arriba queda fija.
+
 ## 2026-12-28 (5) — Turno online en la home, y nombre y apellido por separado
 - Home: arriba, "Sacar turno online" como botón principal junto a WhatsApp y menos texto. El resto queda igual.
 - Turnos: el nombre se pide en dos casilleros (/turnos) o dos mensajes (Lucía). El turno guarda "Nombre:" y "Apellido:" y /gestion los usa al crear la ficha.

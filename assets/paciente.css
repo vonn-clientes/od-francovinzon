@@ -56,6 +56,11 @@ a { color: var(--marca); } [hidden] { display: none !important; }
 
 /* Hoja inferior; en pantalla grande, ventana centrada. */
 dialog.hoja { margin: auto auto 0; width: min(520px, 100%); max-width: none; max-height: 92dvh; border: 0; border-radius: 20px 20px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); background: var(--fondo); color: var(--texto); box-shadow: var(--sombra-flota); overscroll-behavior: contain; }
+/* Con el teclado abierto la hoja sube lo justo y sigue entera a la vista (assets/teclado.js). */
+@media (max-width: 719px) { dialog.hoja { margin-bottom: var(--teclado, 0px); transition: margin-bottom .3s var(--curva); } .con-teclado dialog.hoja { max-height: calc(100dvh - var(--teclado) - 10px); padding-bottom: 16px; } }
+/* Al enfocar, el iPhone desplaza la página para centrar el campo. Si en ese instante es invisible, no lo hace. */
+@keyframes sin-salto { from { opacity: 0; } to { opacity: 1; } }
+:is(dialog, .app) :is(input, textarea):focus { animation: sin-salto .02s; }
 dialog.hoja::before { content: ''; display: block; width: 34px; height: 4px; margin: 0 auto 14px; border-radius: 9px; background: #C9D1DC; } dialog.hoja::backdrop { background: rgba(15,26,42,.42); }
 dialog.hoja[open] { animation: hoja-sube .42s var(--curva); } dialog.hoja[open]::backdrop { animation: aparece .3s; }
 @keyframes hoja-sube { from { transform: translateY(100%); } } @keyframes aparece { from { opacity: 0; } }

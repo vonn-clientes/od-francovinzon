@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#F3F5F8">
@@ -15,7 +15,8 @@
   <style>
     /* La lista de localidades y obras sociales (combo-localidad.js) toma sus colores de acá. */
     :root { --navy: var(--marca); --line: var(--linea); --muted: var(--texto-2); --col: 108px; }
-    .barra { display: flex; align-items: center; width: min(100%, 592px); min-height: 44px; margin: 0 auto; padding: env(safe-area-inset-top) 16px 0; }
+    html { scroll-padding-top: 72px; }
+    .barra { position: sticky; top: 0; z-index: 6; background: var(--fondo); display: flex; align-items: center; width: min(100%, 592px); min-height: 44px; margin: 0 auto; padding: env(safe-area-inset-top) 16px 0; }
     .volver { display: inline-flex; align-items: center; min-height: 44px; margin-left: -7px; padding-right: 8px; text-decoration: none; } .volver svg { width: 22px; height: 22px; }
     .marca { height: 24px; width: auto; margin-top: 8px; } .volver:not([hidden]) + .marca { display: none; }
     main { width: min(100%, 592px); margin: 0 auto; padding: 6px 16px calc(28px + env(safe-area-inset-bottom)); }

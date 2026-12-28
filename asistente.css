@@ -101,4 +101,7 @@ html:has(.asis-solo), body.asis-solo { height: 100%; overflow: hidden; overscrol
 .asis-solo .asis-head { padding: env(safe-area-inset-top) var(--as-lado) 0; } .asis-solo .asis-body { padding-inline: var(--as-lado); } .asis-solo .asis-foot { margin-inline: var(--as-lado); }
 @media (min-width: 641px) { .asis-solo .asis-body { padding-top: 24px; } .asis-solo .asis-msg { max-width: 70%; } .asis-solo .asis-lista, .asis-solo .asis-ticket { max-width: 360px; } }
 
+/* Teclado del celular: el panel se acomoda con suavidad y el iPhone no empuja la página al tocar el campo. */
+@media (max-width: 640px) { .asis-panel { transition: height .3s var(--as-curva), top .3s var(--as-curva); } }
+@keyframes asis-sin-salto { from { opacity: 0; } to { opacity: 1; } } .asis-panel .asis-input:focus { animation: asis-sin-salto .02s; }
 @media (prefers-reduced-motion: reduce) { .asis-btn, .asis-fondo, .asis-panel, .asis-panel * { animation: none !important; transition: none !important; } }

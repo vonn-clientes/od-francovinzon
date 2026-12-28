@@ -68,7 +68,7 @@
   .guardar { margin-top: 12px; } .btn.hecho { background: none; color: var(--ok); }
   .mas { margin-top: 12px; } .final { margin: 12px 16px 0; }
 
-  .pie { flex: none; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--fondo); }
+  .pie { padding: 16px 0 0; }
   .caja { display: flex; align-items: center; padding-left: 16px; border-radius: 22px; background: var(--superficie); box-shadow: 0 0 0 1px #D3DAE4; transition: box-shadow .15s; }
   .caja:focus-within { box-shadow: 0 0 0 1.5px var(--marca); }
   .caja input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; outline: none; } .caja input::placeholder { color: var(--texto-3); }
@@ -86,7 +86,6 @@
     .lado .logo img { height: 40px; margin-left: -1px; display: block; } .lado h1 { margin: 32px 0 14px; }
     .app { justify-content: stretch; } .centro { max-width: none; } .barra { padding: 12px 24px 0; } .barra .logo { display: none; }
     .charla { padding: 0 40px; } .paso, .prueba { width: min(460px, 100%); margin-inline: auto; } .paso { padding-top: 40px; }
-    .paso .pie { padding: 16px 0 0; background: none; }
     .ruta { list-style: none; display: grid; gap: 10px; font-size: 15px; color: var(--texto-3); } .ruta small { display: block; font-size: 13px; line-height: 1.35; color: var(--texto-2); overflow-wrap: anywhere; }
     .ruta li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; } .ruta svg { width: 16px; height: 16px; margin-top: 3px; color: var(--marca); stroke-width: 2.4; visibility: hidden; } .ruta .hecha svg { visibility: visible; } .ruta .hecha { color: var(--texto); } .ruta .ahora { color: var(--texto); font-weight: 600; }
     .donde { margin-top: auto; font-size: 13px; }
@@ -187,11 +186,11 @@
     $('atras').hidden = !puede; $('micuenta').hidden = puede || !deCuenta.cuenta; $('logo').hidden = puede || !!deCuenta.cuenta;
   }
 
-  // El campo va abajo en el celular y pegado a la pregunta en la compu.
+  // El campo va pegado a la pregunta: queda arriba, a la vista, y al abrir el teclado no se mueve nada.
   function pintarPie(enfocar) {
     const r = ultimo() && ultimo().r, p = r && PIDE[r.pide];
     if (!p) { pie.hidden = true; $('charla').after(pie); return; }
-    if (compu.matches) ultimo().el.append(pie); else charla.after(pie);
+    ultimo().el.append(pie);
     pie.hidden = false; campo.placeholder = p[0]; campo.inputMode = p[1]; campo.name = r.pide; campo.autocomplete = r.pide === 'tel' ? 'tel-national' : 'off'; campo.setAttribute('aria-label', p[0]);
     campo.autocapitalize = r.pide === 'nombre' ? 'words' : 'sentences';
     if (enfocar && (['dni', 'tel', 'nombre'].includes(r.pide) || conMouse.matches)) campo.focus({ preventScroll: true });
@@ -283,7 +282,7 @@
     const paso = { el: el('section', 'paso'), dicho, fase: antes ? antes.fase : 0, r: {} };
     if (dicho) { const y = el('div', 'yo'); y.append(el('span', '', dicho)); paso.el.append(y); }
     const p = el('div', 'puntos'); p.setAttribute('aria-label', 'Escribiendo'); p.append(el('i'), el('i'), el('i')); if (espera) p.append(el('span', '', espera)); paso.el.append(p);
-    if (compu.matches || espera) { pie.hidden = true; charla.after(pie); }
+    pie.hidden = true; charla.after(pie);
     pasos.push(paso); charla.append(paso.el); alInicio(); $('atras').hidden = true;
     const t0 = Date.now(); let r;
     try {
@@ -314,8 +313,22 @@
 
   // Teclado abierto (iPhone): la app ocupa solo la parte visible y la pregunta queda a la vista.
   const vv = window.visualViewport;
-  if (vv) { const aj = () => { const t = innerHeight - vv.height > 80 && vv.scale === 1; app.style.height = t ? vv.height + 'px' : ''; app.style.transform = t && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : ''; pie.style.paddingBottom = t && !compu.matches ? '10px' : ''; }; vv.addEventListener('resize', aj); vv.addEventListener('scroll', aj); }
-  new ResizeObserver(() => { charla.style.setProperty('--alto', charla.clientHeight + 'px'); if (!terminado) alInicio(); }).observe(charla);
+  if (vv) {
+    let pedido = 0, abierto = false;
+    const aj = () => {
+      pedido = 0; const t = innerHeight - vv.height > 80 && vv.scale === 1;
+      app.style.height = t ? vv.height + 'px' : '';
+      if (t && (scrollY || vv.offsetTop)) scrollTo(0, 0); // si igual empujó la página, vuelve a su lugar
+      app.style.transform = t && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : '';
+      // Con listas largas el campo puede quedar tapado: se desliza la charla, nunca el encabezado.
+      if (t && !abierto && document.activeElement === campo) requestAnimationFrame(() => { const f = pie.getBoundingClientRect().bottom + 14 - charla.getBoundingClientRect().bottom; if (f > 0) charla.scrollBy({ top: f, behavior: 'smooth' }); });
+      abierto = t;
+    };
+    const pedir = () => { if (!pedido) pedido = requestAnimationFrame(aj); };
+    vv.addEventListener('resize', pedir); vv.addEventListener('scroll', pedir);
+  }
+  // El teclado achica la charla: el paso conserva su alto para que la pregunta no salte.
+  let ancho = 0; new ResizeObserver(() => { const chico = vv && innerHeight - vv.height > 80; if (!chico || charla.clientWidth !== ancho) charla.style.setProperty('--alto', charla.clientHeight + 'px'); ancho = charla.clientWidth; if (!terminado && !chico) alInicio(); }).observe(charla);
   compu.addEventListener('change', () => pintarPie(false));
 
   fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {

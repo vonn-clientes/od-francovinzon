@@ -79,7 +79,8 @@ try {
     a.href = urg ? URG : WA; a.target = '_blank'; a.rel = 'noopener';
     return a;
   }
-  const bajar = () => { body.scrollTop = body.scrollHeight; };
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const bajar = (suave = true) => { body.scrollTo({ top: body.scrollHeight, behavior: suave && !quieto.matches && panel.classList.contains('open') ? 'smooth' : 'auto' }); };
   function burbuja(rol, texto, boton) {
     let urg = boton === 'urg', quiere = Boolean(boton);
     if (rol !== 'user') {
@@ -199,12 +200,16 @@ try {
   function ajustarTeclado() {
     if (!vv || !panel.classList.contains('open') || !window.matchMedia('(max-width: 640px)').matches) return;
     const m = solo ? 0 : 10; // en el sitio es una hoja que deja ver un filo de la página; en /lucia ocupa toda la pantalla
-    panel.style.height = (vv.height - m) + 'px';
+    // El panel acompaña al teclado con la misma curva; el encabezado queda siempre arriba.
+    if (window.scrollY || vv.offsetTop) window.scrollTo(0, 0);
+    const alto = (vv.height - m) + 'px';
     panel.style.top = (vv.offsetTop + m) + 'px';
-    window.scrollTo(0, 0);
-    bajar();
+    if (panel.style.height === alto) return;
+    if (!panel.style.height) { panel.style.height = panel.offsetHeight + 'px'; void panel.offsetHeight; }
+    panel.style.height = alto;
+    const t0 = performance.now(); const seguir = () => { bajar(false); if (performance.now() - t0 < 340) requestAnimationFrame(seguir); }; seguir();
   }
-  if (vv) { vv.addEventListener('resize', ajustarTeclado); vv.addEventListener('scroll', ajustarTeclado); }
+  if (vv) { let pedido = 0; const pedir = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; ajustarTeclado(); }); }; vv.addEventListener('resize', pedir); vv.addEventListener('scroll', pedir); }
   function cerrarPanel() {
     if (solo) return;
     panel.style.height = ''; panel.style.top = ''; panel.classList.remove('open'); fondo.classList.remove('open'); document.body.classList.remove('asis-bloqueado'); btn.style.display = ''; btn.focus(); }

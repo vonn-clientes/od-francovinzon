@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Mi cuenta | Od. Franco Vinzón</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -30,7 +30,8 @@
   .retrato, .afuera .barra { display: none; }
   .afuera #app { max-width: 412px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .marca-arriba { display: inline-block; margin: 6px 0 36px; } .marca-arriba img { display: block; height: 30px; width: auto; }
-  .paso { display: flex; align-items: center; min-height: 44px; margin: -8px 0 12px -14px; padding-right: 30px; }
+  html { scroll-padding-top: 72px; }
+  .paso { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; min-height: 44px; margin: -8px -20px 12px; padding: env(safe-area-inset-top) 50px 0 6px; background: var(--fondo); }
   .redondo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--marca); } .redondo svg { width: 21px; height: 21px; }
   .tramos { display: flex; gap: 5px; width: 108px; margin: 0 auto; } .tramos i { flex: 1; height: 3px; border-radius: 9px; background: #D5DDE7; overflow: hidden; } .tramos i.ya { background: var(--marca); } .tramos i.ahora::after { content: ''; display: block; height: 100%; background: var(--marca); transform-origin: left; animation: llena .5s var(--curva); } @keyframes llena { from { transform: scaleX(0); } }
   .puerta > h1 { margin-bottom: 18px; } .puerta > h1:has(+ .bajada) { margin-bottom: 4px; } .puerta > .bajada { font-size: 15px; color: var(--texto-2); margin-bottom: 18px; }
@@ -112,6 +113,7 @@
 <dialog id="dlg" class="hoja" aria-labelledby="dlg-t"></dialog>
 <div id="avisos" role="status"></div>
 <script src="/assets/iconos.js"></script>
+<script src="/assets/teclado.js"></script>
 <script src="/assets/guardar-turno.js"></script>
 <script src="/assets/limpieza.js"></script>
 <script src="/assets/odontograma-graficos.js"></script>

@@ -1,3 +1,12 @@
+## 2026-12-28 (5) — Turno online en la home, y nombre y apellido por separado
+- Home: arriba, "Sacar turno online" como botón principal junto a WhatsApp y menos texto. El resto queda igual.
+- Turnos: el nombre se pide en dos casilleros (/turnos) o dos mensajes (Lucía). El turno guarda "Nombre:" y "Apellido:" y /gestion los usa al crear la ficha.
+
+## 2026-12-28 (4) — Paciente nuevo se detecta solo y pantallas minimalistas
+- Se fue el botón "Soy paciente nuevo". `lib/reconocerPaciente.js` busca por DNI (con un número mal o cambiado de lugar), nombre como suena o incompleto y celular; solo si nadie coincide queda como nuevo. Si se parece a alguien, se le pide revisar su DNI sin decirle por qué, y en la actividad de /admin queda a qué ficha se parece.
+- /cuenta, /turnos, /turno, /mis-datos y Lucía: todo más chico, menos elementos y filas agrupadas.
+- Páginas internas: el menú ya no ensancha la página en celular.
+
 ## 2026-12-28 (3) — Rediseño de las pantallas del paciente
 - Sistema visual propio (`assets/paciente.css`, `assets/iconos.js`): letra del sistema, tarjetas blancas, azul marino para la acción y dorado solo para avisos. Lo usan /cuenta, /turnos, /turno y /mis-datos; Lucía lleva los mismos valores aislados en `asistente.css`.
 - Foto de perfil por persona en /cuenta (`lib/fotoPerfil.js`, bucket privado); se ve en la lista y en la ficha de /pacientes.

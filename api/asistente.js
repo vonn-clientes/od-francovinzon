@@ -98,10 +98,10 @@ const PIDE_TURNO = /\b(quiero|queria|quisiera|necesito|sacar|sacame|pedir|dame|d
 const NO_ES_NUEVO = /\b(cancel\w*|cambi\w*|reprogram\w*|mover|mi turno|confirm\w*|a que hora (era|es|tengo))\b/;
 const OTRA_DUDA = /obra social|prepaga|mutual|precio|cuanto (sale|cuesta|esta|cobran)|cuesta|horario|direccion|donde (queda|esta)|\b(ospe|osde|oser|pami|iosper|sancor|medicus|swiss)\b/;
 const DEJAR = /^(no gracias|deja|dejalo|dejá|mejor no|olvid\w*|despues (veo|te escribo)|no quiero (el |un )?turno|ya no)\b/;
-const DATOS = ['dni', 'tel', 'nombre', 'sos', 'dniOk'];
+const DATOS = ['dni', 'tel', 'nombre', 'apellido', 'sos', 'dniOk'];
 const SI_NO = ['sos', 'dniOk', 'previa', 'yaTiene'];
-const FALTA = { dni: 'el DNI', tel: 'el celular', nombre: 'el nombre y apellido', sos: 'confirmar si es esa persona', dniOk: 'confirmar el DNI', previa: 'saber si ya tuvo la consulta', yaTiene: 'saber si quiere otro turno además del que ya tiene', motivo: 'saber para qué es el turno', opciones: 'que elija uno de los horarios' };
-const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, pasame un celular', nombre: 'Y para el turno, decime tu nombre y apellido', sos: 'Entonces, sos esa persona?', dniOk: 'Entonces, el DNI está bien?', previa: 'Y la consulta, ya la tuviste?', yaTiene: 'Te agendo otro turno?', motivo: 'Y el turno, para qué sería?', opciones: 'Te sirve alguno de los horarios?' };
+const FALTA = { dni: 'el DNI', tel: 'el celular', nombre: 'el nombre', apellido: 'el apellido', sos: 'confirmar si es esa persona', dniOk: 'confirmar el DNI', previa: 'saber si ya tuvo la consulta', yaTiene: 'saber si quiere otro turno además del que ya tiene', motivo: 'saber para qué es el turno', opciones: 'que elija uno de los horarios' };
+const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, pasame un celular', nombre: 'Y para el turno, me decís el nombre?', apellido: 'Y para el turno, me decís el apellido?', sos: 'Entonces, sos esa persona?', dniOk: 'Entonces, el DNI está bien?', previa: 'Y la consulta, ya la tuviste?', yaTiene: 'Te agendo otro turno?', motivo: 'Y el turno, para qué sería?', opciones: 'Te sirve alguno de los horarios?' };
 
 // ¿La persona contestó lo que se le preguntó, o cambió de tema?
 function contesta(paso, texto) {
@@ -113,7 +113,7 @@ function contesta(paso, texto) {
     return esSi(texto) || esNo(texto) || nums >= 7 || (paso === 'previa' && /\bya (la |lo )?(tuve|fui|hice|hable|me vio|me atendio|consulte)/.test(m)) || (paso === 'yaTiene' && Boolean(motivoDeTexto(texto)));
   }
   if (/\?/.test(texto) && paso !== 'opciones') return Boolean(paso === 'motivo' && motivoDeTexto(texto));
-  if (paso === 'nombre') return m.split(' ').length <= 8 && !/\b(cuanto|donde|cuando|como|obra social)\b/.test(m);
+  if (paso === 'nombre' || paso === 'apellido') return m.split(' ').length <= 8 && !/\b(cuanto|donde|cuando|como|obra social)\b/.test(m);
   return true;
 }
 const armarRespuesta = (r, antes = '') => {
@@ -160,7 +160,7 @@ async function handler(req, res) {
   const paso = estado?.paso;
 
   // Lo que ve la IA: sin DNI, celular ni nombre.
-  const paraIA = mensajes.map((m, i) => ({ role: m.role, content: m.privado || (i === mensajes.length - 1 && ['dni', 'tel', 'nombre', 'dniOk'].includes(paso) && contesta(paso, texto)) ? '[dato personal]' : taparDatos(m.content) }));
+  const paraIA = mensajes.map((m, i) => ({ role: m.role, content: m.privado || (i === mensajes.length - 1 && ['dni', 'tel', 'nombre', 'apellido', 'dniOk'].includes(paso) && contesta(paso, texto)) ? '[dato personal]' : taparDatos(m.content) }));
   const ia = async (extra = '') => {
     const conv = [{ role: 'system', content: sistema(origen, online) + extra }, ...paraIA];
     for (const p of lista) {

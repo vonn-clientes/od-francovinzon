@@ -122,6 +122,11 @@ h1, h2, h3 {
   .header-inner { position: relative; gap: 12px; padding: 8px 16px; }
   .logo { height: 42px; max-width: 138px; }
   .desktop-nav { display: none; }
+  /* Páginas internas: no tienen botón Menú, así que sus links van en un renglón propio que se desliza si no entra. */
+  .header-inner:has(> .nav:not(.desktop-nav)) { flex-wrap: wrap; justify-content: space-between; row-gap: 0; padding-bottom: 0; }
+  .header-inner > .nav:not(.desktop-nav) { order: 3; flex: 1 1 100%; min-width: 0; gap: clamp(10px, 8vw - 19px, 24px); font-size: clamp(.8rem, 3.4vw, .92rem); overflow-x: auto; scrollbar-width: none; }
+  .header-inner > .nav:not(.desktop-nav)::-webkit-scrollbar { display: none; }
+  .header-inner > .nav:not(.desktop-nav) a { flex: none; display: flex; align-items: center; min-height: 44px; }
   .mobile-nav { display: block; margin-left: auto; }
   .mobile-nav > summary {
     display: flex;

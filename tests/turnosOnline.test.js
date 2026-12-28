@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.GESTION_KEY ||= 'clave-de-prueba';
 const M = await import('../lib/motorTurnos.js');
+const { buscarConocido, mismoNombre } = await import('../lib/reconocerPaciente.js');
 const { charlar, eleccionDeTexto, mismoTelefono } = await import('../lib/charlaTurnos.js');
 
 const AHORA = Date.parse('2026-12-27T19:45:00-03:00'); // domingo
@@ -85,7 +86,7 @@ function mesa({ hist = {}, fallaAgenda = false, ia = null } = {}) {
     ahora: AHORA, schedule, creados,
     agenda: async () => { if (fallaAgenda) throw new Error('sin agenda'); return agenda(creados); },
     paciente: async (dni) => { const p = PACIENTES.find((x) => x.dni === dni); return p ? { nombre: p.nombre, fichaId: p.fichaId, telefonos: [p.tel] } : null; },
-    hayOtroConNombre: async (t, dni) => PACIENTES.some((p) => p.dni !== dni && p.nombre.toLowerCase().split(' ').sort().join(' ') === t),
+    buscarConocido: async (q) => buscarConocido(q, PACIENTES.map((p) => ({ ...p, tel: p.tel || (p.telefonos || [])[0] || '' }))),
     turnosDe: async (dni) => hist[dni] || [],
     interpretar: async () => ia,
     crear: async (t) => { creados.push(t); return { ok: true, codigo: 'ABC234' }; },
@@ -133,7 +134,7 @@ test('si corrige el DNI, lo reconoce sin volver a pedir todo', async () => {
 
 test('paciente nuevo que pide un implante: primero va una consulta', async () => {
   const c = mesa();
-  await c.di({}); await c.di(v('nuevo')); await c.di('45222333'); await c.di('3442123456'); await c.di('Ana Ruiz');
+  await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di('Ana Ruiz');
   let r = await c.di('quiero ponerme un implante');
   assert.match(r.mensajes[0], /consulta/); assert.ok(r.opciones.length);
   r = await c.di(v(String(r.opciones[1].ini)));
@@ -230,4 +231,32 @@ test('sí y no como los escribe la gente', async () => {
   for (const t of ['sisi', 'siii', 'Yess', 'sip', 'ajá', 'okey', '👍', 'si, soy yo', 'ya la tuve']) assert.equal(esSi(t), true, t);
   for (const t of ['nono', 'nah', 'todavía no', 'no pero ya hablé']) assert.equal(esNo(t), true, t);
   for (const t of ['siempre me duele', 'nose', 'sigo con dolor', 'noviembre', 'sirve el martes?']) { assert.equal(esSi(t), false, t); assert.equal(esNo(t), false, t); }
+});
+
+test('reconocer al paciente: por todos los medios antes de darlo por nuevo', () => {
+  const F = [{ nombre: 'Juan Carlos Vinzón', dni: '30111222', tel: '3442111222', fichaId: 'f1' }, { nombre: 'Yésica González', dni: '', tel: '5493442333444', fichaId: 'f2' }, { nombre: 'Pedro Gomez', dni: '40111222', tel: '3442777888', fichaId: 'f3' }];
+  const q = (nombre, dni, tel) => buscarConocido({ nombre, dni, tel }, F);
+  assert.equal(q('juan vinson', '30112122', '3442999000')?.fichaId, 'f1'); // nombre como suena + DNI con dos números cambiados de lugar
+  assert.equal(q('Jesica Gonzales', '35222111', '3442333444')?.seguro, true); // ficha sin DNI: nombre y celular iguales
+  assert.equal(q('Juan Carlos Vinzon', '99888777', '3442000111')?.fichaId, 'f1'); // solo el nombre: se pide revisar el DNI
+  assert.equal(q('Lucas Gomez', '40111223', '3442777888'), null); // hermano: mismo celular, DNI seguido, otro nombre
+  assert.equal(q('Ana Ruiz', '45222333', '3442123456'), null);
+  assert.equal(q('Juan', '30111222', '3442111222') === null || q('Juan', '30111222', '3442111222').seguro === false, true);
+  assert.equal(mismoNombre('Maria Lopez', 'Mario Lopez'), true); assert.equal(mismoNombre('Ana Lopez', 'Eva Lopez'), false);
+});
+test('un paciente viejo con el DNI mal escrito no queda como nuevo; alguien que no está, sí', async () => {
+  const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('30111322'); await a.di('3442111222');
+  let r = await a.di('Juana Peres'); assert.match(r.mensajes[0], /está bien tu DNI/); await a.di(v('si')); r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
+  assert.equal(a.creados[0].nuevo, false); assert.deepEqual(a.creados[0].revisar, ['dni']);
+  const b = mesa(); r = await b.di({}); assert.ok(!r.botones.some((x) => /nuevo/i.test(x.t))); await b.di(v('mi')); await b.di('45222333'); await b.di('3442123456'); await b.di('Ana Ruiz'); r = await b.di(v('consulta')); await b.di(v(String(r.opciones[0].ini)));
+  assert.equal(b.creados[0].nuevo, true); assert.deepEqual(b.creados[0].revisar, []);
+});
+
+test('nombre y apellido por separado: dos casilleros en la web, dos mensajes con Lucía', async () => {
+  const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('45222333'); await a.di('3442123456');
+  await a.di({ nombre: 'ana maría', apellido: 'de la ruiz' }); let r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
+  assert.equal(a.creados[0].nombre, 'Ana María De La Ruiz'); assert.equal(a.creados[0].pila, 'Ana María'); assert.equal(a.creados[0].apellido, 'De La Ruiz');
+  const b = mesa(); await b.di('quiero una consulta', 'lucia'); r = await b.di('el 4', 'lucia'); await b.di('45222333', 'lucia'); r = await b.di('3442123456', 'lucia'); assert.equal(r.pide, 'nombre');
+  r = await b.di('soy Ana Ruiz', 'lucia'); assert.equal(r.pide, 'apellido'); r = await b.di('Ruiz', 'lucia');
+  assert.ok(r.turno); assert.equal(b.creados[0].nombre, 'Ana Ruiz'); assert.equal(b.creados[0].pila, 'Ana');
 });

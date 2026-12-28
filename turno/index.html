@@ -28,46 +28,38 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/paciente.css">
 <style>
-  .pagina { width: min(520px, 100%); margin: 0 auto; padding: 0 20px calc(110px + env(safe-area-inset-bottom)); }
-  .barra { display: flex; align-items: center; min-height: 60px; padding: calc(8px + env(safe-area-inset-top)) 0 8px; }
-  .barra .logo img { display: block; height: 38px; width: auto; margin-top: -7px; }
-  .volver { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -12px; padding: 0 12px 0 4px; border-radius: 999px; font-weight: 500; text-decoration: none; }
-  .volver:active { background: var(--superficie-2); }
-  .cabeza { margin: 14px 0 20px; } .cabeza .t-sec { margin-top: 8px; font-size: 17px; }
-  .cabeza h1, dialog h2 { outline: none; }
-  #boleto .gt-ticket { animation: llega .5s both var(--curva); } @keyframes llega { from { opacity: 0; transform: translateY(18px); } }
-  .cuerpo { display: grid; gap: 14px; margin-top: 18px; align-content: start; }
-  .fuertes { display: grid; gap: 10px; } .fuertes .btn { min-height: 56px; } .fuertes .btn.hecho { background: var(--ok-suave); color: var(--ok); }
-  .grupo .fila { --sangria: 54px; font-weight: 500; } .grupo .fila > svg:first-child { flex: none; width: 23px; height: 23px; color: var(--marca); }
-  .grupo .chev { display: grid; } .grupo .chev svg { width: 18px; height: 18px; }
-  .grupo .fila.primera::before { display: none; }
-  .grupo .fila.rojo, .grupo .fila.rojo > svg:first-child { color: var(--error); }
-  .hueso.ticket { height: 316px; border-radius: 24px; } .hueso.linea { height: 34px; width: 60%; border-radius: 10px; margin: 14px 0 20px; }
-  .vacio .btn + .btn { margin-top: 10px; } .vacio { padding-top: 6vh; } .vacio p { margin: 12px 0 28px; font-size: 17px; color: var(--texto-2); }
+  .pagina { width: min(480px, 100%); margin: 0 auto; padding: 0 16px calc(88px + env(safe-area-inset-bottom)); }
+  .barra { display: flex; align-items: center; min-height: 48px; padding: calc(2px + env(safe-area-inset-top)) 0 2px; }
+  .barra .logo { display: flex; align-items: center; min-height: 44px; } .barra .logo img { display: block; height: 30px; width: auto; margin-top: -6px; }
+  .volver { display: inline-flex; align-items: center; gap: 1px; min-height: 44px; margin-left: -8px; padding-right: 8px; text-decoration: none; } .volver svg { width: 22px; height: 22px; }
+  .cabeza { margin: 10px 0 14px; } .cabeza .t-sec { margin-top: 4px; } .cabeza h1, dialog h2 { outline: none; }
+  #boleto .gt-ticket { animation: llega .4s both var(--curva); } @keyframes llega { from { opacity: 0; transform: translateY(10px); } }
+  .cuerpo { display: grid; gap: 12px; margin-top: 12px; align-content: start; }
+  .fuertes:not(:has(> :not([hidden]))) { display: none; } .btn.hecho { background: none; color: var(--ok); }
+  .grupo .chev { display: grid; } .grupo .chev svg { width: 16px; height: 16px; }
+  .grupo .fila.primera::before { display: none; } .grupo .fila.rojo { color: var(--error); } .grupo .fila.ok { color: var(--ok); }
+  .hueso.ticket { height: 170px; } .hueso.linea { height: 26px; width: 40%; border-radius: 8px; margin: 12px 0 16px; }
+  .poco { padding: 0 16px; font-size: 14px; color: var(--aviso); } .poco a { color: inherit; font-weight: 600; }
+  .vacio { padding-top: 10px; } .vacio p { margin: 4px 0 18px; color: var(--texto-2); } .vacio .plano { margin-top: 4px; }
 
-  dialog .t-titulo { font-size: 26px; } dialog .t-sec { margin-top: 8px; font-size: 16px; }
-  .opciones { display: grid; gap: 10px; margin: 18px 0 14px; } .opciones p { padding: 18px 0; color: var(--texto-2); } .opciones .hueso { height: 88px; }
-  .opciones .gt-turno .gt-ch { width: 24px; height: 24px; border-radius: 50%; padding: 4px; color: transparent !important; box-shadow: inset 0 0 0 2px #CBD4DF; }
-  .opciones .gt-turno.elegido .gt-ch { background: var(--marca); color: #fff !important; box-shadow: none; stroke-width: 3; }
-  .filtros { display: flex; flex-wrap: wrap; gap: 8px; } .filtros .btn { font-weight: 500; padding: 0 15px; } .filtros .btn[aria-pressed="true"] { background: #C9D8EA; font-weight: 600; }
-  .pie-hoja { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; gap: 4px; margin: 14px -20px calc(-24px - env(safe-area-inset-bottom)); padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fondo) 12px); }
-  .pie-hoja .btn { min-height: 54px; }
-  .dos { display: grid; gap: 10px; margin-top: 22px; } .btn.fin { background: var(--error); color: #fff; } .btn.fin:active { background: #8C1D16; }
-  .cual { display: flex; align-items: center; gap: 14px; margin-top: 18px; } .cual b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+  dialog .t-titulo, dialog .t-sec { text-align: center; } dialog .t-sec { margin-top: 3px; text-wrap: balance; } dialog.hoja { padding-inline: 16px; }
+  .opciones { margin-top: 14px; min-height: 168px; } .opciones p { padding: 12px 16px; font-size: 15px; color: var(--texto-2); } .opciones .hueso { height: 168px; }
+  .opciones .gt-ch { color: var(--marca) !important; stroke-width: 2.4; visibility: hidden; } .opciones .elegido .gt-ch { visibility: visible; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0 8px 16px; } .filtros button { min-height: 44px; font-size: 15px; color: var(--marca); } .filtros button[aria-pressed="true"] { font-weight: 600; }
+  .pie-hoja { margin-bottom: -16px; } .btn.fin { margin-top: 16px; background: var(--error); } .btn.fin:active { background: #8C1D16; } #cancelar .plano { margin-bottom: -16px; }
 
-  #avisos { position: fixed; z-index: 90; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; gap: 8px; pointer-events: none; border: 0; background: none; margin: 0; width: auto; height: auto; padding: 0; overflow: visible; }
-  .toast { max-width: 420px; padding: 13px 20px; border-radius: 22px; background: var(--texto); color: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; box-shadow: var(--sombra-flota); opacity: 0; transform: translateY(-14px); transition: opacity .22s, transform .32s var(--curva); }
+  #avisos { position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+  .toast { max-width: 380px; padding: 10px 16px; border-radius: 14px; background: var(--texto); color: #fff; font-size: 14px; line-height: 1.35; opacity: 0; transform: translateY(-10px); transition: opacity .22s, transform .32s var(--curva); }
   .toast.show { opacity: 1; transform: none; }
-  @media (hover: hover) { .volver:hover { background: var(--superficie-2); } .btn.fin:hover:not(:disabled) { background: #8C1D16; } .btn.hecho:hover { background: #D6ECDF; } }
   /* Lucía a la derecha: a la izquierda tapaba el texto de las filas. */
   body .asis-btn { left: auto; right: 16px; }
-  @media (max-width: 374px) { .pagina { padding-inline: 16px; } }
+  @media (hover: hover) { .btn.fin:hover:not(:disabled) { background: #8C1D16; } .btn.hecho:hover { background: var(--ok-suave); } .filtros button:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  @media (max-width: 374px) { .filtros { margin-left: 0; gap: 0 14px; } }
   /* Compu: el ticket queda a la vista y las acciones al lado. */
   @media (min-width: 900px) {
-    .pagina { width: min(960px, 100%); padding: 0 32px 80px; } .barra { min-height: 96px; } .barra .logo img { height: 54px; }
-    .cabeza { margin: 26px 0 30px; } .dupla { display: grid; grid-template-columns: 440px 1fr; gap: 40px; align-items: start; } .cuerpo { margin-top: 0; } .vacio { max-width: 480px; }
-    .gt-ticket .gt-arriba { padding: 28px 30px 30px; } .gt-ticket .gt-hora { font-size: 84px; } .gt-ticket .gt-dia { font-size: 21px; } .gt-ticket .gt-datos { padding: 14px 30px 14px; }
-    dialog.hoja { padding: 30px 28px 24px; } .pie-hoja { margin-inline: -28px; padding-inline: 28px; }
+    .pagina { width: min(760px, 100%); padding: 0 24px 64px; } .barra { min-height: 80px; } .barra .logo img { height: 40px; }
+    .cabeza { margin: 20px 0 16px; } .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; } .cuerpo { margin-top: 0; } .vacio { max-width: 380px; }
+    dialog.hoja { width: 400px; padding: 24px 20px 22px; }
   }
 </style>
 </head>
@@ -90,13 +82,14 @@
           <button class="btn ancho" id="btn-guardar" type="button"></button>
           <a class="btn ancho" id="btn-otro" href="/turnos/" hidden>Sacar otro turno</a>
         </div>
-        <p class="mensaje nota" id="nota-poco" hidden><span>Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</span></p>
+        <p class="poco" id="nota-poco" hidden>Falta menos de una hora. Si no podés venir, <a href="https://wa.me/5403442457764" target="_blank" rel="noopener">avisanos por WhatsApp</a>.</p>
         <div class="grupo" id="mas">
-          <button class="fila" id="btn-cambiar" type="button"><i data-icono="calendario" style="display:contents"></i><span class="cuerpo-fila">Cambiar día u horario</span><i data-icono="chevron" class="chev"></i></button>
-          <a class="fila" id="btn-wa" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20cambiar%20o%20cancelar%20mi%20turno" target="_blank" rel="noopener"><i data-icono="mensaje" style="display:contents"></i><span class="cuerpo-fila">Cambiar o cancelar por WhatsApp</span><i data-icono="chevron" class="chev"></i></a>
-          <a class="fila" id="btn-llegar" href="https://www.google.com/maps/search/?api=1&query=Ameghino+410%2C+Concepci%C3%B3n+del+Uruguay%2C+Entre+R%C3%ADos" target="_blank" rel="noopener"><i data-icono="lugar" style="display:contents"></i><span class="cuerpo-fila">Cómo llegar</span><i data-icono="chevron" class="chev"></i></a>
-          <a class="fila" id="btn-cuenta" href="/cuenta/"><i data-icono="persona" style="display:contents"></i><span class="cuerpo-fila">Crear mi cuenta</span><i data-icono="chevron" class="chev"></i></a>
-          <button class="fila rojo" id="btn-cancelar" type="button"><i data-icono="cerrar" style="display:contents"></i><span class="cuerpo-fila">Cancelar el turno</span></button>
+          <button class="fila" id="fila-guardar" type="button"><span class="cuerpo-fila">Guardar mi turno</span><i data-icono="chevron" class="chev"></i></button>
+          <button class="fila" id="btn-cambiar" type="button"><span class="cuerpo-fila">Cambiar día u horario</span><i data-icono="chevron" class="chev"></i></button>
+          <a class="fila" id="btn-wa" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20cambiar%20o%20cancelar%20mi%20turno" target="_blank" rel="noopener"><span class="cuerpo-fila">Cambiar o cancelar por WhatsApp</span><i data-icono="chevron" class="chev"></i></a>
+          <a class="fila" id="btn-llegar" href="https://www.google.com/maps/search/?api=1&query=Ameghino+410%2C+Concepci%C3%B3n+del+Uruguay%2C+Entre+R%C3%ADos" target="_blank" rel="noopener"><span class="cuerpo-fila">Cómo llegar</span><i data-icono="chevron" class="chev"></i></a>
+          <a class="fila" id="btn-cuenta" href="/cuenta/"><span class="cuerpo-fila">Crear mi cuenta</span><i data-icono="chevron" class="chev"></i></a>
+          <button class="fila rojo" id="btn-cancelar" type="button"><span class="cuerpo-fila">Cancelar el turno</span></button>
         </div>
       </div>
     </div>
@@ -107,7 +100,7 @@
     <p id="falla-texto"></p>
     <button class="btn ancho" id="btn-reintentar" type="button" hidden>Probar de nuevo</button>
     <a class="btn ancho" id="falla-sacar" href="/turnos/">Sacar un turno</a>
-    <a class="btn suave ancho" href="https://wa.me/5403442457764" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+    <a class="btn plano ancho" href="https://wa.me/5403442457764" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
   </main>
 </div>
 
@@ -115,19 +108,15 @@
   <h2 class="t-titulo" id="cambiar-t" tabindex="-1">Elegí el nuevo horario</h2>
   <p class="t-sec" id="cambiar-de"></p>
   <div class="opciones" id="opciones" aria-live="polite"></div>
-  <div class="filtros"><button type="button" class="btn suave chico" data-f="mañana">Más a la mañana</button><button type="button" class="btn suave chico" data-f="tarde">Más a la tarde</button><button type="button" class="btn suave chico" data-f="">Otros días</button></div>
+  <div class="filtros"><button type="button" data-f="mañana">Más a la mañana</button><button type="button" data-f="tarde">Más a la tarde</button><button type="button" data-f="">Otros días</button></div>
   <div class="pie-hoja"><button type="button" class="btn ancho" id="btn-mover" disabled>Elegí un horario</button><button type="button" class="btn plano ancho" id="btn-volver">Dejar el que tengo</button></div>
 </dialog>
 
 <dialog class="hoja" id="cancelar" aria-labelledby="cancelar-t">
   <h2 class="t-titulo" id="cancelar-t" tabindex="-1">¿Cancelamos el turno?</h2>
-  <div class="cual" id="cancelar-cual"></div>
-  <p class="t-sec" style="margin-top:16px">El lugar queda libre para otra persona. No se puede deshacer.</p>
-  <div class="dos">
-    <button type="button" class="btn fin ancho" id="btn-cancelar-si">Sí, cancelar</button>
-    <button type="button" class="btn suave ancho" id="btn-cancelar-mover">Mejor lo cambio de día</button>
-    <button type="button" class="btn plano ancho" id="btn-cancelar-no">No, lo dejo</button>
-  </div>
+  <p class="t-sec" id="cancelar-cual"></p>
+  <button type="button" class="btn fin ancho" id="btn-cancelar-si">Sí, cancelar</button>
+  <button type="button" class="btn plano ancho" id="btn-cancelar-no">No, lo dejo</button>
 </dialog>
 
 <div id="avisos" aria-live="polite"></div>
@@ -171,11 +160,13 @@
     const ahora = Date.now(), paso = turno.fin < ahora, vivo = !paso && !cancelado, conf = !!datos.confirmado;
     const cambia = vivo && !!(datos.online && datos.puedeCambiar), pideConfirmar = vivo && !conf && (turno.ini - ahora <= VENTANA_CONFIRMAR_MS || !!datos.confirmacionSolicitada);
     $('titulo').textContent = cancelado ? 'Turno cancelado' : paso ? 'Este turno ya pasó' : conf ? 'Te esperamos' : pideConfirmar ? '¿Venís a tu turno?' : 'Tu turno';
-    const b = cancelado ? 'Gracias por avisar. Cuando quieras, sacás otro.' : pideConfirmar ? 'Confirmalo así sabemos que contás con ese lugar.' : '';
+    const b = cancelado ? 'Gracias por avisar. Cuando quieras, sacás otro.' : '';
     $('bajada').textContent = b; $('bajada').hidden = !b;
     $('boleto').replaceChildren(G.ticket(turno, cancelado ? 'cancelado' : paso ? 'pasado' : conf ? 'confirmado' : ''));
     $('btn-confirmar-turno').hidden = !pideConfirmar;
-    const g = $('btn-guardar'), ya = G.guardado(turno); g.hidden = !vivo; g.className = 'btn ancho' + (ya ? ' hecho' : pideConfirmar ? ' suave' : ''); g.replaceChildren(window.Icono(ya ? 'listo' : 'calendario'), ya ? 'Turno guardado' : 'Guardar mi turno');
+    const g = $('btn-guardar'), ya = G.guardado(turno); g.hidden = !vivo || pideConfirmar; g.className = 'btn ancho' + (ya ? ' hecho' : ''); g.replaceChildren(...(ya ? [window.Icono('listo')] : []), ya ? 'Turno guardado' : 'Guardar mi turno');
+    // Una sola acción con relleno: mientras falta confirmar, guardar es una fila más.
+    const fg = $('fila-guardar'); fg.hidden = !(vivo && pideConfirmar); fg.classList.toggle('ok', ya); fg.firstElementChild.textContent = ya ? 'Turno guardado' : 'Guardar mi turno';
     $('btn-otro').hidden = vivo; $('btn-otro').href = deCuenta ? '/cuenta/' : '/turnos/'; $('btn-otro').textContent = deCuenta ? 'Volver a mi cuenta' : 'Sacar otro turno';
     $('nota-poco').hidden = !(vivo && datos.online && !datos.puedeCambiar && turno.ini > ahora);
     $('btn-cambiar').hidden = $('btn-cancelar').hidden = !cambia;
@@ -205,7 +196,7 @@
   $('btn-reintentar').onclick = async () => { if (!eventId) { location.reload(); return; } ver('cargando'); await cargar(); };
   window.addEventListener('online', () => { if (!$('falla').hidden && !$('btn-reintentar').hidden) $('btn-reintentar').click(); });
   window.addEventListener('turno-guardado', () => turno && pintar());
-  $('btn-guardar').onclick = () => G.abrir(turno);
+  $('btn-guardar').onclick = $('fila-guardar').onclick = () => G.abrir(turno);
 
   // ---------- Confirmar ----------
   $('btn-confirmar-turno').onclick = async () => {
@@ -225,14 +216,15 @@
   }
   async function cargarOpciones(franja, aviso) {
     if (ocupado) return; ocupado = true; elegir(null);
-    const caja = $('opciones'); caja.replaceChildren(el('div', 'hueso'), el('div', 'hueso'), el('div', 'hueso')); caja.setAttribute('aria-busy', 'true');
+    const caja = $('opciones'); caja.replaceChildren(el('div', 'hueso')); caja.setAttribute('aria-busy', 'true');
     try {
       const r = await pedir({ accion: 'opciones-mover', eventId, franja, vistas });
       caja.textContent = '';
       if (!r.success || !r.opciones.length) { caja.append(el('p', '', r.message || 'No encontramos otro horario. Escribinos por WhatsApp.')); return; }
       vistas.push(...r.opciones.map((o) => o.ini));
       if (aviso) caja.append(el('p', '', aviso));
-      r.opciones.forEach((o) => { const b = G.opcion(o); b.classList.add('opcion'); b.querySelector('.gt-ch').replaceWith(window.Icono('listo', 'gt-ch')); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (!ocupado) elegir(o, b); }; caja.append(b); });
+      const lista = el('div', 'gt-lista'); caja.append(lista);
+      r.opciones.forEach((o) => { const b = G.opcion(o, 'listo'); b.classList.add('opcion'); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (!ocupado) elegir(o, b); }; lista.append(b); });
     } catch (e) { caja.replaceChildren(el('p', '', 'No pudimos ver la agenda. Probá de nuevo.')); } finally { ocupado = false; caja.removeAttribute('aria-busy'); }
   }
   const marcar = (b) => document.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', x === b && !!x.dataset.f));
@@ -255,11 +247,9 @@
 
   // ---------- Cancelar ----------
   $('btn-cancelar').onclick = () => {
-    const p = G.partes(turno), h = el('span', 'dia fuerte'), x = el('span'); h.append(el('b', '', p.num), el('small', '', p.mes)); x.append(el('b', 'num', p.hora), el('span', 't-sec', p.largo));
-    $('cancelar-cual').replaceChildren(h, x); abrirHoja('cancelar');
+    const p = G.partes(turno); $('cancelar-cual').textContent = `${p.largo}, ${p.hora} hs. No se puede deshacer.`; abrirHoja('cancelar');
   };
   $('btn-cancelar-no').onclick = () => { if (!ocupado) cerrarHoja('cancelar'); };
-  $('btn-cancelar-mover').onclick = () => { if (!ocupado) { cerrarHoja('cancelar'); cambiar(); } };
   $('btn-cancelar-si').onclick = async () => {
     if (ocupado) return; ocupado = true; const b = $('btn-cancelar-si'); b.disabled = true; b.textContent = 'Cancelando';
     try {

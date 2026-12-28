@@ -8,6 +8,7 @@ import { avisarFallo } from '../../lib/alertas.js';
 import { conReintentos } from '../../lib/retry.js';
 import { listarPacientesConsolidados } from '../../lib/pacientesConsolidados.js';
 import { mismaPersonaEstricta } from '../../lib/identidadTurno.js';
+import { buscarVinculos } from '../../lib/vinculosFicha.js';
 import { normalizarDni } from '../../lib/pacientesSheet.js';
 import { eventosAgenda } from '../../lib/agendaSupabase.js';
 import { marcarCumples } from '../../lib/cumples.js';
@@ -18,9 +19,10 @@ import { marcarCumples } from '../../lib/cumples.js';
 // de sus padres). Con duda no se marca nada: esos casos los asigna Fausto a mano en /admin.
 async function asignarFichaId(items) {
   try {
-    const candidatos = items.filter((it) => (it.dni || it.telefono) && it.tipo !== 'bloqueo');
+    const candidatos = items.filter((it) => it.tipo !== 'bloqueo');
     if (!candidatos.length) return;
-    const filas = await listarPacientesConsolidados({ cache: true });
+    const persona = (it) => ({ id: it.id, dni: it.dni, nombre: it.title, telefono: it.telefono });
+    const [filas, vinculo] = await Promise.all([listarPacientesConsolidados({ cache: true }), buscarVinculos(candidatos.map(persona))]);
     // Mapas valor -> fichaId; null si el valor está en más de una ficha (ambiguo).
     const mapa = (clave) => {
       const m = new Map();
@@ -33,6 +35,9 @@ async function asignarFichaId(items) {
     };
     const porDni = mapa((f) => f.dni && normalizarDni(f.dni));
     for (const it of candidatos) {
+      // Lo asignado a mano manda y es permanente (lib/vinculosFicha.js).
+      const aMano = vinculo(persona(it));
+      if (aMano) { it.fichaId = aMano; continue; }
       if (it.dni) {
         const fichaId = porDni.get(normalizarDni(it.dni));
         if (fichaId) it.fichaId = fichaId;

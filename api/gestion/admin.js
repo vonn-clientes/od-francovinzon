@@ -6,6 +6,7 @@ import '../../lib/guardiaSupabase.js';
 // (lib/adminAuth.js), nunca GESTION_KEY — Ayelen no tiene acceso acá.
 import { guardarMapeoSupabase } from '../../lib/mapeosSupabase.js';
 import { mismaPersonaEstricta } from '../../lib/identidadTurno.js';
+import { buscarVinculos, quitarVinculo } from '../../lib/vinculosFicha.js';
 import zlib from 'node:zlib';
 import { isValidAdminKey } from '../../lib/adminAuth.js';
 import { isValidGestionKey } from '../../lib/googleCalendar.js';
@@ -27,7 +28,7 @@ import {
   getConfig, setConfig, obtenerHorariosConfig, obtenerReservaOnlinePausada, logActividad,
   leerActividadReciente, leerAlertasRecientes, leerConfigVariasRapido,
 } from '../../lib/adminConfig.js';
-import { listarPacientesConsolidados, upsertPacienteConsolidado, asignarFilaAFicha, asignarCoincidenciasExactas, sugerenciasPorNombre, candidatasParaFicha, desasignarFila } from '../../lib/pacientesConsolidados.js';
+import { listarPacientesConsolidados, upsertPacienteConsolidado, asignarFilaAFicha, asignarPersonaNuevaAFicha, asignarCoincidenciasExactas, sugerenciasPorNombre, candidatasParaFicha, desasignarFila } from '../../lib/pacientesConsolidados.js';
 import { normalizarTelefonoMapeo, normalizarDni } from '../../lib/pacientesSheet.js';
 import { construirPerfil, perfilACsv } from '../../lib/perfilPacientes.js';
 import { armarHojas, crearXlsx, crearMarkdown } from '../../lib/exportPacientesCompleto.js';
@@ -1659,7 +1660,8 @@ async function getSinFicha(req, res) {
     }));
   // Personas con turno próximo que NO están en la planilla (o están con ficha → se omiten).
   const enPlanilla = (t) => filas.some((f) => !f.fichaId && mismaPersona(t, f)); // ya figura arriba como fila sin ficha
-  const conFicha = (t) => filas.some((f) => f.fichaId && mismaPersona(t, f));
+  const vinculo = await buscarVinculos(proximos);
+  const conFicha = (t) => !!vinculo(t) || filas.some((f) => f.fichaId && mismaPersona(t, f));
   const virtuales = [];
   let sinDatosClave = 0;
   for (const t of proximos) {
@@ -1726,18 +1728,11 @@ async function postAsignarFicha(req, res) {
     if (!dniV && telV && previas.some((f) => f.fichaId && f.fichaId !== req.body.fichaId && normalizarTelefonoMapeo(f.telefono) === telV)) {
       return res.status(400).json({ success: false, error: 'Ese teléfono ya está asociado a otra ficha (familiar). Cargá el DNI de esta persona en el turno y volvé a asignarla.' });
     }
-    // Si el teléfono ya es de otra persona (otro DNI, p. ej. un familiar), no se usa:
-    // el upsert fusionaría las dos filas y pisaría el DNI de la otra.
-    const telOcupado = dniV && telV && previas.some((f) => normalizarTelefonoMapeo(f.telefono) === telV && normalizarDni(f.dni) !== dniV);
-    // Un solo paso (rápido): se crea la fila ya con su ficha.
-    await upsertPacienteConsolidado({ telefono: telOcupado ? '' : v.telefono, nombre: v.nombre, apellido: '', dni: v.dni, fichaId: req.body.fichaId, origen: 'ficha' });
+    const r = await asignarPersonaNuevaAFicha({ nombre: v.nombre, dni: v.dni, telefono: v.telefono, fichaId: req.body.fichaId });
+    if (!r.ok) return res.status(400).json({ success: false, error: r.error });
     await logActividad({ tipo: 'asignar_ficha', detalle: `Turno de ${v.nombre} asignado a ficha ${req.body.fichaId}`, actor: 'admin' });
-    // La fila hace falta para poder "Cancelar asignación".
-    const despues = await listarPacientesConsolidados();
-    const creada = dniV ? despues.find((f) => normalizarDni(f.dni) === dniV) : despues.find((f) => telV && normalizarTelefonoMapeo(f.telefono) === telV);
-    if (!creada || creada.fichaId !== req.body.fichaId) return res.status(500).json({ success: false, error: 'No se pudo confirmar la asignación. Probá de nuevo.' });
-    await recordarMapeoAsignacion({ telefono: v.telefono, fichaId: req.body.fichaId, filas: despues });
-    return res.status(200).json({ success: true, fila: creada.fila });
+    await recordarMapeoAsignacion({ telefono: v.telefono, fichaId: req.body.fichaId, filas: previas });
+    return res.status(200).json({ success: true, fila: r.fila });
   }
   const r = await asignarFilaAFicha(fila, req.body.fichaId);
   if (!r.ok) return res.status(400).json({ success: false, error: r.error });
@@ -1764,6 +1759,12 @@ async function postTurnoCompartido(req, res) {
 }
 
 async function postDesasignarFicha(req, res) {
+  const { virtual: v, fichaId } = req.body;
+  if (v && fichaId) {
+    await quitarVinculo(v, String(fichaId));
+    await logActividad({ tipo: 'desasignar_ficha', detalle: `Asignación cancelada: ${v.nombre}`, actor: 'admin' });
+    return res.status(200).json({ success: true });
+  }
   const r = await desasignarFila(req.body.fila);
   if (!r.ok) return res.status(400).json({ success: false, error: r.error });
   await logActividad({ tipo: 'desasignar_ficha', detalle: `Asignación cancelada: ${r.nombre}`, actor: 'admin' });

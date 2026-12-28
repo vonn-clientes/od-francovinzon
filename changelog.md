@@ -1,3 +1,6 @@
+## 2026-12-28 — La ficha asignada a un turno queda para siempre
+- Antes, al recargar /gestion se volvía a deducir por nombre + teléfono y se podía perder (y además se pisaba el nombre en el registro). Ahora la asignación a mano se guarda en `consultorio.vinculos_ficha` (`lib/vinculosFicha.js`, `supabase/vinculos_ficha.sql`): vale para ese turno y para los próximos de la misma persona, y sobrevive a la fusión de fichas.
+
 ## 2026-12-27 (4) — Cuenta del paciente (/cuenta)
 - Alta con el link del turno, o DNI + últimos 4 del celular; en los dos casos, foto del DNI leída con la API de Claude (`lib/lectorDni.js`). La foto no se guarda. Tope mensual de 400 lecturas.
 - Adentro: próximos y anteriores, sacar/cambiar/cancelar, "Mi boca" (`lib/bocaPaciente.js`, filtrado en el servidor: nunca plata), recetas, datos personales y familia con selector de personas.

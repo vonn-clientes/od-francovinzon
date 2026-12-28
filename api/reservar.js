@@ -339,29 +339,38 @@ async function resolverCodigoCorto(req, res) {
 }
 
 function escaparHtml(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// Identidad de las pantallas del paciente (assets/paciente.css), en línea para no depender de ningún archivo.
+const ESTILO_PAGINA = `<meta name="theme-color" content="#F3F5F8"><style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #F3F5F8; color: #14243A; font: 400 16px/1.4 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+  main { width: min(400px, 100%); margin: 0 auto; padding: calc(12vh + env(safe-area-inset-top)) 16px 32px; }
+  svg { display: block; width: 32px; height: 32px; margin: 0 0 8px -4px; color: #1C6B3C; }
+  h1 { font-size: 26px; font-weight: 700; line-height: 1.12; letter-spacing: -.026em; text-wrap: balance; }
+  p { margin-top: 6px; color: #56637A; } p b { font-weight: 500; color: #14243A; }
+  a { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; color: #1E3A5F; text-decoration: none; }
+  a.btn { margin-top: 20px; background: #1E3A5F; color: #fff; font-weight: 600; } a.btn + a { margin-top: 4px; } p + a:not(.btn) { margin-top: 14px; justify-content: flex-start; }
+  a:focus-visible { outline: 3px solid rgba(30,58,95,.45); outline-offset: 2px; }
+</style>`;
 function paginaConfirmacion(res, { confirmado, detalle, datos }) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
+  // "Nombre — 2026-12-28 a las 10:30hs" se muestra como "Nombre" y "Lunes 28 de diciembre, 10:30 hs".
+  const [, nombre, fecha, hora] = String(detalle).match(/^(.*) — (\d{4}-\d{2}-\d{2}) a las (\d{1,2}:\d{2})hs$/s) || [];
+  const dia = fecha ? new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${fecha}T12:00:00Z`)).replace(',', '') : '';
+  const linea = dia ? `<b>${escaparHtml(`${dia[0].toUpperCase()}${dia.slice(1)}, ${hora} hs`)}</b><br>${escaparHtml(nombre)}` : escaparHtml(detalle);
   res.status(200).send(`<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Confirmación de turno | Franco Vinzón Odontólogo</title>
 <meta property="og:title" content="Confirmá tu turno"><meta property="og:description" content="Franco Vinzón Odontólogo">
-<style>
-  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #FAF9F6; color: #2A2A2A; margin: 0; padding: 40px 20px; text-align: center; }
-  .box { max-width: 380px; margin: 60px auto 0; background: #FFFFFF; border-radius: 22px; padding: 32px 24px; box-shadow: 0 2px 18px rgba(30,58,95,.08); }
-  .ok { font-size: 44px; margin-bottom: 6px; }
-  h1 { font-size: 20px; color: #1E3A5F; margin: 0 0 10px; font-family: Georgia, serif; }
-  p { font-size: 14.5px; line-height: 1.5; color: #6B6656; margin: 0 0 16px; }
-  a.btn { display: inline-block; background: #1E3A5F; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; padding: 12px 22px; border-radius: 12px; }
-</style></head>
-<body><div class="box">
-  <div class="ok">${confirmado ? '✅' : '🦷'}</div>
-  <h1>${confirmado ? '¡Turno confirmado!' : 'Franco Vinzón Odontólogo'}</h1>
-  <p>${escaparHtml(detalle)}</p>
-  <p>${confirmado ? 'Gracias por avisarnos. ¡Te esperamos!' : 'Abrí este link desde tu celular para confirmar el turno.'}</p>
-  ${confirmado && datos ? `<p style="margin-bottom:10px">¿Querés corroborar que tus datos estén bien?</p><a class="btn" href="${escaparHtml(datos)}">Revisar mis datos</a>` : ''}
-  ${confirmado ? '<p style="margin:18px 0 0;font-size:12.5px">Si necesitás cancelar o cambiar el turno, escribile a la secretaria.</p>' : ''}
-</div></body></html>`);
+${ESTILO_PAGINA}</head>
+<body><main>
+  ${confirmado ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : ''}
+  <h1>${confirmado ? 'Turno confirmado' : 'Confirmá tu turno'}</h1>
+  <p>${linea}</p>
+  <p>${confirmado ? 'Gracias por avisar, te esperamos.' : 'Abrí este link desde tu celular para confirmarlo.'}</p>
+  ${confirmado && datos ? `<a class="btn" href="${escaparHtml(datos)}">Revisar mis datos</a>` : ''}
+  ${confirmado ? '<a href="https://wa.me/5403442457764">Cambiar o cancelar por WhatsApp</a>' : ''}
+</main></body></html>`);
 }
 
 // Página simple (sin depender de ningún archivo estático) para un código corto
@@ -372,20 +381,12 @@ function paginaLinkInvalido(res) {
   res.status(404).send(`<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Link no válido | Franco Vinzón Odontólogo</title>
-<style>
-  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #FAF9F6; color: #2A2A2A; margin: 0; padding: 40px 20px; text-align: center; }
-  .box { max-width: 380px; margin: 60px auto 0; background: #FFFFFF; border-radius: 22px; padding: 32px 24px; box-shadow: 0 2px 18px rgba(30,58,95,.08); }
-  h1 { font-size: 19px; color: #1E3A5F; margin: 0 0 10px; font-family: Georgia, serif; }
-  p { font-size: 14px; line-height: 1.5; color: #6B6656; margin: 0 0 20px; }
-  a.wa { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #25D366; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; padding: 11px 20px; border-radius: 100px; }
-</style></head>
-<body>
-  <div class="box">
-    <h1>Este link ya no es válido</h1>
-    <p>Puede que el turno haya sido cancelado o que el link haya vencido. Escribinos y te ayudamos.</p>
-    <a class="wa" href="https://wa.me/5403442457764">Escribinos por WhatsApp</a>
-  </div>
-</body></html>`);
+${ESTILO_PAGINA}</head>
+<body><main>
+  <h1>Este link ya no sirve</h1>
+  <p>Puede que el turno esté cancelado. Escribinos y te ayudamos.</p>
+  <a class="btn" href="https://wa.me/5403442457764">Escribirnos por WhatsApp</a>
+</main></body></html>`);
 }
 
 // Acción 'confirmar' — el paciente toca "Confirmo el turno" desde /turno (link que

@@ -53,7 +53,7 @@ try {
   cerrar.append(trazo('<path d="m6 6 12 12M18 6 6 18"/>', 2.4));
   head.append(avatar(), tit, cerrar);
   const body = el('div', 'asis-body'); body.setAttribute('role', 'log'); body.setAttribute('aria-live', 'polite');
-  const nota = el('div', 'asis-note', 'Asistente virtual: no reemplaza una consulta.');
+  const nota = el('div', 'asis-note', 'No reemplaza una consulta.');
   const foot = el('form', 'asis-foot');
   const input = el('input', 'asis-input'); input.type = 'text'; input.maxLength = 500; input.placeholder = 'Escribile a ' + NOMBRE + '…'; input.setAttribute('aria-label', 'Tu consulta'); input.autocomplete = 'off';
   const enviar = el('button', 'asis-send'); enviar.type = 'submit'; enviar.setAttribute('aria-label', 'Enviar');
@@ -96,7 +96,6 @@ try {
     m.classList.add('asis-cola');
     const previo = body.lastElementChild;
     if (previo && previo.classList.contains(lado)) previo.classList.remove('asis-cola');
-    if (!body.querySelector('.asis-dia')) body.insertBefore(el('div', 'asis-dia', 'Hoy ' + hh), body.firstChild);
     body.append(m); bajar(); return m;
   }
 
@@ -121,7 +120,7 @@ try {
     return despues ? burbuja('bot', despues) : lista;
   }
   // Al seguir la charla, los horarios viejos quedan a la vista pero ya no se tocan.
-  const cerrarOpciones = () => body.querySelectorAll('.asis-lista').forEach((x) => { if (!x.classList.contains('asis-turnos')) { x.remove(); return; } x.classList.add('asis-pasada'); x.querySelectorAll('button').forEach((b) => { b.disabled = true; }); });
+  const cerrarOpciones = () => body.querySelectorAll('.asis-chips, .asis-turnos').forEach((x) => { if (x.classList.contains('asis-chips')) { x.remove(); return; } x.classList.add('asis-pasada'); x.querySelectorAll('button').forEach((b) => { b.disabled = true; }); });
 
   // Turno agendado: ticket con botón para guardarlo (calendario o compartir) y para completar los datos.
   function turnoListo(t) {
@@ -142,9 +141,9 @@ try {
   }
 
   function sugerencias() {
-    const box = el('div', 'asis-lista'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Preguntas para empezar');
-    ['Quiero sacar un turno', '¿Atienden mi obra social?', '¿Qué horarios tienen?', 'Tengo dolor de muela'].forEach((t) => {
-      const c = el('button', 'asis-op'); c.type = 'button'; c.append(el('span', '', t), chevron()); c.onclick = () => preguntar(t); box.append(c);
+    const box = el('div', 'asis-chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Preguntas para empezar');
+    [['Sacar un turno', 'Quiero sacar un turno'], ['Obras sociales', '¿Atienden mi obra social?'], ['Horarios', '¿Qué horarios tienen?']].forEach(([corto, t]) => {
+      const c = el('button', 'asis-chip', corto); c.type = 'button'; c.onclick = () => preguntar(t); box.append(c);
     });
     body.append(box); bajar();
   }
@@ -182,8 +181,8 @@ try {
     if (body.childElementCount) return;
     if (kPrueba) burbuja('bot', 'MODO PRUEBA: los turnos que saques acá no quedan en la agenda.');
     burbuja('bot', online
-      ? '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te puedo sacar un turno o contestarte lo que necesites. ¿En qué te ayudo?'
-      : '¡Hola! Soy Lucía, la asistente virtual del consultorio del Dr. Franco Vinzón. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp. ¿En qué te ayudo?');
+      ? '¡Hola! Soy Lucía. Te puedo sacar un turno o contestarte lo que necesites.'
+      : '¡Hola! Soy Lucía. Te cuento sobre horarios, tratamientos y obras sociales. Los turnos los coordina Ayelén por WhatsApp.');
     sugerencias();
     if (online && !window.GuardarTurno) { const g = document.createElement('script'); g.src = '/assets/guardar-turno.js'; document.head.append(g); }
   }

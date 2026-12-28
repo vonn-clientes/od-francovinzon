@@ -83,13 +83,26 @@
   @media (max-width: 374px) { .otros { margin-left: 0; gap: 0 14px; } }
   /* Compu: el recorrido a la izquierda, una pregunta por vez al centro y el campo pegado a la pregunta. */
   @media (min-width: 900px) {
-    .lado { display: flex; flex-direction: column; flex: none; width: 248px; padding: 24px; background: var(--superficie); border-right: 1px solid var(--linea); }
-    .lado .logo img { height: 40px; margin-left: -1px; display: block; } .lado h1 { margin: 32px 0 14px; }
-    .en-compu { display: inline; } .app { justify-content: stretch; } .centro { max-width: none; } .barra { padding: 12px 24px 0; } .barra .logo { display: none; }
-    .charla { padding: 0 40px; } .paso, .prueba { width: min(460px, 100%); margin-inline: auto; } .paso { padding-top: 40px; }
-    .ruta { list-style: none; display: grid; gap: 10px; font-size: 15px; color: var(--texto-3); } .ruta small { display: block; font-size: 13px; line-height: 1.35; color: var(--texto-2); overflow-wrap: anywhere; }
-    .ruta li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; } .ruta svg { width: 16px; height: 16px; margin-top: 3px; color: var(--marca); stroke-width: 2.4; visibility: hidden; } .ruta .hecha svg { visibility: visible; } .ruta .hecha { color: var(--texto); } .ruta .ahora { color: var(--texto); font-weight: 600; }
-    .donde { margin-top: auto; font-size: 13px; }
+    .lado { display: flex; flex-direction: column; flex: none; width: 340px; padding: 36px 36px 32px; background: var(--superficie); border-right: 1px solid var(--linea); }
+    .lado .logo img { height: 54px; margin-left: -2px; display: block; } .lado h1 { margin: 56px 0 30px; font-size: 32px; font-weight: 700; letter-spacing: -.026em; }
+    .en-compu { display: inline; } .app { justify-content: stretch; } .centro { max-width: none; } .barra { padding: 20px 32px 8px; } .barra .logo { display: none; } .volver { font-size: 17px; }
+    .urg { padding: 0 15px; border-radius: 999px; background: var(--error-suave); font-weight: 600; } .urg:hover { background: #F9DDDA; text-decoration: none; }
+    .charla { padding: 0 48px; } .paso, .prueba { width: min(560px, 100%); margin-inline: auto; } .paso { padding-top: 40px; }
+    .yo { margin-bottom: 22px; } .yo span { padding: 9px 15px; border-radius: 19px; font-size: 16px; font-weight: 500; }
+    .antes { font-size: 17px; margin-bottom: 8px; } .pregunta { font-size: 30px; line-height: 1.14; } .pregunta.larga { font-size: 24px; font-weight: 700; line-height: 1.22; } .despues { margin-top: 9px; font-size: 17px; }
+    .paso:not(:last-child) .pregunta { font-size: 17px; }
+    .acciones { margin-top: 24px; } .paso .grupo .fila { min-height: 64px; padding-inline: 20px; --sangria: 20px; font-size: 17px; font-weight: 600; } .paso .grupo .fila .chev { width: 18px; height: 18px; }
+    .paso .btn { min-height: 54px; font-size: 17px; } .motivos { gap: 10px; } .motivo { min-height: 48px; padding: 0 19px; font-size: 17px; } .otros { margin: 8px 0 0 20px; } .otros button { font-size: 16px; }
+    .nombres .fila span { width: 96px; font-weight: 400; } .nombres input { font-size: 17px; }
+    .pie { padding-top: 22px; } .caja { padding: 6px 6px 6px 22px; border-radius: 30px; } .caja input { height: 46px; font-size: 17px; } .caja button { width: 46px; height: 46px; } .caja button svg { width: 22px; height: 22px; padding: 11px; }
+    .paso .gt-ticket, .guardar, .mas { max-width: 460px; } .final { max-width: 440px; }
+    .ruta { list-style: none; display: grid; } .ruta li { position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 14px; padding-bottom: 28px; line-height: 26px; color: var(--texto-3); }
+    .ruta li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 30px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--linea); }
+    .ruta svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; box-shadow: inset 0 0 0 2px #CBD4DF; color: transparent; stroke-width: 3; }
+    .ruta small { display: block; font-size: 15px; line-height: 1.35; color: var(--texto-2); overflow-wrap: anywhere; }
+    .ruta .ahora { color: var(--texto); font-weight: 600; } .ruta .ahora svg { box-shadow: inset 0 0 0 8px var(--marca); }
+    .ruta .hecha { color: var(--texto); } .ruta .hecha svg { background: var(--marca); color: #fff; box-shadow: none; }
+    .donde { margin-top: auto; font-size: 15px; }
   }
 </style>
 </head>

@@ -288,7 +288,7 @@ test('hermanos: mismo celular y DNI seguido nunca se unen', () => {
 test('datos releídos: corrige uno sin perder los otros; Lucía entiende con palabras o con el número nuevo', async () => {
   const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di({ nombre: 'Ana', apellido: 'Ruiz' });
   let r = await c.di(v('no')); assert.deepEqual(r.botones.map((b) => b.v), ['dni', 'tel', 'nombre']); r = await c.di(v('dni')); assert.equal(r.pide, 'dni');
-  r = await c.di('45222334'); assert.equal(r.datos[1].v, '45.222.334'); assert.equal(r.datos[0].v, 'Ana Ruiz'); r = await c.di(v('si')); assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nuevo, true);
+  r = await c.di('45222334'); assert.deepEqual(r.datos.map((d) => [d.k, d.v]).slice(0, 3), [['Nombre', 'Ana'], ['Apellido', 'Ruiz'], ['DNI', '45.222.334']]); r = await c.di(v('si')); assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nuevo, true);
   const l = mesa(); await l.di('quiero una consulta', 'lucia'); await l.di('el 4', 'lucia'); await l.di('45222333', 'lucia'); await l.di('3442123456', 'lucia'); await l.di('Ana', 'lucia'); await l.di('Ruiz', 'lucia');
   r = await l.di('no, el celular es 3442123457', 'lucia'); assert.match(r.mensajes[0], /3442 12-3457/); r = await l.di('no el dni esta mal', 'lucia'); assert.equal(r.pide, 'dni');
   r = await l.di('45222339', 'lucia'); r = await l.di('esta todo bien', 'lucia'); assert.ok(r.turno); assert.equal(l.creados[0].tel, '3442123457'); assert.equal(l.creados[0].dni, '45222339');

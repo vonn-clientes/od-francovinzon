@@ -4,6 +4,7 @@
 - La ficha se crea sola cuando alguien con cuenta saca un turno (antes se busca por todos los medios que no exista; si hay alguien parecido, lo resuelve el consultorio).
 - Recordatorios al celular (`lib/avisos.js`, `cuenta/sw.js`, `supabase/avisos.sql` y `avisos_reloj.sql`): el día antes para confirmar o cambiar, y unas dos horas antes. El texto nunca dice el tratamiento.
 - Lucía dentro de la cuenta conoce la historia del paciente (`lib/asistentePersonal.js`). Usa la API de Claude con topes: 30 preguntas por día por cuenta y 3000 por mes en total. Sin DNI, contacto ni plata; no se guarda.
+- Nombre y apellido van siempre en campos separados: Mis datos y la relectura de datos al sacar turno (web y Lucía).
 
 ## 2026-12-28 (9) — Datos mal escritos, cuenta después del turno y más funciones en la app
 - Turnos (web y Lucía): si el DNI o el nombre coinciden pero el celular no, se relee el celular; a quien no está en la base se le muestran nombre, DNI y celular para que los corrija antes de seguir. Mismo nombre, mismo celular y un solo número del DNI distinto = es la persona de la ficha. Nunca se dice qué dato se esperaba. Hermanos (Martín/Martina, DNI seguidos) no se unen.

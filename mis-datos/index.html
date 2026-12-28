@@ -121,7 +121,7 @@
         e.append(...hijos.filter((x) => x != null)); return e;
       };
       const SECCIONES = [
-        { titulo: 'Sobre vos', claves: ['nombre', 'apellido', 'dni', 'fechaNacimiento'], pie: 'El nombre y el DNI los corrige la secretaria.' },
+        { titulo: 'Sobre vos', claves: ['nombre', 'apellido', 'dni', 'fechaNacimiento'], pie: 'El nombre, el apellido y el DNI los corrige la secretaria.' },
         { titulo: 'Contacto', claves: ['telefono', 'domicilio', 'localidad'] },
         { titulo: 'Cobertura', claves: ['obraSocial', 'nAfiliado', 'plan'] },
       ];
@@ -188,10 +188,9 @@
           const fijos = lista.filter((c) => c.bloqueado), libres = lista.filter((c) => !c.bloqueado);
           let cajas = libres.map(campoDe);
           if (libres[0]?.clave === 'obraSocial' && libres.length === 3) cajas = armarCobertura(cajas);
-          // Nombre y apellido ya confirmados se leen juntos, en una fila.
-          const valor = (k) => String(por.get(k).valor), juntos = fijos.some((c) => c.clave === 'nombre') && fijos.some((c) => c.clave === 'apellido');
-          const filas = fijos.filter((c) => !(juntos && c.clave === 'apellido')).map((c) => h('div', { cls: 'dato' }, h('span', { cls: 'rotulo' }, c.etiqueta),
-            h('span', { cls: 'valor num' }, c.clave === 'dni' ? conPuntos(valor('dni')) : juntos && c.clave === 'nombre' ? `${valor('nombre')} ${valor('apellido')}` : valor(c.clave))));
+          const valor = (k) => String(por.get(k).valor);
+          const filas = fijos.map((c) => h('div', { cls: 'dato' }, h('span', { cls: 'rotulo' }, c.etiqueta),
+            h('span', { cls: 'valor num' }, c.clave === 'dni' ? conPuntos(valor('dni')) : valor(c.clave))));
           partes.push(h('div', { cls: 'grupo', role: 'group', 'aria-label': s.titulo }, ...filas, ...cajas));
           if (fijos.length && s.pie) partes.push(h('p', { cls: 'pie t-nota' }, s.pie));
         }

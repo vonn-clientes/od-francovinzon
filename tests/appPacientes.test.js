@@ -52,3 +52,10 @@ test('ver la app de un paciente: solo con la clave de admin y sin escribir nada'
     const con = await llamar(reservar, { 'x-ver-ficha': 'F1', 'x-prueba-key': 'ak' }, { accion: 'charla', cuenta: true }); assert.equal(con.b.pide, 'motivo');
   } finally { globalThis.fetch = antes; }
 });
+test('a quién le toca volver: solo sin turno, con la misma regla que la app', async () => {
+  const { tocaVolver } = await import('../lib/tocaVolver.js'); const ahora = Date.parse(`${HOY}T12:00:00-03:00`), v = Object.assign(() => '', { delTurno: () => '' });
+  const f = (id, dni, movimientos, nombre = 'Ana') => ({ id, nombre, apellido: `P${id} (nota)`, dni, telefono: '3442111222', movimientos }), viejo = [mov('01/11/2026', 'Apertura de conducto en 26')];
+  const t = (dni, inicio) => ({ id: dni + inicio, dni, paciente_nombre: 'x', inicio, fin: inicio.replace(':00:00', ':30:00'), motivo: 'Consulta' });
+  const l = tocaVolver([f('1', '30111221', viejo), f('2', '30111222', viejo), f('3', '30111223', viejo), f('4', '30111224', [mov('20/12/2026', 'Restauracion en 26')])], [t('30111222', '2027-01-05T10:00:00-03:00'), t('30111223', '2026-12-20T10:00:00-03:00')], v, ahora);
+  assert.deepEqual(l.map((x) => [x.paciente, x.motivo, x.desde]), [['P1, Ana', 'seguir', '2026-11-16']]); assert.ok(l[0].telefono);
+});

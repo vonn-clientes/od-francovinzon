@@ -149,7 +149,7 @@
   .sf-box input[type=search] { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1.5px solid #E8E4D8; margin: 10px 0; font-size: 15px; box-sizing: border-box; }
   .sf-lista { overflow-y: auto; flex: 1; min-height: 160px; border: 1px solid #EFEBE0; border-radius: 12px; }
   .sf-item { display: block; width: 100%; padding: 10px 14px; cursor: pointer; border: 0; border-bottom: 1px solid #F3F0E6; background: var(--white); color: var(--text); text-align: left; font: inherit; }
-  .sf-item:hover, .sf-item:focus-visible { background: #FAF9F6; outline: 2px solid #D4A24C; outline-offset: -2px; }
+  .sf-item:hover, .sf-item:focus-visible { background: var(--cream); outline: 2px solid var(--navy); outline-offset: -2px; }
   .sf-item:last-child { border-bottom: none; }
   .sf-item small { display: block; color: #7a7566; }
   .sf-item.sel { background: #FBF3E0; outline: 2px solid #D4A24C; outline-offset: -2px; }
@@ -201,7 +201,7 @@
   .ver-lista li button[aria-current] { background: var(--navy); color: var(--white); }
   .ver-lista li small { display: block; color: inherit; opacity: .7; }
   .ver-marco { min-width: 0; }
-  #ver-tele { display: block; width: 390px; max-width: 100%; height: 780px; border: 1px solid var(--line); border-radius: 32px; background: #fff; box-shadow: 0 10px 30px rgba(30, 58, 95, .12); }
+  #ver-tele { display: block; width: 390px; max-width: 100%; height: min(780px, calc(100dvh - 90px)); border: 1px solid var(--line); border-radius: 32px; background: #fff; box-shadow: 0 10px 30px rgba(30, 58, 95, .12); }
   #ver-tele[hidden] { display: none; }
   #ver-tele.compu { width: 100%; border-radius: 14px; }
   @media (max-width: 860px) { .ver-app { grid-template-columns: minmax(0, 1fr); } .ver-lista ul { max-height: 210px; } #ver-tele { border-radius: 18px; } }
@@ -211,6 +211,7 @@
   .bars .bar:nth-last-child(-n+8)::after { left: auto; right: 0; transform: none; }
   .barras-doble { display: grid; grid-template-columns: 60px 1fr auto; gap: 4px 10px; align-items: center; font-size: 12.5px; }
 </style>
+<link rel="stylesheet" href="/assets/panel.css">
 </head>
 <body>
 
@@ -296,7 +297,7 @@
         </div>
         <div class="card span-2" id="card-para-hacer">
           <h2>Para hacer: a quién llamar</h2>
-          <p class="hint">Sale de las fichas. Tocá una pestaña.</p>
+          <p class="hint">Sale de las fichas y la agenda. Tocá una pestaña. "Escribirle" abre WhatsApp con el mensaje escrito: lo mandás vos.</p>
           <div class="tabs-hacer" role="tablist" id="tabs-hacer"></div>
           <div class="table-wrap"><table id="tabla-hacer"><thead></thead><tbody></tbody></table></div>
           <button type="button" class="btn btn-outline" id="ver-todos-hacer" hidden>Ver todos</button>
@@ -837,7 +838,7 @@
   function verApp(id) {
     const p = apps.find((x) => x.id === id); if (!p) return; appActual = id; const t = document.getElementById('ver-tele');
     try { sessionStorage.setItem('adminKey', adminKey); } catch (e) {}
-    t.hidden = false; t.src = `/cuenta/?ver=${encodeURIComponent(id)}`; document.getElementById('ver-tamano').disabled = false;
+    t.hidden = false; t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); t.src = `/cuenta/?ver=${encodeURIComponent(id)}`; document.getElementById('ver-tamano').disabled = false;
     document.getElementById('ver-aviso').textContent = p.sinDni ? `${p.nombre}. No tiene el DNI cargado: si hoy crea la cuenta, no se une sola a esta ficha.` : p.nombre;
     document.querySelectorAll('#ver-pacientes button').forEach((b) => { if (b.dataset.id === id) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current'); }); botonesApp();
   }
@@ -1224,11 +1225,16 @@
     const e = escapeHtmlAdmin; const mx = Math.max(1, ...filas.map((f) => f.v));
     return filas.length ? `<ul class="hbars">${filas.map((f) => `<li><span>${e(f.l)}</span><span class="track"><span class="fill" style="width:${Math.round((f.v / mx) * 100)}%"></span></span><span class="v">${e(fmt ? fmt(f.v) : String(f.v))}</span></li>`).join('')}</ul>` : '<p class="hint">Sin datos todavía.</p>';
   }
-  let datosHacer = null, tabHacer = 'orto', hacerTodos = false;
+  let datosHacer = null, tabHacer = 'volver', hacerTodos = false, listaVolver = null;
+  // Mensaje listo para mandar por WhatsApp: se abre, se lee y lo manda una persona.
+  const MENSAJE_VOLVER = { seguir: 'Queríamos avisarte que tenés un tratamiento para seguir y todavía no sacaste el próximo turno.', ajuste: 'Queríamos avisarte que ya te toca el ajuste de ortodoncia.', control: 'Queríamos avisarte que ya te toca el control.' };
+  const waVolver = (x) => (x.telefono ? { html: `<a class="btn btn-outline" style="padding:6px 12px;font-size:12px;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(x.telefono)}?text=${encodeURIComponent(`Hola ${x.nombre}! Te escribimos del consultorio del Od. Franco Vinzón. ${MENSAJE_VOLVER[x.motivo]} Podés sacarlo acá: https://odfrancovinzon.vonn.com.ar/turnos o responder este mensaje y te lo damos nosotros.`)}">Escribirle</a>` } : 'Sin teléfono');
+  async function cargarVolver() { try { const r = await apiGet('toca-volver'); listaVolver = r.ok ? r.lista : null; } catch (e) { listaVolver = null; } if (!listaVolver && tabHacer === 'volver') tabHacer = 'orto'; renderHacer(); }
   function renderHacer() {
     const e = escapeHtmlAdmin; const r = datosHacer; if (!r) return;
     const fecha = (x) => String(x || '').split('-').reverse().join('/');
     const tabs = {
+      ...(listaVolver ? { volver: { t: 'Les toca volver y no tienen turno', n: listaVolver.length, cab: ['Paciente', 'Qué le toca', ''], filas: listaVolver.map((x) => [x.paciente, `${x.que}, desde el ${fecha(x.desde)}`, waVolver(x)]) } } : {}),
       orto: { t: 'Ortodoncia que dejó de venir', n: r.ortodoncia.enRiesgo, cab: ['Paciente', 'Último control', 'Días sin venir'], filas: r.ortodoncia.riesgo.map((x) => [x.paciente, fecha(x.ultimo), x.diasSinControl]) },
       cond: { t: 'Conductos sin terminar', n: r.conductosAbiertosTotal, cab: ['Paciente', 'Último conducto', 'Días'], filas: r.conductosAbiertos.map((x) => [x.paciente, fecha(x.fecha), x.dias]) },
       pend: { t: 'Les quedó algo pendiente', n: r.pendientes.length, cab: ['Paciente', 'Última visita', 'Quedó pendiente'], filas: r.pendientes.map((x) => [x.paciente, `${fecha(x.ultimaVisita)} (${x.diasSinVenir} días)`, x.pendiente]) },
@@ -1236,12 +1242,12 @@
     };
     document.getElementById('tabs-hacer').innerHTML = Object.entries(tabs).map(([k, v]) => `<button type="button" role="tab" data-k="${k}" class="${k === tabHacer ? 'activa' : ''}" aria-selected="${k === tabHacer}">${e(v.t)}<span class="n">${v.n}</span></button>`).join('');
     document.querySelectorAll('#tabs-hacer button').forEach((b) => b.addEventListener('click', () => { tabHacer = b.dataset.k; hacerTodos = false; renderHacer(); }));
-    const t = tabs[tabHacer];
+    const t = tabs[tabHacer] || tabs.orto;
     document.querySelector('#tabla-hacer thead').innerHTML = `<tr>${t.cab.map((c) => `<th>${e(c)}</th>`).join('')}</tr>`;
     const filasV = hacerTodos ? t.filas : t.filas.slice(0, 8);
     const vt = document.getElementById('ver-todos-hacer');
     vt.hidden = t.filas.length <= 8; vt.textContent = hacerTodos ? 'Ver menos' : `Ver los ${t.filas.length}`;
-    document.querySelector('#tabla-hacer tbody').innerHTML = filasV.length ? filasV.map((f) => `<tr>${f.map((c) => `<td>${e(String(c))}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
+    document.querySelector('#tabla-hacer tbody').innerHTML = filasV.length ? filasV.map((f) => `<tr>${f.map((c) => `<td>${c && c.html ? c.html : e(String(c))}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
   }
   async function cargarTratamientos(forzar) {
     const e = escapeHtmlAdmin;
@@ -1263,7 +1269,7 @@
         kpiTile('Para recuperar', String(r.ortodoncia.enRiesgo + r.conductosAbiertosTotal), null, null, null, `${r.ortodoncia.enRiesgo} de ortodoncia · ${r.conductosAbiertosTotal} conductos sin terminar`),
         kpiTile('Lo planeado que se hizo', r.planHecho.porcentaje == null ? '—' : `${r.planHecho.porcentaje}%`, null, null, null, r.planHecho.total ? `en ${r.planHecho.diasMediana} días en promedio · ${r.pendientesValor.pacientes} pacientes con algo pendiente (≈ ${fmtPesosCorto(r.pendientesValor.pesos)})` : ''),
       ].join('');
-      datosHacer = r; renderHacer();
+      datosHacer = r; renderHacer(); cargarVolver();
       document.getElementById('trat-tipos').innerHTML = hbarsHtml(r.tipos.slice(0, 12).map((t) => ({ l: t.nombre, v: t.veces })));
       const meses = r.meses.map((m) => fmtMesCorto(m)); const desde = r.pacientesPorMes.findIndex((x) => x > 0);
       const idx = r.meses.map((_, i) => i).filter((i) => desde < 0 || i >= desde);
@@ -1399,7 +1405,7 @@
     ].filter(([, f]) => f);
     document.getElementById('pub-persona').innerHTML = hallazgos.length ? `
       <div style="background:var(--cream);border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;">
-        <div style="font-family:'Fraunces',Georgia,serif;font-size:17px;color:var(--navy);margin-bottom:6px;">Tendencias principales</div>
+        <div style="font-weight:700;font-size:17px;color:var(--navy);margin-bottom:6px;">Tendencias principales</div>
         <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;">${hallazgos.map(([label, f]) => `<li><strong>${esc(label)}:</strong> ${esc(f[1])} (${pct(f)})</li>`).join('')}</ul>
         <div class="hint" style="margin:8px 0 0;">Cada tendencia se calcula por separado; no significa que todas describan a la misma persona.</div>
       </div>` : '<p class="hint">Todavía no hay datos suficientes para armar el perfil.</p>';

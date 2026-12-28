@@ -561,12 +561,13 @@
   }
 
   // ---------- Arranque ----------
-  const hash = new URLSearchParams(location.hash.slice(1)), clave = hash.get('clave'), codigo = hash.get('c');
-  if (clave || codigo) history.replaceState(null, '', location.pathname); // el link de un solo uso no queda en la barra ni en el historial
+  const hash = new URLSearchParams(location.hash.slice(1)), clave = hash.get('clave'), codigo = hash.get('c'), alta = location.hash === '#crear'; // desde "Crear mi cuenta" de la página principal
+  if (clave || codigo || alta) history.replaceState(null, '', location.pathname); // el link de un solo uso no queda en la barra ni en el historial
   let abierta = false; try { abierta = localStorage.getItem('cuenta-abierta') === '1'; } catch { /* sin almacenamiento */ }
   if (abierta && !clave) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); armarNav(); nav.inert = true; nav.querySelector(`[data-v=${vista}]`).setAttribute('aria-current', 'page'); app.append(h('div', { cls: 'cabeza' }, h('div', { cls: 'hueso cab' })), esqueleto(vista === 'cuenta' ? 'turnos' : vista)); app.querySelectorAll('.dibujo').forEach(encuadrar); }
   const listo = () => { nav.inert = false; };
   if (clave) claveNueva(clave);
   else if (codigo) pedir('yo').then((r) => (r.ok || r.pausada ? inicio() : crear(codigo))).finally(listo);
+  else if (alta) pedir('yo').then((r) => (r.ok || r.pausada ? inicio() : porDni())).finally(listo);
   else inicio().finally(listo);
 })();

@@ -518,3 +518,26 @@ h1, h2, h3 {
 .seo-local h2 { font-size: 1.6rem; margin-bottom: 14px; }
 .seo-local p { color: var(--navy-light); margin-bottom: 12px; }
 .seo-local a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Mi Consultorio: la app del paciente, justo después de la portada. */
+.miapp { background: var(--navy); color: #fff; overflow: hidden; }
+.miapp-inner { display: grid; gap: 40px; padding-top: 64px; }
+.miapp h2 { color: #fff; font-size: 2.2rem; }
+.miapp-baj { margin-top: 12px; max-width: 42ch; font-size: 1.08rem; line-height: 1.55; color: #D6E0EC; }
+.miapp ul { display: grid; gap: 14px; margin: 26px 0 30px; list-style: none; }
+.miapp li { display: flex; gap: 14px; align-items: center; max-width: 44ch; line-height: 1.4; }
+.miapp li svg { flex: none; box-sizing: content-box; padding: 9px; border-radius: 12px; background: rgba(255,255,255,.1); color: #F1CF8D; }
+.miapp-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.miapp-cta { background: #fff; color: var(--navy); }
+.miapp-ya { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.miapp-nota { margin-top: 14px; font-size: .86rem; line-height: 1.5; color: #B9C8DA; }
+.miapp a:focus-visible { outline-color: #fff; box-shadow: none; }
+.miapp-cel { justify-self: center; width: min(270px, 74vw); height: 400px; border: 9px solid #0F2138; border-bottom: 0; border-radius: 40px 40px 0 0; overflow: hidden; background: #F3F5F8; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.miapp-cel img { display: block; width: 100%; height: auto; margin-top: 14px; }
+.nav-cuenta { font-weight: 600; color: var(--navy); }
+@media (min-width: 860px) {
+  .miapp-inner { grid-template-columns: 1.15fr .85fr; align-items: center; gap: 56px; padding-top: 72px; }
+  .miapp-texto { padding-bottom: 72px; }
+  .miapp-cel { align-self: end; width: 300px; height: 500px; }
+}
+@media (max-width: 640px) { .miapp h2 { font-size: 1.95rem; } .miapp-acc { flex-direction: column; align-items: stretch; } .miapp-cta, .miapp-ya { justify-content: center; } .miapp-nota { text-align: center; } }

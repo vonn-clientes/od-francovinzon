@@ -4,6 +4,7 @@
 - Feriados con límite de tiempo y lista de respaldo; Lucía sabe que el 24, 25 y 31/12 y el 1/1 no se atiende.
 - App: una urgencia siempre muestra el botón a Franco, aunque falle la IA. Los turnos dados sin DNI aparecen si coinciden celular completo y nombre. El hijo se suma antes de instalar la app. Los datos completados pasan a la ficha aunque la cree el consultorio (solo en campos vacíos).
 - Cartel "Activá las notificaciones" al abrir la app, antes de que pregunte el celular.
+- Página principal: sección "El consultorio, en tu celular" debajo de la portada y "Mi cuenta" en el menú. `/cuenta/#crear` abre directo la creación.
 
 ## 2026-12-28 (10) — Cuenta para cualquiera, ficha automática, recordatorios y Lucía personal
 - Alta con la foto del DNI, sea o no paciente (`supabase/cuentas_abiertas.sql`). Si ya es paciente y no tiene el celular de la ficha, entra y saca turnos pero no ve su historia hasta que se aprueba en /gestion ("¿Es Fulano?").

@@ -209,7 +209,7 @@
     // En el celular la cuenta se usa como aplicación: desde el navegador se explica cómo agregarla y no se muestra nada más.
     if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', location.pathname);
-    vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
+    renovarAvisos(); vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
     await cargar();
   }
   function armarNav() {
@@ -311,6 +311,53 @@
     if (!datos.faltan) return null;
     return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, esYo() ? 'Completá tus datos' : `Completá los datos de ${persona().nombre}`), h('p', { cls: 't-sec' }, datos.faltan === 1 ? 'Falta un dato. Así no los tenés que dar en el consultorio.' : `Faltan ${datos.faltan}. Así no los tenés que dar en el consultorio.`), boton('btn suave ancho', 'Completar', (e) => verDatos(persona(), e.currentTarget)));
   }
+  // ---------- Recordatorios al celular ----------
+  const puedeAvisar = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const noAhora = () => { try { return Number(localStorage.getItem('avisos-despues') || 0) > Date.now(); } catch { return false; } };
+  const deBase64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
+  async function suscribir() {
+    const reg = await navigator.serviceWorker.register('/cuenta/sw.js', { scope: '/cuenta/' }); await navigator.serviceWorker.ready;
+    const k = await pedirAdentro('avisos-clave'); if (!k?.ok) throw new Error('clave');
+    const s = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64(k.clave) }));
+    const r = await pedirAdentro('avisos-sumar', { suscripcion: s.toJSON() }); if (!r?.ok) throw new Error('sumar');
+  }
+  async function activarAvisos(b) {
+    b.disabled = true; const p = await Notification.requestPermission().catch(() => 'default');
+    if (p !== 'granted') { b.disabled = false; dibujar(); if (p === 'denied') cartel('Los recordatorios están bloqueados', 'Prendelos desde los ajustes de tu celular, en Notificaciones, Mi Consultorio.'); return; }
+    try { await suscribir(); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo.'); } dibujar();
+  }
+  // Si ya dio permiso, se renueva en silencio al abrir: los celulares cambian su dirección de avisos cada tanto.
+  const renovarAvisos = () => { if (puedeAvisar() && Notification.permission === 'granted') suscribir().catch(() => {}); };
+  function tarjetaAvisos() {
+    if (!puedeAvisar() || Notification.permission !== 'default' || noAhora()) return null;
+    return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, 'Te recordamos tus turnos'), h('p', { cls: 't-sec' }, 'Un aviso el día antes, para confirmar o cambiar la fecha.'),
+      h('div', { cls: 'dos-b' }, boton('btn suave', 'Activar', (e) => activarAvisos(e.currentTarget)), boton('btn plano', 'Ahora no', () => { try { localStorage.setItem('avisos-despues', String(Date.now() + 14 * 864e5)); } catch { /* sin almacenamiento */ } dibujar(); })));
+  }
+
+  // ---------- Lucía, con tu historia ----------
+  const charlas = new Map();
+  function abrirLucia() {
+    const p = persona(), l = charlas.get(p.id) || []; charlas.set(p.id, l);
+    const lista = h('div', { cls: 'lu-lista', 'aria-live': 'polite' }), inp = h('input', { type: 'text', name: 'pregunta', maxlength: '600', autocomplete: 'off', placeholder: 'Escribile a Lucía', 'aria-label': 'Tu pregunta', enterkeyhint: 'send' }), env = h('button', { type: 'submit', cls: 'lu-enviar', 'aria-label': 'Enviar', disabled: true }, I('enviar'));
+    const abajo = () => { lista.scrollTop = lista.scrollHeight; };
+    const BOTON = { turno: ['Sacar un turno', `/turnos/?cuenta=1&p=${encodeURIComponent(p.id)}`], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
+    const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
+    const ideas = () => { const n = esYo() ? '' : ` ${p.nombre}`; return h('div', { cls: 'lu-ideas' }, [esYo() ? '¿Cuándo me toca volver?' : `¿Cuándo le toca volver a${n}?`, '¿Qué se hizo la última vez?', 'Me molesta una muela'].map((t) => boton('', t, () => mandar(t)))); };
+    const pintar = () => { lista.replaceChildren(h('div', { cls: 'lu-m' }, h('p', {}, `Hola ${yo.nombre}, soy Lucía. ${esYo() ? 'Conozco tu historia en el consultorio' : `Conozco la historia de ${p.nombre}`}: preguntame lo que quieras.`)), ...l.map(globo), ...(l.length ? [] : [ideas()])); abajo(); };
+    let ocupada = false;
+    async function mandar(t) {
+      t = t.trim(); if (!t || ocupada) return; ocupada = true; env.disabled = true; inp.value = ''; l.push({ role: 'user', content: t }); pintar();
+      const espera = h('div', { cls: 'lu-m espera', 'aria-label': 'Lucía está escribiendo' }, h('i'), h('i'), h('i')); lista.append(espera); abajo();
+      const r = await pedirAdentro('asistente', { id: p.id, mensajes: l.map(({ role, content }) => ({ role, content })) }); ocupada = false; espera.remove(); if (!r) return;
+      if (r.ok) l.push({ role: 'assistant', content: r.texto, boton: r.boton }); else { l.pop(); inp.value = t; }
+      pintar(); if (!r.ok) { lista.append(h('div', { cls: 'lu-m' }, h('p', {}, r.message), r.whatsapp && h('a', { cls: 'btn suave', href: WA, ...afuera }, 'Escribir al consultorio'))); abajo(); } env.disabled = !inp.value.trim();
+    }
+    inp.addEventListener('input', () => { env.disabled = ocupada || !inp.value.trim(); });
+    hoja('Lucía', null, h('div', { cls: 'lu' }, lista, h('form', { cls: 'lu-pie', on: { submit: (e) => { e.preventDefault(); mandar(inp.value); } } }, inp, env), h('p', { cls: 't-nota lu-nota' }, 'Es una inteligencia artificial y puede equivocarse. No reemplaza una consulta.')));
+    dlg.classList.add('con-lucia'); dlg.addEventListener('close', () => dlg.classList.remove('con-lucia'), { once: true }); pintar();
+    new ResizeObserver(abajo).observe(lista);
+  }
+  const filaLucia = () => boton('fila lucia', [h('img', { src: '/assets/lucia.jpg', alt: '', width: 40, height: 40 }), h('span', { cls: 'cuerpo-fila' }, h('b', {}, 'Preguntale a Lucía'), h('span', { cls: 't-sec' }, datos.porVerificar || !datos.boca ? 'Dudas, dolores o tu próximo turno' : esYo() ? 'Conoce tu historia en el consultorio' : `Conoce la historia de ${persona().nombre}`)), I('chevron', 'chev')], abrirLucia);
   function tarjetaOrto() {
     const o = datos.boca?.ortodoncia; if (!o) return null;
     const meses = o.desde ? Math.max(0, Math.round((Date.parse(hoy()) - Date.parse(o.desde)) / 2629800000)) : 0, dato = (k, v) => h('div', {}, h('dt', {}, k), h('dd', { cls: 'num' }, v));
@@ -319,7 +366,7 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, hist = datos.boca?.historia || [], sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, tarjetaPendiente(), t ? pase(t) : sinTurno(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), t ? pase(t) : sinTurno(), !datos.porVerificar && tarjetaPendiente(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), h('div', { cls: 'grupo' }, filaLucia()), tarjetaAvisos(), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
       (hist.length > 0 || sola) && h('div', { cls: 'pila' }, hist.length > 0 && h('section', {}, h('div', { cls: 'con-link' }, h('h2', { cls: 't-titulo' }, 'Lo último que hicimos'), boton('enlace', 'Ver todo', () => irA('boca'), { 'aria-label': 'Ver todo lo que hicimos' })), h('ul', { cls: 'grupo' }, hist.slice(0, 3).map(visita))),
         sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo', () => agregar()))));
   }
@@ -403,7 +450,7 @@
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
+      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(Notification.permission === 'granted' ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (Notification.permission === 'granted' ? cartel('Recordatorios activados', 'Te avisamos el día antes y unas horas antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.') : activarAvisos(e.currentTarget))), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 
@@ -445,7 +492,10 @@
   function borrar() {
     hoja('¿Eliminar tu cuenta?', 'Se borran tu acceso y tu foto. Tus turnos y tu historia siguen en el consultorio.', formulario([cClave('Contraseña', 'clave')], 'Eliminar mi cuenta', async (d) => { const r = await pedirAdentro('eliminar', d); if (!r?.ok) return r; cerrar(); limpiar(); entrar(aviso({ message: 'Tu cuenta se eliminó.' }, true)); return null; }, 'peligro'), boton('btn plano ancho', 'Cancelar', cerrar));
   }
-  async function salir() { const r = await pedir('salir'); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
+  async function salir() {
+    // Al cerrar sesión, este celular deja de recibir los avisos de la cuenta.
+    try { const s = await (await navigator.serviceWorker?.getRegistration('/cuenta/'))?.pushManager?.getSubscription(); if (s) { await pedir('avisos-sacar', { endpoint: s.endpoint }); await s.unsubscribe(); } } catch { /* sin avisos */ }
+    const r = await pedir('salir'); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
 
   // ---------- Foto de perfil ----------
   function hojaFoto(p, error) {

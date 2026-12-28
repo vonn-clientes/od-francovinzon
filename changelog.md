@@ -1,3 +1,10 @@
+## 2026-12-28 (10) — Cuenta para cualquiera, ficha automática, recordatorios y Lucía personal
+- Alta con la foto del DNI, sea o no paciente (`supabase/cuentas_abiertas.sql`). Si ya es paciente y no tiene el celular de la ficha, entra y saca turnos pero no ve su historia hasta que se aprueba en /gestion ("¿Es Fulano?").
+- Bienvenida al crear la cuenta y tarjeta "Completá tus datos". Sin ficha, los datos quedan en la cuenta y pasan a la ficha.
+- La ficha se crea sola cuando alguien con cuenta saca un turno (antes se busca por todos los medios que no exista; si hay alguien parecido, lo resuelve el consultorio).
+- Recordatorios al celular (`lib/avisos.js`, `cuenta/sw.js`, `supabase/avisos.sql` y `avisos_reloj.sql`): el día antes para confirmar o cambiar, y unas dos horas antes. El texto nunca dice el tratamiento.
+- Lucía dentro de la cuenta conoce la historia del paciente (`lib/asistentePersonal.js`). Usa la API de Claude con topes: 30 preguntas por día por cuenta y 3000 por mes en total. Sin DNI, contacto ni plata; no se guarda.
+
 ## 2026-12-28 (9) — Datos mal escritos, cuenta después del turno y más funciones en la app
 - Turnos (web y Lucía): si el DNI o el nombre coinciden pero el celular no, se relee el celular; a quien no está en la base se le muestran nombre, DNI y celular para que los corrija antes de seguir. Mismo nombre, mismo celular y un solo número del DNI distinto = es la persona de la ficha. Nunca se dice qué dato se esperaba. Hermanos (Martín/Martina, DNI seguidos) no se unen.
 - Correos: `assets/correo.js` sugiere el correcto (gmial → gmail) en /cuenta, /gestion y /pacientes. Se puede entrar a la cuenta con DNI y cambiar el correo (`supabase/cuentas_correo.sql`).

@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createECDH, randomBytes } from 'node:crypto';
+const { queAvisar, textoAviso, mandarAvisos, suscripcionValida } = await import('../lib/avisos.js');
+const { contextoDe, limpiarMensajes, responder } = await import('../lib/asistentePersonal.js');
+const { generateRequestDetails, generateVAPIDKeys } = await import('web-push');
+const a = (h) => Date.parse(`2026-12-28T${h}:00-03:00`);
+const celular = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: e.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') } }; };
+
+test('recordatorios: nunca de noche; víspera desde las 10 y el mismo día dos horas antes', () => {
+  assert.deepEqual(queAvisar(a('07:30')), []); assert.deepEqual(queAvisar(a('22:05')), []);
+  assert.deepEqual(queAvisar(a('09:05')).map((x) => x.tipo), ['hoy']);
+  const [v, h] = queAvisar(a('10:05')); assert.equal(v.tipo, 'vispera'); assert.equal(new Date(v.desde).toISOString(), '2026-12-29T03:00:00.000Z'); assert.equal(v.hasta - v.desde, 864e5);
+  assert.ok(h.desde > a('11:00') && h.hasta <= a('12:40'));
+});
+test('texto del aviso: pide confirmar o cambiar y no dice el tratamiento', () => {
+  const t = { inicio: '2026-12-29T13:00:00Z', titular: true, nombre: 'Juana', confirmado: false, motivo: 'Conducto' };
+  const x = textoAviso(t, 'vispera'); assert.equal(x.titulo, 'Mañana a las 10:00'); assert.match(x.texto, /confirmar o cambiar/); assert.ok(!/conducto/i.test(JSON.stringify(x)));
+  assert.match(textoAviso({ ...t, titular: false, nombre: 'Tomas Perez' }, 'vispera').texto, /^Tomas tiene turno/); assert.match(textoAviso({ ...t, confirmado: true }, 'vispera').texto, /Ya está confirmado/);
+});
+test('envía cifrado, borra celulares vencidos y no se corta si uno falla', async () => {
+  const s = celular(), k = generateVAPIDKeys(), llamadas = [];
+  const rpc = async (n, { p }) => { llamadas.push(p); if (p.accion === 'config') return { publica: k.publicKey, privada: k.privateKey, reloj: 'x' }; if (p.accion === 'tomar') return p.tipo === 'vispera' ? [{ turno: 't1', inicio: '2026-12-29T13:00:00Z', titular: true, nombre: 'Juana', celulares: [s, { ...s, endpoint: 'https://fcm.googleapis.com/viejo' }, { ...s, endpoint: 'https://fcm.googleapis.com/roto' }] }] : []; return { ok: true }; };
+  const enviar = async (sub, datos, op) => { const d = await generateRequestDetails(sub, datos, op); assert.ok(!String(d.body).includes('Mañana')); if (sub.endpoint.includes('viejo')) throw Object.assign(new Error('x'), { statusCode: 410 }); if (sub.endpoint.includes('roto')) throw new Error('red'); };
+  assert.deepEqual(await mandarAvisos(rpc, a('10:05'), enviar), { avisos: 1, enviados: 1, vencidos: 1, fallas: 1 });
+  assert.ok(llamadas.some((p) => p.accion === 'sacar' && p.endpoint.includes('viejo')));
+});
+test('suscripción: solo servicios de avisos conocidos', () => {
+  const s = celular(); assert.ok(suscripcionValida(s)); assert.equal(suscripcionValida({ ...s, endpoint: 'https://interno.local/x' }), null); assert.equal(suscripcionValida({ ...s, endpoint: 'https://push.apple.com.malo.com/x' }), null); assert.equal(suscripcionValida(null), null);
+});
+test('Lucía personal: conoce la historia, sin DNI, contacto ni plata; sin verificar no la recibe', async () => {
+  const r = { persona: { nombre: 'Juana' }, proximos: [{ fecha: '2027-01-05', hora: '10:00', motivo: 'Limpieza', tipo: 'turno', confirmado: false, id: 'ID-1', codigo: 'ABC' }], control: null, boca: { historia: [{ fecha: '2026-03-20', trabajos: [{ nombre: 'Tratamiento de conducto', piezas: [36] }] }], ortodoncia: null, verPendiente: false, estado: { dientes: { 14: { pieza: 14, pendiente: {} } } } }, consultorio: { abierto: false, horarios: { 1: [['08:00', '15:00']] } } };
+  const c = contextoDe(r, { titular: true, ahora: a('12:00') }); assert.match(c, /20\/03\/2026: Tratamiento de conducto en 36/); assert.match(c, /05\/01\/2027 a las 10:00/); assert.ok(!/ID-1|ABC|\$|saldo|DNI/i.test(c));
+  assert.match(contextoDe({ ...r, boca: null, porVerificar: true }, { titular: true }), /no tenés su historia/);
+  assert.deepEqual(limpiarMensajes([{ role: 'assistant', content: 'x' }, { role: 'system', content: 'hola' }]), [{ role: 'user', content: 'hola' }]); assert.deepEqual(limpiarMensajes([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]), []);
+  const x = await responder({ contexto: c, mensajes: [{ role: 'user', content: 'hola' }], env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Te conviene **venir**. [[TURNO]]' }] })) }); assert.deepEqual(x, { texto: 'Te conviene venir.', boton: 'turno' });
+});

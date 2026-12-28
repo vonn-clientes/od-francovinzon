@@ -170,7 +170,7 @@
     const p = partes(t), foto = imagen(t).catch(() => null);
     let cerrando = false;
     const quitar = () => { host.remove(); if (antes && antes.isConnected && antes.focus) antes.focus({ preventScroll: true }); };
-    const cerrar = () => { if (cerrando) return; cerrando = true; d.classList.add('sale'); setTimeout(() => { if (d.open && d.close) d.close(); quitar(); }, 210); };
+    const cerrar = () => { if (cerrando) return; cerrando = true; d.classList.add('sale'); setTimeout(() => { if (d.open && d.close) d.close(); quitar(); window.dispatchEvent(new Event('turno-hoja-cerrada')); }, 210); };
     const resumen = () => el('p', '', `${p.largo}, ${p.hora} hs`);
     const boton = (cls, txt, alTocar) => { const b = el('button', cls, txt); b.type = 'button'; b.onclick = alTocar; return b; };
     const mostrar = (...x) => { const v = el('div', 'paso'); v.append(...x); d.replaceChildren(v); d.scrollTop = 0; const h = v.querySelector('h2'); h.id = 'gt-t'; h.tabIndex = -1; h.focus({ preventScroll: true }); };

@@ -33,18 +33,25 @@
   let nCampo = 0;
   function campo(label, props) {
     const id = `c${nCampo += 1}`, inp = h('input', { id, autocapitalize: 'none', spellcheck: 'false', ...props });
-    const ver = props.type === 'password' && boton('', 'Mostrar', () => { const v = inp.type === 'password'; inp.type = v ? 'text' : 'password'; ver.textContent = v ? 'Ocultar' : 'Mostrar'; ver.setAttribute('aria-label', `${v ? 'Ocultar' : 'Mostrar'} contraseña`); inp.focus(); }, { 'aria-label': 'Mostrar contraseña' });
+    const ver = props.type === 'password' && boton('ojito', I('ojo'), () => { const v = inp.type === 'password'; inp.type = v ? 'text' : 'password'; ver.replaceChildren(I(v ? 'ojono' : 'ojo')); ver.setAttribute('aria-label', `${v ? 'Ocultar' : 'Mostrar'} contraseña`); inp.focus(); }, { 'aria-label': 'Mostrar contraseña' });
     return h('div', { cls: 'fc' }, h('label', { for: id }, label), inp, ver);
   }
   const cCorreo = () => campo('Correo', { name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email' });
+  const cEntrar = () => campo('Correo o DNI', { name: 'email', type: 'text', autocomplete: 'username', inputmode: 'email' });
+  // Un correo que parece mal escrito se pregunta una vez; si insiste, vale.
+  let avisado = '';
+  const correoDudoso = (e) => { const s = window.Correo?.sugerir(e); if (!s || avisado === e) return null; avisado = e; return { ok: false, campo: 'email', message: `Fijate el correo: ¿no será ${s}? Si está bien como lo escribiste, tocá de nuevo el botón.` }; };
   const cClave = (label, name, nueva) => campo(label, { name, type: 'password', autocomplete: nueva ? 'new-password' : 'current-password', placeholder: nueva && '8 o más caracteres' });
+  // Contraseña nueva: se escribe dos veces, cada una con su ojito.
+  const cClaveNueva = (label = 'Contraseña') => [cClave(label, 'clave', true), campo('Repetila', { name: 'clave2', type: 'password', autocomplete: 'new-password', placeholder: 'La misma otra vez' })];
   const cUlt4 = () => campo('Celular', { name: 'ult4', inputmode: 'numeric', maxlength: '4', autocomplete: 'off', placeholder: 'Últimos 4 números', 'aria-label': 'Celular, últimos 4 números' });
   // Aviso arriba y botón que se bloquea mientras espera.
   function formulario(campos, texto, enviar, cls = '') {
     const zona = h('div'), b = h('button', { cls: `btn ancho ${cls}`, type: 'submit' }, texto);
     const f = h('form', { novalidate: true, on: { submit: async (e) => {
       e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Un momento…'; zona.replaceChildren(); [...f.elements].forEach((x) => x.removeAttribute('aria-invalid'));
-      const r = await enviar(Object.fromEntries(new FormData(f)));
+      const d = Object.fromEntries(new FormData(f)), distintas = 'clave2' in d && d.clave !== d.clave2; delete d.clave2;
+      const r = distintas ? { ok: false, campo: 'clave2', message: 'Las dos contraseñas no son iguales. Tocá el ojito para verlas.' } : await enviar(d);
       b.disabled = false; b.textContent = texto;
       if (r) { zona.replaceChildren(aviso(r, r.ok)); const c = r.campo && f.elements[r.campo]; if (c) { c.setAttribute('aria-invalid', 'true'); c.focus(); } }
     } } }, zona, h('div', { cls: 'grupo' }, campos), b);
@@ -68,7 +75,7 @@
   function entrar(msg) {
     if (location.hash) history.replaceState(null, '', location.pathname);
     puerta({ titulo: 'Entrá a tu cuenta' }, msg,
-      formulario([cCorreo(), cClave('Contraseña', 'clave')], 'Entrar', async (d) => { const r = await pedir('ingresar', d); if (!r.ok) return r; await inicio(); return null; }),
+      formulario([cEntrar(), cClave('Contraseña', 'clave')], 'Entrar', async (d) => { const r = await pedir('ingresar', d); if (!r.ok) return r; await inicio(); return null; }),
       h('div', { cls: 'pie-puerta' }, boton('enlace', 'Crear mi cuenta', () => porDni()), boton('enlace gris', 'Olvidé mi contraseña', olvide)));
   }
   function olvide() {
@@ -76,7 +83,7 @@
   }
   function claveNueva(t) {
     puerta({ titulo: 'Contraseña nueva', bajada: 'Se cierran las sesiones abiertas en otros teléfonos.' },
-      formulario([cClave('Contraseña', 'clave', true)], 'Guardar y entrar', async (d) => { const r = await pedir('nueva-clave', { t, clave: d.clave }); if (!r.ok) return r; await inicio(); return null; }),
+      formulario(cClaveNueva(), 'Guardar y entrar', async (d) => { const r = await pedir('nueva-clave', { t, clave: d.clave }); if (!r.ok) return r; await inicio(); return null; }),
       h('div', { cls: 'pie-puerta' }, boton('enlace', 'Pedir otro link', olvide)));
   }
 
@@ -146,7 +153,8 @@
     puerta({ titulo: 'Confirmá tu celular', bajada: 'El que tiene el consultorio.', paso: 2, volver: volverAEntrar }, formulario([cUlt4()], 'Seguir', async (d) => sigue(await pedir('foto-ult4', { token, ult4: d.ult4 }))));
   }
   function pasoCorreo(r, hijo) {
-    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), cClave('Contraseña', 'clave', true)], 'Crear mi cuenta', async (d) => {
+    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), ...cClaveNueva()], 'Crear mi cuenta', async (d) => {
+      const duda = correoDudoso(d.email); if (duda) return duda;
       const x = await pedir('crear', { ...d, token: r.token });
       if (x.ok) { await inicio(); if (hijo && yo) agregar(hijo); return null; }
       if (x.existe) { entrar(aviso(x, true)); return null; } if (x.reiniciar) { porDni(aviso(x)); return null; }
@@ -174,7 +182,7 @@
     if (r.pausada) return puerta({ titulo: 'Todavía no está disponible', bajada: 'Muy pronto vas a poder manejar tus turnos desde acá.' }, h('a', { cls: 'btn ancho', href: WA }, 'Escribir por WhatsApp'));
     if (!r.ok) { if (r.sesion === false) recordar(false); return entrar(r.sesion === false ? null : aviso(r)); }
     // En el celular la cuenta se usa como aplicación: desde el navegador se explica cómo agregarla y no se muestra nada más.
-    if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }); return; }
+    if (window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', location.pathname);
     vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
     await cargar();
@@ -241,7 +249,15 @@
   const cuerpoTurno = (t, titulo) => [h('div', { cls: 'cuando' }, h('div', { cls: 'linea' }, titulo && h('h2', {}, titulo), h('strong', { cls: 'num' }, t.hora)),
     h('div', { cls: 'linea chica' }, h('p', { cls: 't-sec' }, `${t.motivo} · ${falta(t.fecha).toLowerCase()}`), t.confirmado && h('span', { cls: 'confirmado' }, 'Confirmado')), t.tipo === 'sobreturno' && h('p', { cls: 'nota-aviso' }, 'Es un sobreturno: puede que esperes un rato.')),
   h('div', { cls: 'lugar' }, h('span', {}, 'Ameghino 410'), h('a', { cls: 'enlace', href: MAPA, ...afuera }, 'Cómo llegar')),
+  !t.confirmado && h('div', { cls: 'voy' }, boton('btn ancho', 'Confirmar que voy', (e) => confirmar(t, e.currentTarget))),
   h('div', { cls: 'acciones' }, boton('btn', 'Guardar', () => { cerrar(); window.GuardarTurno.abrir(t); }), t.puedeCambiar ? h('a', { cls: 'btn plano', href: cambiar(t) }, 'Cambiar o cancelar') : h('a', { cls: 'btn plano', href: WA, ...afuera }, 'Avisar un cambio'))];
+  // Avisa que va: en /gestion el turno pasa a "Confirmado".
+  async function confirmar(t, b) {
+    b.disabled = true; b.textContent = 'Un momento…'; let r = null;
+    try { r = await (await fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'confirmar', eventId: t.id }) })).json(); } catch { /* sin conexión */ }
+    if (!r?.success) { b.disabled = false; b.textContent = 'Confirmar que voy'; toast('No se pudo confirmar. Probá de nuevo.'); return; }
+    t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio');
+  }
   const pase = (t) => h('article', { cls: 'tarjeta', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
   const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
@@ -254,9 +270,25 @@
   }
   // Una visita: qué se hizo, dónde y cuándo.
   const visita = (d) => h('li', { cls: 'fila' }, h('div', { cls: 'cuerpo-fila' }, d.trabajos.map((x) => [h('b', { style: 'display:block' }, nombreTrabajo(x)), x.piezas.length > 0 && h('span', { cls: 't-sec' }, dondeEsta(x.piezas))])), h('time', { cls: 'der', datetime: d.fecha }, corta(d.fecha)));
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function filaConsultorio() {
+    const c = datos.consultorio; if (!c) return null;
+    const estado = () => h('span', { cls: `estado${c.abierto ? ' abierto' : ''}` }, h('i'), c.abierto ? `Abierto hasta las ${c.hasta}` : 'Cerrado ahora');
+    const nd = new Date(`${hoy()}T12:00:00Z`).getUTCDay(), quien = c.abierto ? ['Escribir al consultorio', WA] : ['Tengo una urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'];
+    const ver = () => hoja('El consultorio', null, h('p', { cls: 'bajada' }, estado()),
+      h('dl', { cls: 'grupo horas' }, [1, 2, 3, 4, 5, 6].filter((d) => (c.horarios[d] || []).length).map((d) => [h('dt', { cls: d === nd ? 'hoy' : '' }, DIAS[d][0].toUpperCase() + DIAS[d].slice(1)), h('dd', { cls: `num${d === nd ? ' hoy' : ''}` }, c.horarios[d].map(([a, b]) => `${a} a ${b}`).join(' y '))])),
+      h('div', { cls: 'grupo', style: 'margin-top:12px' }, filaLink('Cómo llegar', 'Ameghino 410', MAPA), filaLink(quien[0], null, quien[1])));
+    return boton('fila', [h('span', { cls: 'cuerpo-fila' }, 'El consultorio'), h('span', { cls: 'der' }, estado()), I('chevron', 'chev')], ver);
+  }
+  function tarjetaOrto() {
+    const o = datos.boca?.ortodoncia; if (!o) return null;
+    const meses = o.desde ? Math.max(0, Math.round((Date.parse(hoy()) - Date.parse(o.desde)) / 2629800000)) : 0, dato = (k, v) => h('div', {}, h('dt', {}, k), h('dd', { cls: 'num' }, v));
+    return h('section', { cls: 'tarjeta orto' }, h('h2', { cls: 't-titulo' }, esYo() ? 'Tu ortodoncia' : `La ortodoncia de ${persona().nombre}`),
+      h('dl', {}, meses > 0 && dato('Con brackets', meses === 1 ? '1 mes' : `${meses} meses`), dato('Ajustes', String(o.ajustes)), dato('Último ajuste', corta(o.ultimo))));
+  }
   function verInicio() {
     const [t, ...resto] = datos.proximos, hist = datos.boca?.historia || [], sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, t ? pase(t) : sinTurno(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar())),
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, t ? pase(t) : sinTurno(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar()), tarjetaOrto(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio())),
       (hist.length > 0 || sola) && h('div', { cls: 'pila' }, hist.length > 0 && h('section', {}, h('div', { cls: 'con-link' }, h('h2', { cls: 't-titulo' }, 'Lo último que hicimos'), boton('enlace', 'Ver todo', () => irA('boca'), { 'aria-label': 'Ver todo lo que hicimos' })), h('ul', { cls: 'grupo' }, hist.slice(0, 3).map(visita))),
         sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo', () => agregar()))));
   }
@@ -340,7 +372,7 @@
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'A tu cargo'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a alguien' : 'Agregar a un hijo', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
+      h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave), !ancha.matches && filaLink('Escribir al consultorio', null, WA), !ancha.matches && !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));
   }
 
@@ -374,7 +406,10 @@
     }), boton('btn plano ancho', 'Cancelar', cerrar));
   }
   function cambiarClave() {
-    hoja('Cambiar contraseña', null, formulario([cClave('Actual', 'actual'), cClave('Nueva', 'clave', true)], 'Guardar', async (d) => { const r = await pedirAdentro('cambiar-clave', d); if (!r?.ok) return r; cerrar(); toast('Contraseña cambiada'); return null; }));
+    hoja('Cambiar contraseña', null, formulario([cClave('Actual', 'actual'), ...cClaveNueva('Nueva')], 'Guardar', async (d) => { const r = await pedirAdentro('cambiar-clave', d); if (!r?.ok) return r; cerrar(); toast('Contraseña cambiada'); return null; }));
+  }
+  function cambiarCorreo() {
+    hoja('Cambiar correo', `Ahora es ${yo.email}`, formulario([cCorreo(), cClave('Contraseña', 'clave')], 'Guardar', async (d) => { const duda = correoDudoso(d.email); if (duda) return duda; const r = await pedirAdentro('cambiar-correo', d); if (!r?.ok) return r; yo.email = r.email; cerrar(); dibujar(); toast('Correo cambiado'); return null; }));
   }
   function borrar() {
     hoja('¿Eliminar tu cuenta?', 'Se borran tu acceso y tu foto. Tus turnos y tu historia siguen en el consultorio.', formulario([cClave('Contraseña', 'clave')], 'Eliminar mi cuenta', async (d) => { const r = await pedirAdentro('eliminar', d); if (!r?.ok) return r; cerrar(); limpiar(); entrar(aviso({ message: 'Tu cuenta se eliminó.' }, true)); return null; }, 'peligro'), boton('btn plano ancho', 'Cancelar', cerrar));

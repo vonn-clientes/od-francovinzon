@@ -1,3 +1,12 @@
+## 2026-12-28 (9) — Datos mal escritos, cuenta después del turno y más funciones en la app
+- Turnos (web y Lucía): si el DNI o el nombre coinciden pero el celular no, se relee el celular; a quien no está en la base se le muestran nombre, DNI y celular para que los corrija antes de seguir. Mismo nombre, mismo celular y un solo número del DNI distinto = es la persona de la ficha. Nunca se dice qué dato se esperaba. Hermanos (Martín/Martina, DNI seguidos) no se unen.
+- Correos: `assets/correo.js` sugiere el correcto (gmial → gmail) en /cuenta, /gestion y /pacientes. Se puede entrar a la cuenta con DNI y cambiar el correo (`supabase/cuentas_correo.sql`).
+- Al crear la cuenta, si el DNI del turno tenía un número mal, vale el del documento y se corrige el turno.
+- /gestion: "＋ Ficha" propone primero las fichas parecidas y avisa si el DNI escrito difiere en un número del de un paciente con ese nombre (`assets/parecidos.js`).
+- Después de sacar el turno aparece la tarjeta "Creá tu cuenta" (web y Lucía).
+- Contraseña nueva: se escribe dos veces y cada campo tiene un ojito para verla.
+- App: confirmar asistencia, resumen de la ortodoncia, horarios del consultorio. Sin el difuminado de iOS arriba.
+
 ## 2026-12-28 (8) — La cuenta del paciente es una aplicación
 - "Mi Consultorio" (`cuenta/app.webmanifest`, íconos en `assets/app/`): en el celular la cuenta solo se usa desde la pantalla de inicio. Desde el navegador, `cuenta/instalar.js` muestra los pasos según el teléfono y el navegador, y no se puede cerrar. En la compu sigue abriendo normal. Sacar turnos no lo pide.
 - /gestion: los turnos que sacó el paciente solo llevan la marca "Online" (o "Online · Lucía") y muestran lo que contó.

@@ -61,6 +61,9 @@
   .motivo { position: relative; min-height: 36px; padding: 0 13px; border-radius: 99px; background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); font-size: 15px; white-space: nowrap; transition: background-color .15s; } .motivo::after { content: ''; position: absolute; inset: -4px; }
   .motivo:active { background: var(--marca-suave); }
   .nombres { display: grid; gap: 14px; } .nombres .fila { min-height: 48px; cursor: text; } .nombres .fila span { flex: none; width: 82px; color: var(--texto-2); } .nombres input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; font-weight: 500; outline: none; } .nombres .fila:focus-within { background: var(--marca-suave); }
+  .releer { margin-bottom: 14px; } .releer .fila { min-height: 58px; } .releer small { display: block; font-size: 13px; color: var(--texto-2); } .releer b { display: block; font-size: 18px; font-weight: 600; letter-spacing: .01em; overflow-wrap: anywhere; } .releer .cambia { flex: none; font-size: 14px; color: var(--marca); }
+  .crear-cuenta { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; } .crear-cuenta img { border-radius: 11px; } .crear-cuenta .btn { grid-column: 1 / -1; } .crear-cuenta p { margin-top: 2px; }
+  .crear-cuenta.llama { animation: llama .9s .35s var(--curva); } @keyframes llama { 40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 35%, transparent); } }
   .otros { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0 16px; } .otros button { min-height: 44px; font-size: 15px; color: var(--marca); white-space: nowrap; }
   .solo { display: grid; gap: 4px; }
 
@@ -95,7 +98,7 @@
     .paso .btn { min-height: 54px; font-size: 17px; } .motivos { gap: 10px; } .motivo { min-height: 48px; padding: 0 19px; font-size: 17px; } .otros { margin: 8px 0 0 20px; } .otros button { font-size: 16px; }
     .nombres .fila span { width: 96px; font-weight: 400; } .nombres input { font-size: 17px; }
     .pie { padding-top: 22px; } .caja { padding: 6px 6px 6px 22px; border-radius: 30px; } .caja input { height: 46px; font-size: 17px; } .caja button { width: 46px; height: 46px; } .caja button svg { width: 22px; height: 22px; padding: 11px; }
-    .paso .gt-ticket, .guardar, .mas { max-width: 460px; } .final { max-width: 440px; }
+    .paso .gt-ticket, .guardar, .mas, .crear-cuenta { max-width: 460px; } .final { max-width: 440px; }
     .ruta { list-style: none; display: grid; } .ruta li { position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 14px; padding-bottom: 28px; line-height: 26px; color: var(--texto-3); }
     .ruta li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 30px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--linea); }
     .ruta svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; box-shadow: inset 0 0 0 2px #CBD4DF; color: transparent; stroke-width: 3; }
@@ -107,6 +110,7 @@
 </style>
 </head>
 <body>
+<div class="franja-app" aria-hidden="true"></div>
 
 <main class="app" id="app" hidden>
   <aside class="lado">
@@ -220,6 +224,12 @@
       f.onsubmit = (e) => { e.preventDefault(); if (n.value.trim() && !a.value.trim()) { a.focus(); return; } listo(); if (!b.disabled) mandar({ nombre: n.value.trim(), apellido: a.value.trim() }, `${n.value.trim()} ${a.value.trim()}`); };
       f.append(g, b); caja.append(f); setTimeout(() => n.focus({ preventScroll: true }), 60); return caja;
     }
+    // Relectura de los datos: cada uno se corrige tocándolo.
+    if (r.datos) {
+      const QUE = { nombre: 'el nombre', dni: 'el DNI', tel: 'el celular' }, g = el('div', 'grupo releer');
+      r.datos.forEach((d) => { const f = boton('fila', null, () => mandar({ valor: d.c }, `Corregir ${QUE[d.c]}`)); f.setAttribute('aria-label', `${d.k}: ${d.v}. Corregir`); const c = el('span', 'cuerpo-fila'); c.append(el('small', '', d.k), el('b', 'num', d.v)); f.append(c, el('span', 'cambia', 'Corregir')); g.append(f); });
+      const si = B.find((b) => b.v === 'si') || { v: 'si', t: 'Sí, está bien' }; caja.append(g, boton('btn ancho', si.t, () => mandar({ valor: 'si' }, si.t))); return caja;
+    }
     const tocar = (b) => (b.v.startsWith('link:') ? () => { location.href = b.v.slice(5); } : () => mandar({ valor: b.v }, b.t));
     if (r.opciones) {
       const g = el('div', 'gt-lista');
@@ -245,10 +255,19 @@
     const pintar = () => { const ya = G.guardado(t); b.classList.toggle('hecho', ya); b.replaceChildren(...(ya ? [window.Icono('listo')] : []), ya ? 'Turno guardado' : 'Guardar mi turno'); };
     window.addEventListener('turno-guardado', pintar); pintar(); g.append(b);
     const m = el('div', 'grupo mas'), fila = (x, href) => { const a = href ? link('fila', null, href) : boton('fila', null, otroTurno); a.append(el('span', 'cuerpo-fila', x), window.Icono('chevron', 'chev')); m.append(a); };
-    if (deCuenta.cuenta) fila('Volver a mi cuenta', '/cuenta/'); else if (t.codigo) fila('Crear mi cuenta', '/cuenta/#c=' + t.codigo);
+    if (deCuenta.cuenta) fila('Volver a mi cuenta', '/cuenta/'); 
     if (t.datos) fila('Revisar mis datos', t.datos);
     fila('Sacar otro turno');
-    p.append(l, G.ticket(t), g, m, el('p', 't-nota final', t.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : 'Si no podés venir, avisá desde el link del turno.'));
+    // Lo que sigue: la cuenta. Va con el código del turno, así no tiene que cargar todo de nuevo.
+    let c = null;
+    if (!deCuenta.cuenta && t.codigo) {
+      let tiene = false; try { tiene = localStorage.getItem('cuenta-abierta') === '1'; } catch (e) {}
+      c = el('section', 'tarjeta crear-cuenta'); const img = el('img'); img.src = '/assets/app/icono-192.png'; img.alt = ''; img.width = img.height = 44;
+      const x = el('div'); x.append(el('h3', 't-titulo', tiene ? 'Seguí tu turno en Mi Consultorio' : 'Creá tu cuenta'), el('p', 't-sec', tiene ? 'Ahí lo podés ver, cambiar o cancelar.' : 'Mirá y cambiá tus turnos, seguí tus tratamientos y sumá a tus hijos.'));
+      const a = link('btn ancho', tiene ? 'Abrir mi cuenta' : 'Crear mi cuenta', tiene ? '/cuenta/' : '/cuenta/#c=' + t.codigo); c.append(img, x, a);
+      window.addEventListener('turno-hoja-cerrada', () => { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('llama'); }, { once: true });
+    }
+    p.append(l, G.ticket(t), g, ...(c ? [c] : []), m, el('p', 't-nota final', t.prueba ? 'Esto fue una prueba, no quedó en la agenda.' : 'Si no podés venir, avisá desde el link del turno.'));
     setTimeout(() => G.abrir({ ...t, ultimoPaso: true }), 1500);
     try { gtag('event', 'turno_online', { origen: 'turnos' }); } catch (e) {}
   }

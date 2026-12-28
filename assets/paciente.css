@@ -18,6 +18,11 @@ button, input, textarea, select { font: inherit; color: inherit; letter-spacing:
 a { color: var(--marca); } [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--marca) 45%, transparent); outline-offset: 2px; }
 
+/* En la app instalada, iOS 26 y 27 difuminan el borde de arriba y tapan el título. Una franja fija y opaca que toca
+   el borde lo apaga: el sistema pinta la barra de estado con este color. Tiene que ser un elemento real. */
+.franja-app { display: none; }
+@media (display-mode: standalone) { .franja-app { display: block; position: fixed; z-index: 15; top: 0; left: 0; right: 0; height: max(12px, env(safe-area-inset-top)); background-color: var(--fondo); pointer-events: none; } }
+
 /* Escala: título grande 26, título 17, fila 16, secundario 14, nota 13. Nada más. Campos en 16 (menos hace zoom en iPhone). */
 .t-grande { font-size: 26px; font-weight: 700; line-height: 1.12; letter-spacing: -.026em; text-wrap: balance; }
 .t-titulo { font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: -.014em; text-wrap: balance; }

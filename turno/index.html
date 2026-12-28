@@ -189,6 +189,7 @@
   async function cargar() {
     try {
       const res = await pedir({ accion: 'obtener', eventId, calendarId });
+      if (res.reintentar) throw new Error('sin respuesta');
       if (!res.success) { fallar('No encontramos ese turno', /cancelado/.test(res.message || '') ? 'Puede que ya esté cancelado.' : res.message || 'Fijate que el link esté completo.'); return false; }
       const lim = limites(res.date, res.time);
       datos = res; turno = { ini: res.inicio ? Date.parse(res.inicio) : lim.ini, fin: res.fin ? Date.parse(res.fin) : lim.fin, tipo: res.tipo || (esSobreturno ? 'sobreturno' : 'turno'), codigo: res.codigoCorto || '', nombre: res.nombre || '' };

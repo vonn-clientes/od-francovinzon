@@ -22,20 +22,23 @@ function contextoHorario() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
   const min = (Number(p.hour) % 24) * 60 + Number(p.minute);
-  const tramos = TRAMOS[dia] || [];
+  // 24, 25 y 31/12 y 1/1 no se atiende (igual que en lib/motorTurnos.js).
+  const cerrado = (i) => ['12-24', '12-25', '12-31', '01-01'].includes(new Date(Date.now() - 3 * 3600e3 + i * 864e5).toISOString().slice(5, 10));
+  const tramos = cerrado(0) ? [] : TRAMOS[dia] || [];
   const actual = tramos.find(([a, b]) => min >= a && min < b);
   let estado;
   if (actual) estado = `ABIERTO ahora (atiende hasta las ${hhmm(actual[1])})`;
   else {
     let sig = null;
-    for (let i = 0; i < 7 && !sig; i++) {
+    for (let i = 0; i < 12 && !sig; i++) {
+      if (cerrado(i)) continue;
       const d = (dia + i) % 7;
       const t = (TRAMOS[d] || []).find(([a]) => i > 0 || a > min);
       if (t) sig = { d, a: t[0], i };
     }
     estado = `CERRADO ahora${sig ? ` (vuelve a abrir ${sig.i === 0 ? 'hoy' : sig.i === 1 ? 'mañana' : 'el ' + DIAS[sig.d]} a las ${hhmm(sig.a)})` : ''}`;
   }
-  return `Ahora es ${DIAS[dia]} ${hhmm(min)} (hora de Argentina). El consultorio está ${estado}.`;
+  return `Ahora es ${DIAS[dia]} ${hhmm(min)} (hora de Argentina). El consultorio está ${estado}. El 24, 25 y 31 de diciembre y el 1 de enero no se atiende, caiga el día que caiga.`;
 }
 
 const OBJETIVO_WHATSAPP = `TU OBJETIVO: ayudar con dudas generales sobre el consultorio y los tratamientos y acompañar a la persona hasta el contacto con el consultorio. IMPORTANTE: vos NO podés agendar ni confirmar turnos. Los turnos y las consultas los coordina Ayelén por WhatsApp. Cuando la persona quiera un turno, tenga una consulta puntual o convenga seguir por ahí, decíselo y poné al final del mensaje la marca [[WHATSAPP]] (el sistema la convierte en un botón de WhatsApp). Para urgencias fuera de horario usá [[URGENCIAS]]. Nunca escribas links ni números de WhatsApp en el texto: usá solo las marcas, una por mensaje y al final.`;

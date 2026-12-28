@@ -211,6 +211,8 @@ async function obtenerPropio(req, res) {
           confirmacionSolicitada: !!ev.confirmacion_solicitada, codigoCorto: ev.codigo_corto || '', tipo: ev.tipo || 'turno', inicio: ev.inicio, fin: ev.fin,
           online: await turnosOnlineActivos().catch(() => false), puedeCambiar: puedeCambiar(ev.inicio) });
       }
+      // Supabase no contestó: no es que el turno no exista (los id propios no están en Calendar).
+      if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(eventId))) return res.status(503).json({ success: false, reintentar: true, message: 'No pudimos ver tu turno. Probá de nuevo en un momento.' });
     }
     const calendar = getCalendarClient();
     const { data: ev } = await conReintentos(() => calendar.events.get({ calendarId: resolverCalendarId(calendarId), eventId }));
@@ -482,6 +484,8 @@ async function moverPropio(req, res) {
       const turno = await turnoPorId(eventId);
       if (!turno) return res.status(200).json({ success: false, message: 'No encontramos ese turno. Puede que ya haya sido cancelado.' });
       if (!(await turnosOnlineActivos())) return res.status(200).json({ success: false, message: 'Para cambiar el turno escribinos por WhatsApp.' });
+      // Reintento tras perder la respuesta: ya quedó en ese horario.
+      if (new Date(turno.inicio).getTime() === inicio.getTime() && turno.tipo !== 'sobreturno') return res.status(200).json({ success: true, message: `Turno reprogramado para el ${date} a las ${time} hs (hora Argentina).`, eventId: turno.id || eventId, codigoCorto: turno.codigo_corto || '' });
       if (!puedeCambiar(turno.inicio)) return res.status(200).json({ success: false, message: FALTA_POCO });
       if (!(await sePuedeMoverA(turno, inicio.getTime(), inicio.getTime() + slotMinutes * 60000))) return res.status(200).json({ success: false, message: 'Justo se ocupó ese horario. Elegí otro disponible.' });
       if (esPrueba()) return res.status(200).json({ success: true, prueba: true, message: 'Turno cambiado (prueba: no se tocó la agenda).', eventId, codigoCorto: turno.codigo_corto || '' });

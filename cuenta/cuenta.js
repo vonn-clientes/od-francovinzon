@@ -33,7 +33,7 @@
   let nCampo = 0;
   function campo(label, props) {
     const id = `c${nCampo += 1}`, inp = h('input', { id, autocapitalize: 'none', spellcheck: 'false', ...props });
-    const ver = props.type === 'password' && boton('', 'Mostrar', () => { const v = inp.type === 'password'; inp.type = v ? 'text' : 'password'; ver.textContent = v ? 'Ocultar' : 'Mostrar'; ver.setAttribute('aria-label', `${v ? 'Ocultar' : 'Mostrar'} contraseña`); inp.focus(); }, { 'aria-label': 'Mostrar contraseña' });
+    const ver = props.type === 'password' && boton('ojito', I('ojo'), () => { const v = inp.type === 'password'; inp.type = v ? 'text' : 'password'; ver.replaceChildren(I(v ? 'ojono' : 'ojo')); ver.setAttribute('aria-label', `${v ? 'Ocultar' : 'Mostrar'} contraseña`); inp.focus(); }, { 'aria-label': 'Mostrar contraseña' });
     return h('div', { cls: 'fc' }, h('label', { for: id }, label), inp, ver);
   }
   const cCorreo = () => campo('Correo', { name: 'email', type: 'email', autocomplete: 'email', inputmode: 'email' });
@@ -42,13 +42,16 @@
   let avisado = '';
   const correoDudoso = (e) => { const s = window.Correo?.sugerir(e); if (!s || avisado === e) return null; avisado = e; return { ok: false, campo: 'email', message: `Fijate el correo: ¿no será ${s}? Si está bien como lo escribiste, tocá de nuevo el botón.` }; };
   const cClave = (label, name, nueva) => campo(label, { name, type: 'password', autocomplete: nueva ? 'new-password' : 'current-password', placeholder: nueva && '8 o más caracteres' });
+  // Contraseña nueva: se escribe dos veces, cada una con su ojito.
+  const cClaveNueva = (label = 'Contraseña') => [cClave(label, 'clave', true), campo('Repetila', { name: 'clave2', type: 'password', autocomplete: 'new-password', placeholder: 'La misma otra vez' })];
   const cUlt4 = () => campo('Celular', { name: 'ult4', inputmode: 'numeric', maxlength: '4', autocomplete: 'off', placeholder: 'Últimos 4 números', 'aria-label': 'Celular, últimos 4 números' });
   // Aviso arriba y botón que se bloquea mientras espera.
   function formulario(campos, texto, enviar, cls = '') {
     const zona = h('div'), b = h('button', { cls: `btn ancho ${cls}`, type: 'submit' }, texto);
     const f = h('form', { novalidate: true, on: { submit: async (e) => {
       e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Un momento…'; zona.replaceChildren(); [...f.elements].forEach((x) => x.removeAttribute('aria-invalid'));
-      const r = await enviar(Object.fromEntries(new FormData(f)));
+      const d = Object.fromEntries(new FormData(f)), distintas = 'clave2' in d && d.clave !== d.clave2; delete d.clave2;
+      const r = distintas ? { ok: false, campo: 'clave2', message: 'Las dos contraseñas no son iguales. Tocá el ojito para verlas.' } : await enviar(d);
       b.disabled = false; b.textContent = texto;
       if (r) { zona.replaceChildren(aviso(r, r.ok)); const c = r.campo && f.elements[r.campo]; if (c) { c.setAttribute('aria-invalid', 'true'); c.focus(); } }
     } } }, zona, h('div', { cls: 'grupo' }, campos), b);
@@ -80,7 +83,7 @@
   }
   function claveNueva(t) {
     puerta({ titulo: 'Contraseña nueva', bajada: 'Se cierran las sesiones abiertas en otros teléfonos.' },
-      formulario([cClave('Contraseña', 'clave', true)], 'Guardar y entrar', async (d) => { const r = await pedir('nueva-clave', { t, clave: d.clave }); if (!r.ok) return r; await inicio(); return null; }),
+      formulario(cClaveNueva(), 'Guardar y entrar', async (d) => { const r = await pedir('nueva-clave', { t, clave: d.clave }); if (!r.ok) return r; await inicio(); return null; }),
       h('div', { cls: 'pie-puerta' }, boton('enlace', 'Pedir otro link', olvide)));
   }
 
@@ -150,7 +153,7 @@
     puerta({ titulo: 'Confirmá tu celular', bajada: 'El que tiene el consultorio.', paso: 2, volver: volverAEntrar }, formulario([cUlt4()], 'Seguir', async (d) => sigue(await pedir('foto-ult4', { token, ult4: d.ult4 }))));
   }
   function pasoCorreo(r, hijo) {
-    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), cClave('Contraseña', 'clave', true)], 'Crear mi cuenta', async (d) => {
+    puerta({ titulo: `Hola, ${r.nombre}`, paso: 3, volver: volverAEntrar }, formulario([cCorreo(), ...cClaveNueva()], 'Crear mi cuenta', async (d) => {
       const duda = correoDudoso(d.email); if (duda) return duda;
       const x = await pedir('crear', { ...d, token: r.token });
       if (x.ok) { await inicio(); if (hijo && yo) agregar(hijo); return null; }
@@ -403,7 +406,7 @@
     }), boton('btn plano ancho', 'Cancelar', cerrar));
   }
   function cambiarClave() {
-    hoja('Cambiar contraseña', null, formulario([cClave('Actual', 'actual'), cClave('Nueva', 'clave', true)], 'Guardar', async (d) => { const r = await pedirAdentro('cambiar-clave', d); if (!r?.ok) return r; cerrar(); toast('Contraseña cambiada'); return null; }));
+    hoja('Cambiar contraseña', null, formulario([cClave('Actual', 'actual'), ...cClaveNueva('Nueva')], 'Guardar', async (d) => { const r = await pedirAdentro('cambiar-clave', d); if (!r?.ok) return r; cerrar(); toast('Contraseña cambiada'); return null; }));
   }
   function cambiarCorreo() {
     hoja('Cambiar correo', `Ahora es ${yo.email}`, formulario([cCorreo(), cClave('Contraseña', 'clave')], 'Guardar', async (d) => { const duda = correoDudoso(d.email); if (duda) return duda; const r = await pedirAdentro('cambiar-correo', d); if (!r?.ok) return r; yo.email = r.email; cerrar(); dibujar(); toast('Correo cambiado'); return null; }));

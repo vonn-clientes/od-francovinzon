@@ -4,6 +4,7 @@
 - Al crear la cuenta, si el DNI del turno tenía un número mal, vale el del documento y se corrige el turno.
 - /gestion: "＋ Ficha" propone primero las fichas parecidas y avisa si el DNI escrito difiere en un número del de un paciente con ese nombre (`assets/parecidos.js`).
 - Después de sacar el turno aparece la tarjeta "Creá tu cuenta" (web y Lucía).
+- Contraseña nueva: se escribe dos veces y cada campo tiene un ojito para verla.
 - App: confirmar asistencia, resumen de la ortodoncia, horarios del consultorio. Sin el difuminado de iOS arriba.
 
 ## 2026-12-28 (8) — La cuenta del paciente es una aplicación

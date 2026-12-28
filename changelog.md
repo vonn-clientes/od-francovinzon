@@ -1,3 +1,15 @@
+## 2026-12-28 (3) — Rediseño de las pantallas del paciente
+- Sistema visual propio (`assets/paciente.css`, `assets/iconos.js`): letra del sistema, tarjetas blancas, azul marino para la acción y dorado solo para avisos. Lo usan /cuenta, /turnos, /turno y /mis-datos; Lucía lleva los mismos valores aislados en `asistente.css`.
+- Foto de perfil por persona en /cuenta (`lib/fotoPerfil.js`, bucket privado); se ve en la lista y en la ficha de /pacientes.
+- Guardar turno: ticket, calendario según el teléfono, imagen y link. Mi boca: tocar un diente muestra qué se hizo.
+
+## 2026-12-28 (2) — Lucía: guardar turno y respuestas de la gente
+- "Guardar mi turno" abría la ventana detrás del chat; ahora queda adelante.
+- Entiende "sisi", "yess", "ajá", "nono", 👍 y parecidos. Si no entiende un sí o no, vuelve a preguntar en vez de dejarle la respuesta a la IA, y nunca da por hecho un turno que todavía no se sacó.
+
+## 2026-12-28 — La ficha asignada a un turno queda para siempre
+- Antes, al recargar /gestion se volvía a deducir por nombre + teléfono y se podía perder (y además se pisaba el nombre en el registro). Ahora la asignación a mano se guarda en `consultorio.vinculos_ficha` (`lib/vinculosFicha.js`, `supabase/vinculos_ficha.sql`): vale para ese turno y para los próximos de la misma persona, y sobrevive a la fusión de fichas.
+
 ## 2026-12-27 (4) — Cuenta del paciente (/cuenta)
 - Alta con el link del turno, o DNI + últimos 4 del celular; en los dos casos, foto del DNI leída con la API de Claude (`lib/lectorDni.js`). La foto no se guarda. Tope mensual de 400 lecturas.
 - Adentro: próximos y anteriores, sacar/cambiar/cancelar, "Mi boca" (`lib/bocaPaciente.js`, filtrado en el servidor: nunca plata), recetas, datos personales y familia con selector de personas.

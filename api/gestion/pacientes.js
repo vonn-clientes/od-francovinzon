@@ -81,6 +81,7 @@ import { crearFichaSupabase } from '../../lib/crearFichaSupabase.js';
 import { guardarRecetaSupabase, listarRecetasSupabase, descargarRecetaSupabase, guardarTemporalReceta, leerTemporalReceta, borrarTemporalReceta } from '../../lib/recetasSupabase.js';
 import { saludSupabase } from '../../lib/consolidadosSupabase.js';
 import { crearRespaldoDiario } from '../../lib/respaldoSupabase.js';
+import { moverVinculos } from '../../lib/vinculosFicha.js';
 import { esExtensionDeNombre } from '../../lib/identidadTurno.js';
 import { agendaPrimariaActiva, eventosAgenda, escribirAgendaRpc } from '../../lib/agendaSupabase.js';
 
@@ -332,7 +333,7 @@ async function despacharPostOriginal(req, res) {
   if (a === 'asignar-turno-a-ficha' && req.body.virtual) {
     // Persona de un turno que aún no está en la planilla consolidada (botón "Asignar ficha" de /gestion).
     const v = req.body.virtual;
-    const r = await asignarPersonaNuevaAFicha({ nombre: v.nombre, dni: v.dni, telefono: v.telefono, fichaId: req.body.fichaId });
+    const r = await asignarPersonaNuevaAFicha({ id: v.id, nombre: v.nombre, dni: v.dni, telefono: v.telefono, fichaId: req.body.fichaId });
     return res.status(r.ok ? 200 : 400).json({ success: r.ok, message: r.error, fila: r.fila });
   }
   if (a === 'asignar-turno-a-ficha') { const r = await asignarFilaAFicha(req.body.fila, req.body.fichaId); return res.status(r.ok ? 200 : 400).json({ success: r.ok, message: r.error, nombre: r.nombre }); }
@@ -1767,6 +1768,7 @@ async function fusionarPacientes(req, res) {
         escribirGoogle: async () => null,
       });
       resultado = decision.resultado;
+      if (decision.ruta === 'supabase' && resultado?.ok) await moverVinculos(idEliminar, idMantener);
       if (decision.ruta === 'supabase' && resultado?.ok) return res.status(200).json({ success: true, id: idMantener, version: resultado.version });
       if (decision.ruta !== 'google') return res.status(503).json({ success: false, message: 'No pudimos confirmar la fusión en Supabase. Reintentá luego.' });
     } catch {

@@ -331,7 +331,7 @@
   // ---------- Cuenta ----------
   async function verDatos(p, b) {
     b.disabled = true; const r = await pedirAdentro('datos', { id: p.id }); b.disabled = false; if (!r) return;
-    if (r.ok) location.href = r.link; else cartel('Datos personales', p.id !== 'yo' && /primera visita/.test(r.message) ? `Los datos de ${p.nombre} se cargan en su primera visita.` : r.message);
+    if (r.ok) location.href = r.link + '&cuenta=1'; else cartel('Datos personales', p.id !== 'yo' && /primera visita/.test(r.message) ? `Los datos de ${p.nombre} se cargan en su primera visita.` : r.message);
   }
   const filaAccion = (icono, t, click, cls = '') => boton(`fila ${cls}`, [I(icono), h('span', { cls: 'cuerpo-fila' }, t), !cls && I('chevron', 'chev')], click);
   function verCuenta() {

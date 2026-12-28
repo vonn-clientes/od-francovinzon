@@ -4,7 +4,7 @@ import '../lib/guardiaSupabase.js';
 // Los datos personales (DNI, celular, nombre) los maneja el servidor y NUNCA se mandan a la IA.
 // Las claves viven solo en Vercel. No guarda ni registra el contenido de las conversaciones.
 import { proveedores, preguntar, taparDatos } from '../lib/ia.js';
-import { charlar } from '../lib/charlaTurnos.js';
+import { charlar, esSi, esNo } from '../lib/charlaTurnos.js';
 import { MOTIVOS, motivoDeTexto, urgenciaDeTexto, limpio, textoTurno } from '../lib/motorTurnos.js';
 import { conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos } from '../lib/turnosOnline.js';
 
@@ -99,6 +99,7 @@ const NO_ES_NUEVO = /\b(cancel\w*|cambi\w*|reprogram\w*|mover|mi turno|confirm\w
 const OTRA_DUDA = /obra social|prepaga|mutual|precio|cuanto (sale|cuesta|esta|cobran)|cuesta|horario|direccion|donde (queda|esta)|\b(ospe|osde|oser|pami|iosper|sancor|medicus|swiss)\b/;
 const DEJAR = /^(no gracias|deja|dejalo|dejá|mejor no|olvid\w*|despues (veo|te escribo)|no quiero (el |un )?turno|ya no)\b/;
 const DATOS = ['dni', 'tel', 'nombre', 'sos', 'dniOk'];
+const SI_NO = ['sos', 'dniOk', 'previa', 'yaTiene'];
 const FALTA = { dni: 'el DNI', tel: 'el celular', nombre: 'el nombre y apellido', sos: 'confirmar si es esa persona', dniOk: 'confirmar el DNI', previa: 'saber si ya tuvo la consulta', yaTiene: 'saber si quiere otro turno además del que ya tiene', motivo: 'saber para qué es el turno', opciones: 'que elija uno de los horarios' };
 const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, pasame un celular', nombre: 'Y para el turno, decime tu nombre y apellido', sos: 'Entonces, sos esa persona?', dniOk: 'Entonces, el DNI está bien?', previa: 'Y la consulta, ya la tuviste?', yaTiene: 'Te agendo otro turno?', motivo: 'Y el turno, para qué sería?', opciones: 'Te sirve alguno de los horarios?' };
 
@@ -106,9 +107,13 @@ const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, p
 function contesta(paso, texto) {
   const m = limpio(texto); const nums = texto.replace(/\D/g, '').length;
   if (paso === 'dni' || paso === 'tel') return nums >= 5;
+  if (SI_NO.includes(paso)) {
+    // "No, pero ya hablé con Franco, por?" contesta; "sí, cuánto sale?" además pregunta algo.
+    if (/\?/.test(texto) && /\b(cuanto|donde|cuando|como|que|cual|quien|puedo|atienden|trabajan|hacen|aceptan|duele)\b/.test(m)) return false;
+    return esSi(texto) || esNo(texto) || nums >= 7 || (paso === 'previa' && /\bya (la |lo )?(tuve|fui|hice|hable|me vio|me atendio|consulte)/.test(m)) || (paso === 'yaTiene' && Boolean(motivoDeTexto(texto)));
+  }
   if (/\?/.test(texto) && paso !== 'opciones') return Boolean(paso === 'motivo' && motivoDeTexto(texto));
   if (paso === 'nombre') return m.split(' ').length <= 8 && !/\b(cuanto|donde|cuando|como|obra social)\b/.test(m);
-  if (paso === 'sos' || paso === 'dniOk' || paso === 'previa' || paso === 'yaTiene') return /^(si+|sip|no+|nop|dale|ok|okis|bueno|claro|obvio|exacto|correcto|soy|ya |todavia|esta bien|perfecto)\b/.test(m) || nums >= 7 || (paso === 'yaTiene' && Boolean(motivoDeTexto(texto)));
   return true;
 }
 const armarRespuesta = (r, antes = '') => {
@@ -181,12 +186,16 @@ async function handler(req, res) {
         const { r, cuerpo } = await turnar(estado);
         if (!r.noEntendi) return res.status(200).json(cuerpo);
       }
+      // Una respuesta corta que no se entendió se vuelve a preguntar: la IA acá inventaba ("ya está todo").
+      if (SI_NO.includes(paso) && !/\?/.test(texto) && limpio(texto).split(' ').length <= 3) return res.status(200).json({ reply: `Perdón, no te entendí. ${REPITE[paso].replace(/^(Entonces, |Y )/, '').replace(/^./, (c) => c.toUpperCase())}`, estado: cerrarEstado(estado) });
       const ops = paso === 'opciones' ? `\nHorarios ofrecidos: ${estado.opciones.map((o, i) => `${i + 1}) ${textoTurno(o.ini, Date.now())}${o.tipo === 'sobreturno' ? ' (sobreturno)' : ''}`).join('; ')}. Si eligió uno, contestá solo [[ELIJO:número]]. Si pide otro día u horario, contestá solo [[BUSCAR:lo que pide, en pocas palabras]].` : '';
       const t = await ia(`\n\nAHORA MISMO le estás sacando un turno y falta ${FALTA[paso]}.${ops} Si preguntó otra cosa, contestale eso en una frase corta, sin marcas de turno y sin volver a pedir el dato: lo pide el sistema.`);
       const elijo = t.match(/\[\[ELIJO:\s*(\d)\s*\]\]/i), buscar = t.match(/\[\[BUSCAR:([^\]]{1,80})\]\]/i);
       if (paso === 'opciones' && elijo && estado.opciones[Number(elijo[1]) - 1] && !/\?/.test(texto)) return res.status(200).json((await turnar(estado, { valor: String(estado.opciones[Number(elijo[1]) - 1].ini) })).cuerpo);
       if (paso === 'opciones' && buscar) { const x = await turnar(estado, { dicho: buscar[1] }); return res.status(200).json(x.cuerpo); }
-      const limpia = t.replace(/\[\[(TURNO|ELIJO|BUSCAR)[^\]]*\]\]/gi, '').trim();
+      // El turno todavía NO está dado: se saca cualquier frase de la IA que lo dé por hecho o se despida.
+      const limpia = t.replace(/\[\[(TURNO|ELIJO|BUSCAR)[^\]]*\]\]/gi, '').split(/(?<=[.!?\n])\s+/)
+        .filter((x) => !/\b(te (dejo|agend|anot|reserv|saco|di )|agendad|reservad|ya est[aá]|listo|todo listo|otro turno|te mejores|que te mejor|nos vemos|te esperamos)/i.test(x)).join(' ').trim();
       return res.status(200).json({ reply: [limpia, REPITE[paso]].filter(Boolean).join('\n'), estado: cerrarEstado(estado) });
     }
 

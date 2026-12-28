@@ -63,3 +63,11 @@ test('el celular de un turno web con la identidad en duda no prueba quién es', 
   for (const m of ['Consulta · revisar DNI', 'Consulta · tiene otro celular', 'Arreglo · verificar identidad', 'Consulta · escribió mal el DNI · dice que ya tuvo la consulta']) assert.equal(celularConfiable({ motivo: m }), false, m);
   for (const m of ['Consulta', 'Ajuste de ortodoncia · dice que ya tuvo la consulta', '', null]) assert.equal(celularConfiable({ motivo: m }), true, String(m));
 });
+test('QR del consultorio: vence en una hora y no lo reemplaza ningún otro link', async () => {
+  const { tokenQr } = await import('../lib/cuentas.js'), { firmarToken, secretoAutoficha } = await import('../lib/autoficha.js');
+  const usar = async (qr, accion = 'qr-crear') => { let r; await manejarCuenta({ method: 'POST', query: {}, headers: {}, body: { accion, qr, email: 'a@b.com', clave: 'luna-verde-7' } }, { setHeader() {}, status() { return this; }, json(o) { r = o; } }); return r; };
+  await conBase(true, async () => {
+    const malos = [undefined, '', 'inventado', tokenQr('sb-1', Date.now() - 3601e3), firmarToken({ fichaId: 'sb-1', secreto: secretoAutoficha('clave-de-prueba') }), cerrarEstado({ t: 'crear', f: 'sb-1' }), cerrarEstado({ t: 'sesion', id: 'c1', v: 2 })];
+    for (const t of malos) for (const a of ['qr', 'qr-crear']) assert.equal((await usar(t, a)).vencido, true, `${a} ${t}`);
+  });
+});

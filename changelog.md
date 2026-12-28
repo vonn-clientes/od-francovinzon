@@ -1,3 +1,9 @@
+## 2026-12-28 (21) — El QR del consultorio crea la cuenta
+- Desde la agenda, al tocar el nombre del paciente: "QR de la cuenta". El paciente lo escanea, pone correo y contraseña, y entra. Sin foto del DNI.
+- Reemplaza a "Datos y QR": los datos los completa después, desde su cuenta. La secretaria los sigue editando como siempre.
+- Si es un chico, el QR lo suma a la cuenta del padre o la madre. Si a la ficha le falta el DNI o el celular, los pide y los guarda.
+- El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
+
 ## 2026-12-28 (20) — Número de pieza en la cuenta del paciente
 - Cada trabajo y cada diente dice también su número: "Primera muela de abajo, izquierda (36)". Lucía lo dice igual.
 

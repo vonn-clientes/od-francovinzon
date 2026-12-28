@@ -116,7 +116,7 @@
   .pac-borrar svg { width: 21px; height: 21px; }
   .pac-borrar:hover, .pac-borrar:focus-visible { background: rgba(193,68,55,.1); color: var(--bloqueo); }
   .pac-borrar:disabled { opacity: .4; }
-  .papelera { margin-top: 18px; }
+  .papelera { margin-top: 18px; padding-bottom: 84px; } /* lugar para el botón flotante, que tapaba "Recuperar" */
   .papelera summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
   .papelera-fila:hover { background: none; } .papelera-fila { cursor: default; }
   .btn-recuperar { min-height: 42px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--navy); font-size: 14.5px; font-weight: 700; }
@@ -178,7 +178,7 @@
   .a-favor, .panel-financiero #fin-saldo.a-favor { color: var(--confirmado); font-weight: 700; }
   .mov-cobertura { display: inline-block; margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--confirmado); }
   .mov-cobertura.falta { color: var(--navy); }
-  .mov-cobertura button { border: none; background: none; padding: 6px 4px; font: inherit; color: var(--navy); text-decoration: underline; cursor: pointer; }
+  .mov-cobertura button { text-align: left; border: none; background: none; padding: 6px 4px; font: inherit; color: var(--navy); text-decoration: underline; cursor: pointer; }
   .visita-rapidas { align-self: stretch; display: flex; flex-wrap: wrap; gap: 9px; }
   .visita-rapidas button { min-height: 48px; padding: 0 17px; border: 1.5px solid var(--line); border-radius: 15px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
   .visita-rapidas button:hover { border-color: var(--gold); }
@@ -1382,7 +1382,11 @@
     el.classList.remove('card-visible');
     el.classList.add('hidden');
   }
+  // Cada pantalla se abre desde arriba; al volver a la lista, queda donde estaba.
+  let scrollLista = 0;
   function cambiarVista(vistaMostrar, ...vistasOcultar) {
+    const lista = document.getElementById('vista-lista'), aLista = vistaMostrar === lista;
+    if (!aLista && !lista.classList.contains('hidden')) scrollLista = window.scrollY;
     vistasOcultar.forEach((v) => ocultarAnimado(v));
     mostrarAnimado(vistaMostrar);
     document.querySelector('.sticky-bar').classList.toggle('hidden', vistaMostrar.id !== 'vista-lista');
@@ -1391,6 +1395,8 @@
     if (typeof pararDictado === 'function') pararDictado();
     if (typeof ogPararDictado === 'function') ogPararDictado();
     document.getElementById('visita-abrir').classList.toggle('hidden', vistaMostrar.id !== 'vista-ficha' || !fichaLista);
+    window.scrollTo(0, 0);
+    if (aLista && scrollLista && !resaltarIdPendiente) setTimeout(() => { if (!lista.classList.contains('hidden') && window.scrollY < 5) window.scrollTo(0, scrollLista); }, 260);
   }
 
   // ---------- Toast / confirm (mismo patrón que /gestion) ----------

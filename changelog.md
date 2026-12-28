@@ -1,3 +1,8 @@
+## 2026-12-27 (4) — Atajo "Guardar receta" y títulos
+
+- `accion=receta-subir-original` (en `api/gestion/pacientes.js`, sin archivo nuevo): recibe el PDF de la receta emitida (Receto, MisRx…), lo lee con el OCR existente, encuentra la ficha por DNI (o nombre si hay una sola coincidencia) y guarda el PDF **tal cual** en Recetas. Exige `x-gestion-key`. Si no encuentra una única ficha, no guarda y lo explica.
+- Ficha: "De un vistazo" (Última vez / Falta en chips cortos), títulos más grandes, botón + en Cargar visita.
+
 ## 2026-12-27 (3) — Ficha más ordenada y /admin con insights
 
 - Ficha: barra de encabezado (volver, nombre, Obra social/Fotos/Recetas), fila con Para este turno, Tratamientos y Saldo; datos del paciente plegados; Movimientos y odontograma lado a lado; columnas de plata alineadas a la derecha; en celular los movimientos son tarjetas. Mismo flujo de uso que antes.

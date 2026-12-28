@@ -35,3 +35,9 @@ test('Lucía personal: conoce la historia, sin DNI, contacto ni plata; sin verif
   assert.deepEqual(limpiarMensajes([{ role: 'assistant', content: 'x' }, { role: 'system', content: 'hola' }]), [{ role: 'user', content: 'hola' }]); assert.deepEqual(limpiarMensajes([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]), []);
   const x = await responder({ contexto: c, mensajes: [{ role: 'user', content: 'hola' }], env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Te conviene **venir**. [[TURNO]]' }] })) }); assert.deepEqual(x, { texto: 'Te conviene venir.', boton: 'turno' });
 });
+
+test('limpiarMensajes no corta un emoji al recortar (evita HTTP 400 por texto inválido)', () => {
+  const [m] = limpiarMensajes([{ role: 'user', content: 'a'.repeat(699) + '😀' }]);
+  assert.equal(m.content, 'a'.repeat(699) + '😀');
+  assert.ok(m.content.isWellFormed());
+});

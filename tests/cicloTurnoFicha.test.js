@@ -81,6 +81,17 @@ test('una fila vieja con el DNI de otra persona se corrige cuando esa persona ti
   const r = await alta('Luis', 'Sosa', '40111222', '3442999888');
   assert.equal((await enGestion()).x, r.id); assert.equal(dig(B.filas[0].dni), '30111222'); assert.equal(B.filas[0].ficha_id, 'F1');
 });
+test('una fila que apunta a una ficha borrada no deja sin ficha a quien tiene ese DNI', async () => {
+  base({}, [turno('x', 'Luis Sosa', '40111222')], [{ id: 'c0', nombre: 'Luis', apellido: 'Sosa', dni: '40111222', telefono: '', ficha_id: 'BORRADA' }]);
+  const r = await alta('Luis', 'Sosa', '40111222', '3442999888'); assert.equal((await enGestion()).x, r.id);
+});
+test('perfil de /gestion: editar al hijo sin DNI no toca la fila del padre; un DNI ajeno rechazado no cambia el registro', async () => {
+  const { default: pacientes } = await import('../api/gestion/pacientes.js');
+  const editar = (b) => llamar(pacientes, { method: 'POST', body: { key: 'gk', accion: 'actualizar-paciente-central', ...b } });
+  base({ PADRE: ficha('Jorge', 'Paz', '20111222', TEL), HIJO: ficha('Mateo', 'Paz', '', TEL) }, [turno('p', 'Jorge Paz', '20111222', TEL), turno('h', 'Mateo Paz', '55111222', TEL)]);
+  assert.equal((await editar({ telefono: TEL, campo: 'dni', valor: '55111222' })).success, true); assert.deepEqual(await enGestion(), { p: 'PADRE', h: 'HIJO' });
+  caidas.add('consultorio_aplicar_ficha'); assert.equal((await editar({ dni: '55111222', campo: 'dni', valor: '20111222' })).success, false); assert.deepEqual(await enGestion(), { p: 'PADRE', h: 'HIJO' });
+});
 test('asignar a mano: queda para ese turno aunque cambie el DNI; el DNI exacto de otra ficha gana en los demás', async () => {
   base({ F1: ficha('Ana', 'Paz', '30111222', TEL) }, [turno('t1', 'Ana Paz', '40111222', '3442000000'), turno('t2', 'Luis Sosa', '40111222', '3442999888')]);
   assert.equal((await P.asignarPersonaNuevaAFicha({ id: 't1', nombre: 'Ana Paz', dni: '40111222', telefono: '3442000000', fichaId: 'F1' })).ok, true);
@@ -139,6 +150,10 @@ test('app: ve el turno con DNI de relleno y el asignado a mano; no ve el que es 
   rpc.consultorio_cuenta_leer = () => c; rpc.consultorio_ficha_visible = () => false; rpc.consultorio_ficha_por_identidad = () => 'F1'; rpc.consultorio_agenda_buscar_por_dni = ({ p_dni }) => B.turnos.filter((t) => t.dni === p_dni);
   const r = await llamar(manejarCuenta, { method: 'POST', headers: { cookie: `__Host-cuenta=${cerrarEstado({ t: 'sesion', id: 'u1', v: 1 })}` }, body: { accion: 'persona', id: 'yo' } });
   assert.deepEqual(r.proximos.map((t) => t.id).sort(), ['dni', 'mano', 'relleno']);
+  // Su turno está asignado a mano a una ficha que todavía no tiene el DNI: lo tiene que seguir viendo.
+  rpc.consultorio_ficha_por_identidad = () => ''; B.vinculos = { 't:dni': 'F1' };
+  const s = await llamar(manejarCuenta, { method: 'POST', headers: { cookie: `__Host-cuenta=${cerrarEstado({ t: 'sesion', id: 'u1', v: 1 })}` }, body: { accion: 'persona', id: 'yo' } });
+  assert.ok(s.proximos.some((t) => t.id === 'dni'));
 });
 test('ficha automática: si el consultorio ya asignó ese DNI a una ficha, no crea otra', async () => {
   const { asegurarFicha } = await import('../lib/cuentas.js'); base({ F1: ficha('Anita', '', '', '') }); B.vinculos['d:30111222'] = 'F1'; rpc.consultorio_ficha_por_identidad = () => null;

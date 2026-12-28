@@ -1,5 +1,11 @@
 ## 2026-12-28 (12) — Inicio de la app y fichas con DNI de relleno
 - App: arriba dice "Mi Consultorio" con la marca y la foto; el próximo turno es la única tarjeta de color, igual que el ticket al reservar.
+- Fichas y turnos: una sola regla para /gestion, /admin, /pacientes y la app (`armarResolver` en `lib/vinculosFicha.js`): asignado a mano a ese turno → DNI exacto → asignado a mano a esa persona → sin DNI, nombre completo + celular. Con duda no se adivina.
+- Un DNI de relleno (22222222, 11111111…) cuenta como "sin DNI": ya no une a personas distintas.
+- El registro central sigue a la ficha al crearla, editarla o fusionarla. Con un celular familiar, editar al hijo ya no toca la fila del padre; si la ficha rechaza un DNI ajeno, no cambia nada.
+- /gestion: la ficha va al turno elegido aunque la lista se refresque o se abra otro; si se crea la ficha y falla la asignación, queda elegida para reintentar sin crear otra. Un día que tarda en cargar no pisa al que se está mirando.
+- /pacientes: "Pacientes de hoy" muestra la misma ficha que /gestion.
+- App: un dato borrado por el consultorio no vuelve solo desde la cuenta. Los turnos sin DNI se muestran solo con nombre completo exacto y mismo celular.
 
 ## 2026-12-28 (11) — Auditoría antes de abrir
 - Seguridad: el celular escrito en un turno web con la identidad en duda ya no prueba que alguien sea el paciente de ese DNI (`celularConfiable`). Para crear la cuenta desde ese turno hay que confirmar el celular que tiene el consultorio, o esperar el Sí en /gestion.

@@ -2803,8 +2803,8 @@ async function actualizarPacienteCentral(req, res) {
       : (() => { const l = filas.filter((f) => f.telefono && normalizarTelefonoMapeo(f.telefono) === normalizarTelefonoMapeo(telefono) && (!fichaId || f.fichaId === fichaId)), s = l.filter((f) => !normalizarDni(f.dni)), u = s.length ? s : l; return u.length === 1 ? u[0] : null; })(); // celular de varios: no se adivina
     if (!paciente) return res.status(200).json({ success: false, message: 'Paciente no encontrado.' });
 
-    // 1. Registro central.
-    await actualizarPacienteConsolidado({ id: paciente.id, dni: paciente.dni, telefono: paciente.telefono, campos: { [campo]: valor } });
+    // 1. Registro central (con ficha, lo corrige el paso 2 al guardarla: si la ficha lo rechaza, no cambia nada).
+    if (!paciente.fichaId || campo === 'email') await actualizarPacienteConsolidado({ id: paciente.id, dni: paciente.dni, telefono: paciente.telefono, campos: { [campo]: valor } });
 
     // 2. Ficha (si existe) — el autosave de la ficha también sincroniza la planilla, no
     // se pisa nada: la ficha es la fuente de verdad para sus propios campos.

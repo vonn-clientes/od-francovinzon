@@ -252,6 +252,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && req.body.accion === 'receta-recibir-shortcut') {
       return await recibirRecetaShortcut(req, res);
     }
+    // Atajo nuevo (2026-12-27): sube la receta TAL CUAL (sin rearmarla) a Recetas de la ficha.
+    if (req.method === 'POST' && req.body.accion === 'receta-subir-original') {
+      return await subirRecetaOriginal(req, res);
+    }
     if (req.method === 'POST') {
       return await despacharPost(req, res);
     }
@@ -2437,7 +2441,7 @@ async function ocrYParsearReceta(drive, buffer) {
     const receta = { ...parsearReceta(exportado.data), firmaElectronicaUrl };
     const { automatico, candidatos } = await buscarCoincidenciasPaciente(drive, { paciente: receta.paciente, dni: receta.dni });
 
-    return { receta, camposFaltantes: camposFaltantes(receta), matchAutomatico: automatico, candidatos };
+    return { receta, camposFaltantes: camposFaltantes(receta), matchAutomatico: automatico, candidatos, texto: String(exportado.data || '') };
   } finally {
     if (docId) { try { await drive.files.delete({ fileId: docId }); } catch { /* limpieza best-effort */ } }
   }
@@ -2655,6 +2659,58 @@ async function borrarRecetaProceso(drive, codigo) {
     if (data.files && data.files.length) await drive.files.delete({ fileId: data.files[0].id });
   } catch {
     // limpieza best-effort
+  }
+}
+
+// ---------- Atajo "Guardar receta" (2026-12-27) ----------
+// Recibe el PDF que emitió la plataforma de recetas (Receto, MisRx…) y lo guarda TAL CUAL
+// en Recetas de la ficha: no se reescribe nada, así la receta sigue siendo exactamente la
+// emitida y registrada. El paciente se encuentra por DNI (o nombre, si hay uno solo).
+// A diferencia del Atajo viejo, escribe directo en una ficha, por eso exige la clave.
+export function dniDesdeTextoReceta(texto) {
+  const t = String(texto || '');
+  const m = /\b(?:D\.?\s?N\.?\s?I\.?|Documento|Doc\.?)\s*(?:N[°ºo.]*\s*)?[:\-]?\s*(\d{1,2}[.\s]?\d{3}[.\s]?\d{3})\b/i.exec(t);
+  return m ? m[1].replace(/\D/g, '') : '';
+}
+async function subirRecetaOriginal(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const key = req.headers?.['x-gestion-key'] ?? req.body?.key;
+  if (!claveValida(key)) return res.status(401).json({ success: false, mensaje: 'Clave incorrecta. Revisá la clave del Atajo.' });
+  let buffer;
+  try { buffer = decodificarPdfBase64(req.body.pdfBase64 || ''); } catch (err) { return res.status(200).json({ success: false, mensaje: err.message || 'Falta el PDF.' }); }
+  try {
+    const drive = getPacientesDriveClient();
+    const { receta, texto } = await ocrYParsearReceta(drive, buffer);
+    const dni = normalizarDni(receta.dni || '') || dniDesdeTextoReceta(texto);
+    const lista = (await listarPacientesSupabase()) || [];
+    let candidatos = dni ? lista.filter((p) => normalizarDni(p.dni) === dni) : [];
+    if (!candidatos.length && receta.paciente) {
+      const tr = tokensNombre(receta.paciente);
+      candidatos = tr.length ? lista.filter((p) => { const tf = tokensNombre(`${p.nombre} ${p.apellido}`); return tr.every((t) => tf.includes(t)); }) : [];
+    }
+    if (candidatos.length !== 1) {
+      const quien = dni ? `DNI ${dni}` : (receta.paciente || 'el paciente');
+      return res.status(200).json({ success: false, mensaje: candidatos.length ? `Hay ${candidatos.length} fichas que coinciden con ${quien}. Subila desde la ficha.` : `No encontré la ficha de ${quien}. Revisá que el DNI esté cargado en la ficha.` });
+    }
+    const p = candidatos[0];
+    const nombre = `${p.id}__${Date.now()}.pdf`;
+    const descripcion = ['Original', receta.fechaReceta, (receta.medicamentos || []).map((m) => m.descripcion).filter(Boolean).join('; ')].filter(Boolean).join(' — ').slice(0, 500);
+    let guardada = false;
+    if (escrituraPrimariaActiva(process.env)) {
+      const r = await guardarRecetaSupabase({ fichaId: p.id, nombre, buffer, metadata: { descripcion, fecha_receta: receta.fechaReceta || null } });
+      if (r.ruta === 'incierta') return res.status(200).json({ success: false, mensaje: 'No se pudo confirmar el guardado. Mirá Recetas en la ficha antes de reintentar.' });
+      guardada = r.ruta === 'supabase';
+    }
+    if (!guardada) {
+      const folderId = await getOrCreateRecetasFolderId(drive);
+      await conReintentos(() => drive.files.create({ requestBody: { name: nombre, parents: [folderId], description: descripcion }, media: { mimeType: 'application/pdf', body: bufferToStream(buffer) }, fields: 'id' }));
+    }
+    const paciente = `${p.nombre} ${p.apellido}`.trim();
+    return res.status(200).json({ success: true, paciente, mensaje: `Guardada en Recetas de ${paciente}.` });
+  } catch (err) {
+    console.error(err);
+    await avisarFallo({ endpoint: 'api/gestion/pacientes.js', detalle: 'receta-subir-original', error: err });
+    return res.status(200).json({ success: false, mensaje: 'No se pudo guardar la receta. Probá de nuevo.' });
   }
 }
 

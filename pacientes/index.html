@@ -596,7 +596,7 @@
   #vista-ficha .ficha-header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 64px; padding: 12px 20px; margin: 0 0 20px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
   #vista-ficha .ficha-header .btn-volver { padding: 8px 14px; font-size: 14px; margin: 0; }
   .ficha-titulo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
-  .ficha-titulo h1 { font-size: 26px !important; margin: 0; }
+  .ficha-titulo h1 { font-size: 30px !important; margin: 0; }
   .ficha-titulo .dni { font-size: 14px; color: var(--muted); }
   .chip-saldo { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 100px; font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .chip-saldo.al-dia { background: rgba(79,154,60,.12); color: var(--confirmado); }
@@ -612,6 +612,7 @@
   #prox-contenido { max-width: 80ch; }
   .panel-financiero { justify-content: flex-start; }
   .panel-financiero .financiero-card { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .panel-financiero .financiero-item:first-child .label { display: none; }
   .panel-financiero .financiero-item .label { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .panel-financiero #fin-saldo { font-size: 28px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
   .panel-financiero.con-deuda #fin-saldo { color: var(--bloqueo); }
@@ -656,6 +657,29 @@
     .mov-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 13px; }
     .mov-items li { font-size: 15px; }
   }
+
+  /* 2026-12-27: títulos más grandes y "De un vistazo" para leer en un segundo */
+  #vista-ficha .panel h2 { font-size: 20px; margin: 0 0 14px; }
+  #vista-ficha .ficha-titulo h1 { font-size: 30px; }
+  #vista-ficha .ficha-header .btn-volver { padding: 10px 18px; font-size: 15.5px; }
+  .vz-fila { display: grid; grid-template-columns: 108px 1fr; gap: 10px; align-items: start; padding: 10px 0; }
+  .vz-fila + .vz-fila { border-top: 1px solid var(--line); }
+  .vz-etq { font-weight: 800; color: var(--navy); font-size: 15px; line-height: 1.25; padding-top: 5px; }
+  .vz-etq small { display: block; font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  .vz-fila.falta .vz-etq { color: #C1443A; }
+  .vz-cuerpo { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vz-chip { display: inline-flex; align-items: center; gap: 5px; background: rgba(30,58,95,.08); color: var(--navy); border-radius: 99px; padding: 5px 12px; font-size: 15px; font-weight: 600; }
+  .vz-chip b { font-variant-numeric: tabular-nums; }
+  .vz-chip.pend { background: rgba(193,68,58,.1); color: #9b2f27; }
+  .vz-texto { font-size: 15px; line-height: 1.35; padding-top: 4px; }
+  .vz-nada { color: var(--muted); }
+
+  .receta-qr-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 0; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--navy); font-weight: 700; font-size: 15px; }
+  .receta-qr-btn:hover { border-color: var(--gold); }
+  .receta-qr { text-align: center; padding: 16px 8px 6px; }
+  .receta-qr img { width: 220px; height: 220px; border-radius: 12px; background: #fff; padding: 8px; border: 1px solid var(--line); }
+  .receta-qr p { margin: 10px auto 4px; max-width: 300px; font-size: 14px; color: var(--muted); }
+  .receta-qr a { font-size: 13px; color: var(--navy); font-weight: 700; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -822,7 +846,7 @@
     </div>
     <div class="ficha-fila2">
     <div class="panel prox-panel hidden" id="panel-proximo" aria-live="polite">
-      <h2>Para este turno</h2>
+      <h2>De un vistazo</h2>
       <div id="prox-contenido"></div>
     </div>
     <div class="panel trat-panel" id="panel-tratamientos">
@@ -1104,6 +1128,12 @@
         <span id="receta-input-texto">Subir PDF de receta (MisRX/RCTA)</span>
         <input type="file" accept="application/pdf" id="receta-input">
       </label>
+      <button type="button" class="receta-qr-btn" id="receta-qr-btn"><span aria-hidden="true">▦</span> QR para que el paciente cargue sus datos</button>
+      <div class="receta-qr hidden" id="receta-qr">
+        <img src="/assets/qr-receto.svg" alt="QR del perfil de Receto del Od. Franco Vinzón" width="220" height="220">
+        <p>Que el paciente lo escanee con la cámara del celular y complete sus datos en Receto.</p>
+        <a href="https://receto.com.ar/vinzon-hector-francisco" target="_blank" rel="noopener">receto.com.ar/vinzon-hector-francisco</a>
+      </div>
       <div class="panel-msg hidden" id="receta-procesando-msg"></div>
       <div id="recetas-lista"></div>
       <p class="hint hidden" id="recetas-vacio" style="text-align:center; padding: 20px 0;">Todavía no hay recetas guardadas.</p>
@@ -1131,7 +1161,7 @@
     </div>
   </div>
 </div>
-<button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy y cuánto pagó"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M12 9v6"/></svg><span>Cargar visita</span></button>
+<button type="button" class="visita-abrir hidden" id="visita-abrir" title="Contar qué se hizo hoy y cuánto pagó"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Cargar visita</span></button>
 <div class="og-modal hidden" id="og-modal" role="dialog" aria-modal="true" aria-labelledby="og-modal-titulo">
   <div class="og-modal-caja">
     <div class="og-modal-cab"><h2 id="og-modal-titulo">Odontograma</h2><span class="og-estado hecho">Hecho</span><span class="og-estado pend">Pendiente</span><button type="button" class="og-modal-cerrar" id="og-modal-cerrar" aria-label="Cerrar">✕</button></div>
@@ -2415,14 +2445,28 @@
   document.getElementById('og-orto').addEventListener('change', (e) => { og.orto = e.target.checked; renderOdontograma(); });
 
   // ---------- "Para este turno": última visita y lo que quedó pendiente, sin plata ----------
+  // Versión corta para leer en un segundo: chips "Restauración 14", "Conducto 46". Si no se
+  // reconoce ningún trabajo, el texto recortado (completo en el title).
+  function chipsCortos(lista, clase) {
+    return lista.map((c) => `<span class="vz-chip ${clase}">${escapeHtml(c.nombre)}${c.piezas.length ? ` <b>${c.piezas.slice(0, 4).join(' ')}${c.piezas.length > 4 ? '…' : ''}</b>` : ''}</span>`).join('');
+  }
+  const recortar = (t, n = 70) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t);
   function renderProximo() {
     const u = Tratamientos.ultimaVisita(fichaActual.movimientos, todayStr());
     const panel = document.getElementById('panel-proximo');
     panel.classList.toggle('hidden', !u);
     if (!u) return;
+    const l = u.mov ? Limpieza.ficha([u.mov])[0] : null;
+    const hechos = l && l.trabajos && l.trabajos.length ? itemsMovimiento(l, l.motivo || u.hecho) : [];
+    const pendTexto = u.pendiente || '';
+    const pendTipos = pendTexto ? Limpieza.tipos(pendTexto).filter((t) => t !== 'consulta') : [];
+    const pendPiezas = pendTexto ? Limpieza.piezas(pendTexto) : [];
+    const pendientes = pendTipos.map((t, i) => ({ nombre: Limpieza.NOMBRES[t] || t, piezas: pendTipos.length === 1 ? pendPiezas : (i === 0 ? pendPiezas.slice(0, 1) : []) }));
+    const cuando = u.hace.replace(/^desde hoy$/, 'hoy');
+    const fila = (etq, cuerpo, title, clase = '') => `<div class="vz-fila ${clase}"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="vz-etq">${etq}</span><div class="vz-cuerpo">${cuerpo}</div></div>`;
     document.getElementById('prox-contenido').innerHTML =
-      (u.hecho ? `<p class="prox-linea">Última vez <span class="prox-cuando">(${u.hace.replace(/^desde hoy$/, 'hoy')}, ${Tratamientos.fechaCorta(u.fecha)})</span>: ${escapeHtml(u.hecho)}.</p>` : `<p class="prox-linea"><span class="prox-cuando">Última vez ${u.hace}, ${Tratamientos.fechaCorta(u.fecha)}.</span></p>`)
-      + (u.pendiente ? `<p class="prox-linea"><strong>Quedó para hacer:</strong> ${escapeHtml(u.pendiente)}.</p>` : '');
+      fila(`Última vez <small>${escapeHtml(cuando)}</small>`, hechos.length ? chipsCortos(hechos, '') : `<span class="vz-texto">${escapeHtml(recortar(u.hecho || '—'))}</span>`, u.hecho)
+      + (pendTexto ? fila('Falta', pendientes.length ? chipsCortos(pendientes, 'pend') : `<span class="vz-texto">${escapeHtml(recortar(pendTexto))}</span>`, pendTexto, 'falta') : fila('Falta', '<span class="vz-texto vz-nada">Nada anotado</span>', ''));
   }
 
   // ---------- Tratamientos con inicio y fin (2026-12-21) ----------
@@ -4050,6 +4094,10 @@
   }
 
   document.getElementById('visita-abrir').addEventListener('click', abrirVisita);
+  document.getElementById('receta-qr-btn').addEventListener('click', () => {
+    const qr = document.getElementById('receta-qr'), abierto = qr.classList.toggle('hidden') === false;
+    document.getElementById('receta-qr-btn').setAttribute('aria-expanded', String(abierto));
+  });
   document.getElementById('visita-cerrar').addEventListener('click', cerrarVisita);
   visitaEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarVisita(); });
   visitaTexto.addEventListener('keydown', (e) => {

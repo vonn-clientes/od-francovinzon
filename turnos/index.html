@@ -380,8 +380,14 @@
   let ancho = 0; new ResizeObserver(() => { const chico = vv && innerHeight - vv.height > 80; if (!chico || charla.clientWidth !== ancho) charla.style.setProperty('--alto', charla.clientHeight + 'px'); ancho = charla.clientWidth; if (!terminado && !chico) alInicio(); }).observe(charla);
   compu.addEventListener('change', () => pintarPie(false));
 
-  fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {
-    if (d.pausada !== false) { $('pausa').hidden = false; return; }
+  fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ caida: true })).then((d) => {
+    if (d.pausada !== false) {
+      const p = $('pausa');
+      // Un corte no es una pausa: se puede reintentar.
+      if (d.caida) { p.querySelector('h1').textContent = 'No hay conexión'; p.querySelector('p').textContent = 'Probá de nuevo o escribinos por WhatsApp.'; p.querySelector('.btn').className = 'btn plano ancho'; p.querySelector('p').after(boton('btn ancho', 'Probar de nuevo', () => location.reload())); }
+      if (deCuenta.cuenta) p.append(link('btn plano ancho', 'Volver a mi cuenta', CUENTA));
+      p.hidden = false; return;
+    }
     app.hidden = false; document.body.classList.add('fija'); $('prueba').hidden = !d.prueba; pintarBarra(); mandar({});
   });
 })();

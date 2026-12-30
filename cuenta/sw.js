@@ -10,11 +10,13 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close(); const turno = e.notification.data?.turno;
+  // Lleva al turno del aviso, que puede ser de un hijo. El de prueba abre la app.
+  const a = turno && turno !== 'prueba' ? `/turno/?eventId=${encodeURIComponent(turno)}&cuenta=1` : '/cuenta/';
   // En Android se puede confirmar sin abrir la app; en iPhone el toque la abre con los dos botones a mano.
   if (e.action === 'confirmar' && turno) {
     e.waitUntil(fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'confirmar', eventId: turno }) }).then((r) => r.json()).catch(() => ({}))
       .then((r) => self.registration.showNotification(r.success ? '¡Listo, te esperamos!' : 'No se pudo confirmar', { body: r.success ? 'Ya le avisamos al consultorio.' : 'Abrí la app y probá de nuevo.', icon: '/assets/app/icono-192.png', tag: `turno-${turno}` })));
     return;
   }
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = !/Android/.test(self.navigator.userAgent) && l.find((x) => new URL(x.url).pathname.startsWith('/cuenta')); /* en Android puede ser la pestaña del navegador con el cartel de instalar: abrir de nuevo lleva a la app */ return c ? c.navigate('/cuenta/').then((x) => (x || c).focus()).catch(() => c.focus()) : self.clients.openWindow('/cuenta/'); }));
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = !/Android/.test(self.navigator.userAgent) && l.find((x) => new URL(x.url).pathname.startsWith('/cuenta')); /* en Android puede ser la pestaña del navegador con el cartel de instalar: abrir de nuevo lleva a la app */ return c ? c.navigate(a).then((x) => (x || c).focus()).catch(() => c.focus()) : self.clients.openWindow(a); }));
 });

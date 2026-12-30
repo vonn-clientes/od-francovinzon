@@ -35,7 +35,7 @@
   .login-error { color: var(--bloqueo); font-size: 12.5px; margin-top: 10px; min-height: 16px; }
 
   /* App shell */
-  #app { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  #app { max-width: 720px; margin: 0 auto; padding: 20px 16px 110px; } /* al pie, lugar para el botón "Solucionar problema" */
   .main-content { min-width: 0; }
   .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .topbar img { width: 210px; max-width: 55vw; height: auto; }
@@ -70,7 +70,7 @@
   .sidebar { display: none; }
 
   @media (min-width: 1000px) {
-    #app { max-width: 1260px; display: flex; align-items: flex-start; gap: 40px; padding: 40px 32px 60px; }
+    #app { max-width: 1260px; display: flex; align-items: flex-start; gap: 40px; padding: 40px 32px 110px; }
     .main-content { flex: 1; }
     .topbar { display: none; }
     .sidebar {
@@ -218,6 +218,7 @@
   .mc-day.available { background: var(--navy); color: var(--white); cursor: pointer; }
   .mc-day.selected { box-shadow: inset 0 0 0 2px var(--gold); }
   .empty-day { color: var(--muted); font-size: 12.5px; }
+  .search-pasados { padding: 14px 14px 8px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
   .slots-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
   .slots { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
   .slot-btn { padding: 7px 13px; border: 1.5px solid var(--navy-soft); border-radius: 100px; background: var(--white); color: var(--navy); font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600; }
@@ -1088,6 +1089,25 @@
     ocultarRadio();
   }
 
+  let diaVisto = todayStr();
+  function pintarFechaHoy() {
+    diaVisto = todayStr();
+    const fechaHoyLarga = new Intl.DateTimeFormat('es-AR', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    document.getElementById('sidebar-date').textContent = fechaHoyLarga;
+    document.getElementById('mobile-summary-date').textContent = fechaHoyLarga;
+  }
+  // La pantalla queda abierta de un día para el otro: si se estaba mirando "hoy", pasa al día nuevo.
+  function pasarAlDiaNuevo() {
+    const estabaEnHoy = currentDate === diaVisto;
+    pintarFechaHoy();
+    cumpleanerosDniHoy = new Set();
+    cargarCumpleanosHoy();
+    if (estabaEnHoy) { currentDate = todayStr(); dateInput.value = currentDate; }
+    updateTodayBtn();
+    if (estabaEnHoy && currentView === 'dia') cargarAgenda();
+    if (estabaEnHoy && currentView === 'semana') cargarSemana();
+  }
+
   function verificarYArrancar() {
     if (!gestionKey) return;
     loginScreen.classList.add('hidden');
@@ -1095,9 +1115,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => appEl.classList.add('fade-in')));
     dateInput.value = currentDate;
     updateTodayBtn();
-    const fechaHoyLarga = new Intl.DateTimeFormat('es-AR', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-    document.getElementById('sidebar-date').textContent = fechaHoyLarga;
-    document.getElementById('mobile-summary-date').textContent = fechaHoyLarga;
+    pintarFechaHoy();
     cargarAgenda();
     cargarResumenSidebar();
     cargarRadiosConfig();
@@ -1111,7 +1129,9 @@
   }
 
   // ---------- Fecha ----------
+  dateInput.addEventListener('blur', () => { if (!dateInput.value) dateInput.value = currentDate; });
   dateInput.addEventListener('change', () => {
+    if (!dateInput.value) return; // se está borrando para escribir otra
     currentDate = dateInput.value;
     updateTodayBtn();
     if (currentView === 'semana') cargarSemana(); else cargarAgenda();
@@ -1564,7 +1584,7 @@
 
   function cargarSemana() {
     weekViewEl.innerHTML = '<div class="loading-note">Cargando semana...</div>';
-    const dates = getWeekDates(currentDate);
+    const dates = getWeekDates(currentDate), sigue = () => dates.includes(currentDate); // llegó tarde: ya se mira otra semana
 
     Promise.all(dates.map((fecha) =>
       fetch(`/api/gestion/turnos-dia?date=${fecha}&key=${encodeURIComponent(gestionKey)}`)
@@ -1574,10 +1594,11 @@
         })
         .then((items) => ({ fecha, items }))
     )).then((resultados) => {
+      if (!sigue()) return;
       renderSemana(resultados);
       cargarResumenSidebar();
     }).catch((err) => {
-      if (err.message !== 'unauthorized') weekViewEl.innerHTML = '<div class="agenda-empty">No se pudo cargar la semana.</div>';
+      if (err.message !== 'unauthorized' && sigue()) weekViewEl.innerHTML = '<div class="agenda-empty">No se pudo cargar la semana.</div>';
     });
   }
 
@@ -1651,9 +1672,15 @@
         if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); }
         return r.json();
       })
-      .then((data) => { searchResults = data; renderSearchResults(); cargarResumenSidebar(); })
+      .then((data) => {
+        if (query !== searchQuery) return; // llegó tarde: ya se buscó otra cosa
+        // Primero lo que viene; lo que ya pasó va aparte, abajo, de lo más nuevo a lo más viejo.
+        const proximos = data.filter((it) => diasDesdeHoyPara(it) >= 0);
+        searchResults = [...proximos, ...data.filter((it) => diasDesdeHoyPara(it) < 0).reverse()];
+        renderSearchResults(); cargarResumenSidebar();
+      })
       .catch((err) => {
-        if (err.message !== 'unauthorized') searchAgendaEl.innerHTML = '<div class="agenda-empty">No se pudo buscar.</div>';
+        if (err.message !== 'unauthorized' && query === searchQuery) searchAgendaEl.innerHTML = '<div class="agenda-empty">No se pudo buscar.</div>';
       });
   }
 
@@ -1688,7 +1715,8 @@
       return;
     }
 
-    searchAgendaEl.innerHTML = searchResults.map((it, idx) => renderSearchRow(it, idx)).join('');
+    const primeroPasado = searchResults.findIndex((it) => diasDesdeHoyPara(it) < 0);
+    searchAgendaEl.innerHTML = searchResults.map((it, idx) => (idx === primeroPasado ? '<div class="search-pasados">Turnos anteriores</div>' : '') + renderSearchRow(it, idx)).join('');
 
     searchAgendaEl.querySelectorAll('[data-action]').forEach((btn) => {
       const item = searchResults[parseInt(btn.dataset.idx, 10)];
@@ -1748,9 +1776,8 @@
     const [fiy, fim, fid] = fechaItem.split('-').map(Number);
     return Math.round((Date.UTC(fiy, fim - 1, fid) - Date.UTC(hy, hm - 1, hd)) / 86400000);
   }
-  // Turno pasado Y confirmado -> no vino, ya no tiene sentido preguntarle nada — no
-  // pasa por el popup de elegir mensaje (ver enviarWhatsApp), va directo al mensaje de
-  // inasistencia de abajo.
+  // Turno pasado Y confirmado: ya no tiene sentido pedir que confirme. No prueba que haya
+  // faltado (cargar un movimiento en la ficha también confirma el turno de ese día).
   function esInasistencia(it) {
     return diasDesdeHoyPara(it) < 0 && !!it.confirmado;
   }
@@ -1774,13 +1801,12 @@
     const tipoTexto = it.tipo === 'sobreturno' ? 'sobreturno' : 'turno';
     const cuandoCap = cuando.charAt(0).toUpperCase() + cuando.slice(1);
 
-    // Turno pasado Y confirmado -> no vino. Mensaje de inasistencia en vez del de
-    // confirmación (que ya no tiene sentido) — pedido explícito, 2026-08-13. Un
+    // Turno pasado Y confirmado: mensaje neutro, sin afirmar que faltó (pudo haber venido),
+    // en vez del de confirmación (que ya no tiene sentido) — pedido, 2026-08-13. Un
     // turno pasado que NUNCA se confirmó no cambia: sigue con el mensaje de abajo.
     if (esInasistencia(it)) {
-      return `¡Hola, ${saludoActual()}!!! Te había quedado un ${tipoTexto} ${cuando} a las ${fmtHora(it.start)}hs, ` +
-        `pero no llegaste a venir. Si en algún momento no podés venir a un turno, avisanos con tiempo así lo ` +
-        `reorganizamos — cualquier cosa contanos y coordinamos uno nuevo cuando quieras. ¡Te esperamos!`;
+      return `¡Hola, ${saludoActual()}!!! Te escribo por el ${tipoTexto} que tenías ${cuando} a las ${fmtHora(it.start)}hs. ` +
+        `Si no pudiste venir o necesitás otro, contanos y coordinamos uno nuevo cuando quieras. ¡Te esperamos!`;
     }
 
     // Confirmación escrita, sin ningún link (ver el pedido, 2026-08-14): antes este
@@ -1797,7 +1823,8 @@
     if (whatsappTemplateConfig) {
       let plantilla = whatsappTemplateConfig;
       if (!linkConfirmar) {
-        plantilla = plantilla.split('\n').filter((l) => !l.includes('{{link}}')).join('\n').replace(/\n{3,}/g, '\n\n');
+        // Sin código no hay link: también se va la línea que lo anuncia ("Tocá este link…:") y se pide responder por acá.
+        plantilla = plantilla.replace(/(?:^[^\n]*:[ \t]*\n)?^[^\n]*\{\{link\}\}[^\n]*$/gm, 'Confirmame por acá que vas a poder venir.');
       }
       return plantilla
         .replaceAll('{{link}}', linkConfirmar)
@@ -1843,6 +1870,8 @@
       botones.push(`<button class="icon-btn" data-action="imprimir" data-idx="${idx}" title="Imprimir ticket">${PRINTER_ICON}</button>`);
       botones.push(`<button class="icon-btn trash" data-action="cancelar" data-idx="${idx}" title="Cancelar">${TRASH_ICON}</button>`);
     }
+    // El día completo se desbloquea con el botón de arriba; un horario, desde su fila.
+    if (it.tipo === 'bloqueo' && !it.allDay) botones.push(`<button class="icon-btn trash" data-action="desbloquear-horario" data-idx="${idx}" title="Desbloquear este horario">${TRASH_ICON}</button>`);
     const acciones = botones.length ? `<div class="row-actions">${botones.join('')}</div>` : '';
 
     const nuevoBadge = esNuevo ? '<span class="badge-nuevo">✨ Nuevo paciente</span>' : '';
@@ -1938,6 +1967,8 @@
       abrirAsignarFicha(idx);
     } else if (action === 'cancelar') {
       cancelarItem(item);
+    } else if (action === 'desbloquear-horario') {
+      desbloquearHorario(item);
     } else if (action === 'agregar-tel' || action === 'editar-tel') {
       abrirAgregarTelefonoInline(idx, action);
     } else if (action === 'guardar-tel') {
@@ -1983,6 +2014,9 @@
     window.open(`${base}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   }
 
+  // Si no se guardó, se dice: antes quedaba igual y parecía hecho.
+  const avisarSinGuardar = (err) => { if (err.message !== 'unauthorized') toast('No se pudo guardar. Revisá la conexión y probá de nuevo.'); };
+
   // Toggle manual del indicador verde/rojo (ver renderRow) — pensado para cuando
   // Ayelen se entera por teléfono/WhatsApp de que el paciente confirmó (o para
   // destildar si se equivocó). Actualización local sin refetch, mismo patrón que
@@ -1996,13 +2030,13 @@
     })
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
-        if (!res.success) return;
+        if (!res.success) { toast(res.message || 'No se pudo guardar.'); cargarAgenda(); return; }
         idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) return;
         agendaItems[idx] = { ...agendaItems[idx], confirmado: !!res.confirmado };
         renderAgenda();
         toast(res.confirmado ? '✅ Turno marcado como confirmado' : 'Turno marcado como sin confirmar');
       })
-      .catch((err) => { if (err.message !== 'unauthorized') { /* no-op, se puede reintentar */ } });
+      .catch(avisarSinGuardar);
   }
 
   function abrirAgregarTelefonoInline(idx, modo) {
@@ -2059,7 +2093,7 @@
     })
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
-        if (!res.success) return;
+        if (!res.success) { toast(res.message || 'No se pudo guardar.'); return; }
         inlineTelInstances.delete(idx);
         idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) { cargarResumenSidebar(); return; }
         // Parcheo local: no hace falta volver a pedir el día entero para una fila.
@@ -2069,7 +2103,7 @@
         cargarResumenSidebar();
         toast('✅ Cambios guardados');
       })
-      .catch((err) => { if (err.message !== 'unauthorized') { /* no-op, se puede reintentar */ } });
+      .catch(avisarSinGuardar);
   }
 
   // Cierra el editor inline sin tocar el backend ni agendaItems: como no se modificó
@@ -2112,7 +2146,7 @@
     })
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
-        if (!res.success) return;
+        if (!res.success) { toast(res.message || 'No se pudo guardar.'); return; }
         idx = agendaItems.findIndex((it) => it.id === item.id); if (idx === -1) { cargarResumenSidebar(); return; }
         // Parcheo local: no hace falta volver a pedir el día entero para una fila.
         agendaItems[idx] = { ...agendaItems[idx], dni: res.dni || '' };
@@ -2121,7 +2155,7 @@
         cargarResumenSidebar(); // la tarea "Agregar DNI" desaparece de la lista si ya se completó
         toast('✅ Cambios guardados');
       })
-      .catch((err) => { if (err.message !== 'unauthorized') { /* no-op, se puede reintentar */ } });
+      .catch(avisarSinGuardar);
   }
 
   function cancelarDniInline(idx) {
@@ -2209,7 +2243,9 @@
   document.getElementById('t-cancel').addEventListener('click', () => showOnly(null));
   document.getElementById('t-confirm').addEventListener('click', confirmarTurno);
 
+  let sobreElegido = null; // paciente elegido de la lista en "Nuevo sobreturno"
   function abrirTurno() {
+    sobreElegido = null;
     ['t-nombre', 't-apellido', 't-hora', 't-motivo'].forEach((id) => document.getElementById(id).value = '');
     itiTTelefono.setNumber('');
     setMsg('t-msg', '', '');
@@ -2223,21 +2259,24 @@
     const telefonoIngresado = document.getElementById('t-telefono').value.trim();
     const motivo = document.getElementById('t-motivo').value.trim();
 
-    if (!nombre || !motivo || !hora || !telefonoIngresado) {
-      setMsg('t-msg', 'Completá nombre, teléfono, hora y motivo.', 'error');
+    if (!nombre || !motivo || !hora) {
+      setMsg('t-msg', 'Completá nombre, hora y motivo.', 'error');
       return;
     }
-    if (!itiTTelefono.isValidNumber()) {
+    // Teléfono opcional, igual que en "Nuevo turno": si se escribe, tiene que ser válido.
+    if (telefonoIngresado && !itiTTelefono.isValidNumber()) {
       setMsg('t-msg', 'Ese teléfono no parece válido. Revisalo e intentá de nuevo.', 'error');
       return;
     }
-    const telefono = itiTTelefono.getNumber();
+    const telefono = telefonoIngresado ? itiTTelefono.getNumber() : '';
+    // Si después se cambió el nombre, ya no es la persona elegida.
+    const dni = sobreElegido && sobreElegido.nombre.trim() === `${nombre} ${apellido}`.trim() ? sobreElegido.dni.replace(/\D/g, '') : '';
 
     setMsg('t-msg', 'Guardando...', '');
     fetch('/api/gestion/crear-turno', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: gestionKey, date: currentDate, time: hora, nombre, apellido, telefono, motivo, sobreturno: true }),
+      body: JSON.stringify({ key: gestionKey, date: currentDate, time: hora, nombre, apellido, telefono, dni, motivo, sobreturno: true }),
     })
       .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
       .then((res) => {
@@ -2258,8 +2297,10 @@
 
   // ---------- Nuevo turno / Mover turno (calendario + horarios, igual que /turnos) ----------
   let mcYear, mcMonth, mcAvailability = {}, mcFecha = null, mcHora = null;
+  let mcMesListo = ''; // mes cuyos días ya se cargaron
   let mcMode = 'crear'; // 'crear' | 'mover'
-  let mcMoverContext = null; // { eventId, calendarId }
+  let mcMoverContext = null; // { eventId, calendarId, fecha, hora }
+  const esSuDiaMC = (fecha) => mcMode === 'mover' && !!mcMoverContext && mcMoverContext.fecha === fecha;
 
   document.getElementById('btn-nuevo-turno').addEventListener('click', abrirNuevoTurno);
   document.getElementById('mc-cancel').addEventListener('click', () => showOnly(null));
@@ -2276,7 +2317,7 @@
     document.getElementById('mc-slots-wrap').classList.add('hidden');
     document.getElementById('mc-form-wrap').classList.add('hidden');
     document.getElementById('mc-datos-paciente').classList.remove('hidden');
-    ['mc-nombre', 'mc-apellido', 'mc-dni', 'mc-motivo'].forEach((id) => document.getElementById(id).value = '');
+    ['mc-nombre', 'mc-apellido', 'mc-dni', 'mc-email', 'mc-motivo'].forEach((id) => document.getElementById(id).value = '');
     document.getElementById('mc-nuevo').checked = false;
     itiMcTelefono.setNumber('');
     document.getElementById('mc-title').textContent = 'Nuevo turno';
@@ -2288,13 +2329,12 @@
 
   function abrirMoverTurnoCalendario(item) {
     mcMode = 'mover';
-    mcMoverContext = { eventId: item.id, calendarId: item.calendarId };
     const fechaItem = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(item.start));
     const [y, m] = fechaItem.split('-').map(Number);
     mcYear = y; mcMonth = m;
+    // Abre con su día y su hora ya elegidos: así se corrige el nombre o el motivo sin mover el turno.
+    mcMoverContext = { eventId: item.id, calendarId: item.calendarId, fecha: fechaItem, hora: fmtHora(item.start) };
     mcFecha = null; mcHora = null;
-    document.getElementById('mc-slots-wrap').classList.add('hidden');
-    document.getElementById('mc-form-wrap').classList.add('hidden');
     document.getElementById('mc-datos-paciente').classList.add('hidden');
     // Nombre/apellido sí quedan editables al mover (para corregir un error de
     // tipeo), a diferencia de teléfono/"Paciente nuevo" (mc-datos-paciente), que
@@ -2308,6 +2348,7 @@
     setMsg('mc-msg', '', '');
     showOnly(panelTurnoCalendario);
     cargarMesMC();
+    seleccionarDiaMC(Number(fechaItem.slice(8)), mcMoverContext.hora);
   }
 
   function cambiarMesMC(delta) {
@@ -2322,22 +2363,26 @@
   }
 
   function cargarMesMC() {
+    mcMesListo = '';
     document.getElementById('mc-month-label').textContent = MESES[mcMonth - 1] + ' ' + mcYear;
     document.getElementById('mc-days').innerHTML = '<div class="loading-note">Cargando...</div>';
+    const mes = `${mcYear}-${mcMonth}`, sigue = () => mes === `${mcYear}-${mcMonth}`; // llegó tarde: ya se mira otro mes
+    mcAvailability = {};
     fetch(`/api/disponibilidad?year=${mcYear}&month=${mcMonth}`)
-      .then((r) => r.json())
-      .then((data) => { mcAvailability = data; renderMCDays(); })
-      .catch(() => { document.getElementById('mc-days').innerHTML = '<div class="loading-note">No se pudo cargar.</div>'; });
+      .then((r) => { if (!r.ok) throw new Error('sin-mes'); return r.json(); })
+      .then((data) => { if (!sigue()) return; mcAvailability = data; mcMesListo = mes; renderMCDays(); })
+      .catch(() => { if (sigue()) document.getElementById('mc-days').innerHTML = '<div class="loading-note">No se pudo cargar.</div>'; });
   }
 
   function renderMCDays() {
+    if (mcMesListo !== `${mcYear}-${mcMonth}`) return; // el mes todavía se está cargando
     const firstDow = new Date(mcYear, mcMonth - 1, 1).getDay();
     const daysInMonth = new Date(mcYear, mcMonth, 0).getDate();
     let html = '<div class="mc-grid">';
     for (let i = 0; i < firstDow; i++) html += '<div class="mc-cell"></div>';
     for (let d = 1; d <= daysInMonth; d++) {
-      const isAvailable = !!mcAvailability[d];
       const dateStr = `${mcYear}-${pad2(mcMonth)}-${pad2(d)}`;
+      const isAvailable = !!mcAvailability[d] || esSuDiaMC(dateStr);
       const isSelected = mcFecha === dateStr;
       const cls = ['mc-day', isAvailable && 'available', isSelected && 'selected'].filter(Boolean).join(' ');
       html += `<div class="mc-cell"><button type="button" class="${cls}" data-day="${d}" ${isAvailable ? '' : 'disabled'}>${d}</button></div>`;
@@ -2349,11 +2394,11 @@
     });
   }
 
-  function seleccionarDiaMC(dia) {
-    mcFecha = `${mcYear}-${pad2(mcMonth)}-${pad2(dia)}`;
-    mcHora = null;
+  function seleccionarDiaMC(dia, hora = null) {
+    const fecha = mcFecha = `${mcYear}-${pad2(mcMonth)}-${pad2(dia)}`;
+    mcHora = hora;
     renderMCDays();
-    document.getElementById('mc-form-wrap').classList.add('hidden');
+    document.getElementById('mc-form-wrap').classList.toggle('hidden', !hora);
 
     const wrap = document.getElementById('mc-slots-wrap');
     wrap.classList.remove('hidden');
@@ -2361,9 +2406,13 @@
     document.getElementById('mc-slots').innerHTML = '<span class="empty-day">Buscando horarios...</span>';
 
     fetch(`/api/disponibilidad?modo=dia&date=${mcFecha}`)
-      .then((r) => r.json())
-      .then((slots) => renderMCSlots(slots))
-      .catch(() => { document.getElementById('mc-slots').innerHTML = '<span class="empty-day">No se pudieron cargar los horarios.</span>'; });
+      .then((r) => { if (!r.ok) throw new Error('sin-horarios'); return r.json(); })
+      .then((slots) => {
+        if (fecha !== mcFecha) return; // llegó tarde: ya se eligió otro día
+        // El horario del propio turno figura ocupado (por él mismo): se suma para poder dejarlo donde está.
+        renderMCSlots(esSuDiaMC(fecha) ? [...new Set([...slots, mcMoverContext.hora])].sort() : slots);
+      })
+      .catch(() => { if (fecha === mcFecha) document.getElementById('mc-slots').innerHTML = '<span class="empty-day">No se pudieron cargar los horarios.</span>'; });
   }
 
   function renderMCSlots(slots) {
@@ -2398,7 +2447,8 @@
         setMsg('mc-msg', 'El nombre es obligatorio.', 'error');
         return;
       }
-      setMsg('mc-msg', 'Moviendo...', '');
+      const seMovio = mcFecha !== mcMoverContext.fecha || mcHora !== mcMoverContext.hora;
+      setMsg('mc-msg', 'Guardando...', '');
       fetch('/api/gestion/evento', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2409,7 +2459,7 @@
           setMsg('mc-msg', res.message, res.success ? 'ok' : 'error');
           if (res.success) {
             showOnly(null);
-            toast('✅ Turno reprogramado correctamente');
+            toast(seMovio ? '✅ Turno reprogramado correctamente' : '✅ Cambios guardados');
             const itemTicket = {
               id: mcMoverContext.eventId, calendarId: mcMoverContext.calendarId,
               title: `${aTituloCase(nombreMover)} ${aTituloCase(apellidoMover)}`.trim(), start: `${mcFecha}T${mcHora}:00-03:00`,
@@ -2417,12 +2467,12 @@
             };
             if (currentView === 'busqueda') {
               ejecutarBusqueda();
-              ofrecerImprimir(itemTicket);
+              if (seMovio) ofrecerImprimir(itemTicket);
             } else {
               currentDate = mcFecha;
               dateInput.value = currentDate;
               updateTodayBtn();
-              cargarAgenda().then(() => { resaltarEvento(mcMoverContext.eventId, mcMoverContext.calendarId); ofrecerImprimir(itemTicket); });
+              cargarAgenda().then(() => { resaltarEvento(mcMoverContext.eventId, mcMoverContext.calendarId); if (seMovio) ofrecerImprimir(itemTicket); });
             }
           }
         })
@@ -2542,6 +2592,25 @@
     cargarAgenda();
   });
 
+  function desbloquearHorario(item) {
+    confirmDialog({
+      title: 'Desbloquear horario',
+      message: `¿Desbloquear de ${fmtHora(item.start)} a ${fmtHora(item.end)}?`,
+      confirmLabel: 'Desbloquear',
+      cancelLabel: 'Cancelar',
+    }).then((ok) => {
+      if (!ok) return;
+      fetch('/api/gestion/bloqueos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: gestionKey, accion: 'desbloquear-horario', id: item.id }),
+      })
+        .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
+        .then((res) => { toast(res.success ? '✅ Horario desbloqueado' : (res.message || 'No se pudo desbloquear.')); cargarAgenda(); })
+        .catch(avisarSinGuardar);
+    });
+  }
+
   // ---------- Bloquear / desbloquear día completo ----------
   let bFechaBloqueada = null;
 
@@ -2561,8 +2630,8 @@
           body: JSON.stringify({ key: gestionKey, accion: 'desbloquear', date: currentDate }),
         })
           .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
-          .then(() => cargarAgenda())
-          .catch(() => {});
+          .then((res) => { if (!res.success) toast(res.message || 'No se pudo desbloquear.'); cargarAgenda(); })
+          .catch(avisarSinGuardar);
       });
     } else {
       document.getElementById('b-fecha').value = currentDate;
@@ -2678,7 +2747,12 @@
       })
         .then((r) => { if (r.status === 401) { onUnauthorized(); throw new Error('unauthorized'); } return r.json(); })
         .then((res) => {
-          if (!res.success) return;
+          if (!res.success) {
+            // Lo más común: otra persona ya lo canceló. Se vuelve a pedir para no dejar una fila vieja.
+            toast(res.message || 'No se pudo eliminar.');
+            if (currentView === 'busqueda') ejecutarBusqueda(); else if (currentView === 'dia') cargarAgenda();
+            return;
+          }
           toast('✅ Turno eliminado correctamente');
           if (currentView === 'dia') {
             const idx = agendaItems.findIndex((it) => it.id === item.id && it.calendarId === item.calendarId);
@@ -2691,7 +2765,7 @@
             cargarSemana();
           }
         })
-        .catch((err) => { if (err.message !== 'unauthorized') { /* no-op, se puede reintentar */ } });
+        .catch(avisarSinGuardar);
     });
   }
 
@@ -3055,7 +3129,8 @@
     if (!data || (!data.telefono && !data.dni)) return;
     // Si mientras tanto se siguió escribiendo el nombre, estos datos son de otra persona.
     const mismoNombre = () => nombreCompleto === `${document.getElementById(nombreId).value.trim()} ${document.getElementById(apellidoId).value.trim()}`.trim();
-    if (!mismoNombre()) return;
+    // Y si el formulario ya se cerró, o se está editando un turno (ahí no hay teléfono ni DNI), no se pregunta nada.
+    if (!mismoNombre() || !telInput.offsetParent) return;
     const telefonoFinal = !telInput.value.trim() ? (data.telefono || null) : null;
     const dniFinal = dniInput && !dniInput.value.trim() ? (data.dni || null) : null;
     if (!telefonoFinal && !dniFinal) return;
@@ -3101,7 +3176,9 @@
       document.getElementById(nombreId).value = partes.shift() || '';
       document.getElementById(apellidoId).value = partes.join(' ');
       // Al elegir otra persona no pueden quedar el teléfono ni el DNI de la elegida antes.
-      const telEl = document.getElementById(telefonoId), dniEl = document.getElementById('mc-dni');
+      const telEl = document.getElementById(telefonoId), dniEl = nombreId === 'mc-nombre' ? document.getElementById('mc-dni') : null;
+      // El sobreturno no tiene campo de DNI: se guarda el del paciente elegido para que el turno quede en su ficha.
+      if (!dniEl) sobreElegido = { nombre: p.nombre, dni: p.dni || '' };
       if (puesto.telefono && telEl.value === puesto.telefono) iti.setNumber('');
       if (puesto.dni && dniEl && dniEl.value === puesto.dni) dniEl.value = '';
       setNumeroAutocompletado(iti, p.telefono, p.telefonoVerificado);
@@ -3309,7 +3386,9 @@
     const overlayAbierto = !confirmOverlay.classList.contains('hidden') || !tasksModalOverlay.classList.contains('hidden');
     const editandoTelefono = !!agendaEl.querySelector('.inline-tel-wrap'); // el editor a la vista (teléfono o DNI)
     const activo = document.activeElement;
-    const inputActivo = !!activo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activo.tagName);
+    // La fecha y el buscador vacío no cuentan: el cursor queda ahí después de usarlos y la agenda dejaba de actualizarse.
+    const sinUso = !!activo && (activo === dateInput || ((activo === searchInput || activo === searchInputMobile) && !activo.value));
+    const inputActivo = !!activo && !sinUso && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activo.tagName);
     return panelAbierto || overlayAbierto || editandoTelefono || inputActivo;
   }
 
@@ -3330,7 +3409,8 @@
 
   setInterval(() => {
     if (!gestionKey || haySesionOcupada()) return;
-    refrescarAgendaSilencioso();
+    if (todayStr() !== diaVisto) pasarAlDiaNuevo();
+    else refrescarAgendaSilencioso();
     cargarResumenSidebar();
   }, 60000);
 

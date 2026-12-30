@@ -27,13 +27,26 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, message: 'Método no permitido.' });
   }
 
-  const { key, date, motivo, accion, horaInicio, horaFin, modo } = req.body;
+  const { key, date, motivo, accion, horaInicio, horaFin, modo, id } = req.body;
 
   if (!isValidGestionKey(key)) {
     return res.status(401).json({ success: false, message: 'No autorizado.' });
   }
 
   try {
+    // Un horario puntual (la fila bloqueada de la agenda), por su id.
+    if (accion === 'desbloquear-horario') {
+      if (!id) return res.status(400).json({ success: false, message: 'Falta el bloqueo.' });
+      if (agendaPrimariaActiva()) {
+        const r = await escribirAgendaRpc('consultorio_agenda_borrar_bloqueo', { id, clase: 'bloqueo' });
+        if (!r.ok) return res.status(200).json({ success: false, message: 'Ese horario ya no estaba bloqueado.' });
+        await borrarEspejos(r.eventos || []);
+      } else {
+        await getCalendarClient().events.delete({ calendarId: CALENDAR_ID, eventId: id });
+        await espejarTurnosBestEffort();
+      }
+      return res.status(200).json({ success: true, message: 'Horario desbloqueado.' });
+    }
     if (agendaPrimariaActiva()) {
       if (modo === 'horario') {
         const start = toArgDate(date, horaInicio), end = toArgDate(date, horaFin);

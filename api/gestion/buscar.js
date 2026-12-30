@@ -14,6 +14,7 @@ import { leerFichaSupabase } from '../../lib/fichaDesdeSupabase.js';
 import { leerAgendaRpc, eventosAgenda } from '../../lib/agendaSupabase.js';
 import { palabrasNombre } from '../../lib/identidadTurno.js';
 import { buscarVinculos } from '../../lib/vinculosFicha.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 const MESES_RANGO = 6;
 const TTL_DNI_FICHA_TAREAS = 2 * 60 * 1000;
@@ -54,7 +55,8 @@ export function buscadorDeTurnos(q) {
 // autocompletado de pacientes en vivo (?modo=pacientes) y la lista de tareas
 // inteligente del sidebar (?modo=tareas) comparten ruta para no pasarnos del
 // límite de funciones serverless del plan gratuito.
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (!isValidGestionKey(req.query.key)) {
     return res.status(401).json({ error: 'unauthorized' });
   }

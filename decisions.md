@@ -352,7 +352,7 @@ directamente, que era el objetivo. Se cambió a dos opciones:
 - **Criterio único de "celda con dato real"**: `esCeldaConDatoReal()` en `lib/pacientesSheet.js` — descarta vacío, checkbox desmarcado (`false`) y los strings `'FALSE'/'TRUE'` que deja la validación de casilla aplicada por error a columnas de texto (contaminación documentada en `celdaTextoLimpia`). Un `true` (checkbox marcado) SÍ es un dato real.
 - **`primeraFilaLibre()` nunca devuelve una fila fuera del rango**: antes devolvía `18 + filas.length` (podía ser 2001, fuera de J18:M2000) cuando ninguna fila "parecía vacía" por la contaminación — la traba de seguridad (`confirmarFilaLibre`) entonces tiraba "La fila 2001 ya tiene datos cargados" y el alta quedaba bloqueado para siempre. Ahora devuelve `null` y los call sites muestran un mensaje claro. `confirmarFilaLibre()` además valida que la fila esté dentro de 18..2000.
 - **Las filas fantasma se pueden limpiar de verdad** con el utilitario `limpiar-filas-fantasma-una-vez` (rama `chore/utilitarios-migracion`, `values.batchClear`, dry-run por default) — solo filas sin ningún dato real y con strings `'FALSE'/'TRUE'`; nunca toca checkboxes desmarcados ni datos reales.
-- **No revertir el criterio estricto de "4 columnas sin dato real"** del fix de Karen Schneider (2026-08-20): una fila con datos reales pero fecha vacía sigue contando como ocupada. El cambio de 2026-08-24 solo agrega el filtro de contaminación encima.
+- **No revertir el criterio estricto de "4 columnas sin dato real"** del fix del 2026-08-20: una fila con datos reales pero fecha vacía sigue contando como ocupada. El cambio de 2026-08-24 solo agrega el filtro de contaminación encima.
 
 ## Autosave tipo Google Sheets en movimientos/prestaciones (2026-08-25)
 

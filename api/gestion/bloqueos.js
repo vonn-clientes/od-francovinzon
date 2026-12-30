@@ -5,6 +5,7 @@ import {
 import { avisarFallo } from '../../lib/alertas.js';
 import { espejarTurnosBestEffort } from '../../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, eventosAgenda } from '../../lib/agendaSupabase.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 // La base responde "ok, sin id" cuando ya había algún bloqueo en ese rango, aunque cubra solo una parte
 // (y entonces no bloquea nada más). Solo está hecho si uno de los que había lo cubre entero.
@@ -22,7 +23,8 @@ function nextDayStr(dateStr) {
 // Bloquear/desbloquear un día completo y bloquear un horario puntual comparten ruta
 // (distinguidos por `modo`) para no pasarnos del límite de funciones serverless del
 // plan gratuito de Vercel (fusiona lo que antes eran bloqueo-dia.js + bloquear-horario.js).
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Método no permitido.' });
   }

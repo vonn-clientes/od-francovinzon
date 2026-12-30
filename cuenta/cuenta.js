@@ -629,7 +629,7 @@
     if (VER) { toast(soloMira); return; }
     // Al cerrar sesión, este celular deja de recibir los avisos de la cuenta.
     try { const s = await (await navigator.serviceWorker?.getRegistration('/cuenta/'))?.pushManager?.getSubscription(); if (s) { await pedir('avisos-sacar', { endpoint: s.endpoint }); await s.unsubscribe(); } } catch { /* sin avisos */ }
-    const r = await pedir('salir'); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
+    const r = await pedir('salir', { todo: true }); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
 
   // ---------- Foto de perfil ----------
   function hojaFoto(p, error) {

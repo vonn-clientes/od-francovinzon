@@ -42,6 +42,7 @@ import { listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { resumenUso } from '../../lib/usoApp.js';
 import { tocaVolver } from '../../lib/tocaVolver.js';
 import { sugerirTurnoCompartido, claveCompartido } from '../../lib/turnoCompartido.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 // Config de solo-lectura que también necesita /pacientes y /gestion (listas
 // desplegables, radios, plantilla de WhatsApp) — no son datos sensibles, así que
@@ -59,7 +60,8 @@ async function conError(fn, req, res) {
   }
 }
 
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   try {
     const key = req.method === 'GET' ? req.query.key : req.body.key;
     const recurso = req.method === 'GET' ? req.query.recurso : req.body.recurso;
@@ -1691,7 +1693,7 @@ async function getSinFicha(req, res) {
       turnosPasados: 0, ultimaVisita: '', proximoTurno: t.start,
     });
   }
-  // Turnos compartidos ("Agostina y Benja Schulman"): los ya resueltos se ocultan; el resto
+  // Turnos compartidos ("Martina y Benja Ejemplo"): los ya resueltos se ocultan; el resto
   // lleva una sugerencia por persona para confirmarlos con un toque.
   const resueltos = new Set(((await getConfig('turnosCompartidos', [])) || []).map((t) => t.clave));
   const fichasLista = [...fichasPorId.values()];

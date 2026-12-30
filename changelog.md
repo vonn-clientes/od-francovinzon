@@ -544,7 +544,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-12 — Obra social: causa raíz de las filas falsas + bug crítico de arranque
 
-- **Causa raíz de las filas "FALSE"/vacías en la tabla de prestaciones**: escaneando los 206 pacientes reales, 30 tenían ~1983 filas cada uno con `tratamiento: "FALSE"` — un checkbox de Sheets mal aplicado (probablemente una plantilla vieja) sobre la columna Tratamiento, que devuelve el string `"FALSE"` en celdas sin completar. Fix genérico en `api/gestion/pacientes.js` (`celdaTextoLimpia()`): descarta cualquier valor booleano/`'TRUE'`/`'FALSE'` de Tratamiento y Código antes de decidir si una fila tiene datos reales. Confirmado contra un paciente real afectado ("Alvaro Drozdov"): antes del fix, 1983 filas falsas; después, tabla limpia.
+- **Causa raíz de las filas "FALSE"/vacías en la tabla de prestaciones**: escaneando los 206 pacientes reales, 30 tenían ~1983 filas cada uno con `tratamiento: "FALSE"` — un checkbox de Sheets mal aplicado (probablemente una plantilla vieja) sobre la columna Tratamiento, que devuelve el string `"FALSE"` en celdas sin completar. Fix genérico en `api/gestion/pacientes.js` (`celdaTextoLimpia()`): descarta cualquier valor booleano/`'TRUE'`/`'FALSE'` de Tratamiento y Código antes de decidir si una fila tiene datos reales. Confirmado contra un paciente real afectado ("un paciente"): antes del fix, 1983 filas falsas; después, tabla limpia.
 - Confirmados de punta a punta contra ese mismo paciente real: la vista de obra social se abre separada de la ficha (ya no apilada debajo), y el checkbox de "Autorizado" se tilda/destilda con un clic sin abrir el form de edición.
 - **Fix crítico: la app no arrancaba al recargar con una sesión ya logueada** (quedaba trabada en "Cargando pacientes…" para siempre). `arrancar()` se llamaba de forma síncrona con `gestionKey` ya en `sessionStorage`, antes de que el script terminara de declarar `patientListEl`/`duplicadosTimer` — temporal dead zone, `ReferenceError` real confirmado en consola. Fix: `queueMicrotask(arrancar)` en vez de la llamada directa. Bug preexistente de una vuelta anterior, no relacionado con el pedido de esta vuelta — encontrado por accidente al recargar para probar el fix de arriba.
 
@@ -725,7 +725,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-06 (undécima vuelta) — migración de motivo corrida en producción, bug de reversión encontrado y corregido en la misma vuelta
 
-- Se disparó `migrar-motivo-titulo.js` contra producción: 45 eventos migrados en ambos calendarios. Caso puntual "Axel Martin (se le salio brackets)" confirmado: título limpio + `Motivo: se le salio brackets`. **3 de los 45 quedaron mal** (patrón viejo `"Turnos (Nombre)"` de Apps Script, no `"Nombre (motivo)"` — el regex los interpretó al revés y dejó "Turnos" de título con el nombre real del paciente en `Motivo:`). Se agregó un modo de reversión puntual por `eventId` al mismo script, se corrió una vez, se confirmaron los 3 corregidos, y se borró el script del repo (de vuelta a 11/12 funciones serverless).
+- Se disparó `migrar-motivo-titulo.js` contra producción: 45 eventos migrados en ambos calendarios. Caso puntual "Nombre Apellido (se le salio brackets)" confirmado: título limpio + `Motivo: se le salio brackets`. **3 de los 45 quedaron mal** (patrón viejo `"Turnos (Nombre)"` de Apps Script, no `"Nombre (motivo)"` — el regex los interpretó al revés y dejó "Turnos" de título con el nombre real del paciente en `Motivo:`). Se agregó un modo de reversión puntual por `eventId` al mismo script, se corrió una vez, se confirmaron los 3 corregidos, y se borró el script del repo (de vuelta a 11/12 funciones serverless).
 
 ## 2026-08-06 (décima vuelta) — 5 arreglos en `/gestion`: ícono, sidebar, auto-refresh, bug de "Reorganizar turnos" y migración de motivo
 
@@ -733,7 +733,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-06 (décima vuelta) — fix: autocompletar teléfono mostraba España en vez de Argentina
 
-- `buscar.js?modo=telefono` y `?modo=pacientes` ahora también devuelven `telefonoVerificado`; el autocompletado en "Nuevo turno"/"Nuevo sobreturno" (`setNumeroAutocompletado()`) antepone "+" solo si el teléfono está verificado, igual que ya hacía "Editar tel." — antes le anteponía "+" a ciegas a números legados sin código de país, y `+3442641639` se confundía con España. Probado en vivo: paciente con teléfono legado (`3442641639`, sin verificar) autocompleta correcto como 🇦🇷 +54, y uno verificado (`5493442641639`) también.
+- `buscar.js?modo=telefono` y `?modo=pacientes` ahora también devuelven `telefonoVerificado`; el autocompletado en "Nuevo turno"/"Nuevo sobreturno" (`setNumeroAutocompletado()`) antepone "+" solo si el teléfono está verificado, igual que ya hacía "Editar tel." — antes le anteponía "+" a ciegas a números legados sin código de país, y `+344XXXXXXX` se confundía con España. Probado en vivo: paciente con teléfono legado (`344XXXXXXX`, sin verificar) autocompleta correcto como 🇦🇷 +54, y uno verificado (`549344XXXXXXX`) también.
 
 ## 2026-08-06 (novena vuelta) — pantalla de confirmación de `/turnos`: resaltado, calendario, animaciones y confeti
 
@@ -892,9 +892,7 @@ dry-run por default; corre con ?dryRun=0 en tandas ?maxFichas=/?offset=). Se sac
 código apenas se confirme (regla del proyecto).
 
 **Resultado de la pasada retroactiva (EJECUTADA 2026-08-25, con el CRON_SECRET)**: la
-pasada real marcó como confirmados **~120 turnos** en todo el historial (Pamela Barral,
-Maria Eugenia Galotto, Mariano Ibarra, Noe Gallay, Marta Grassetti, Gonzalo Gimenez,
-Evelyn Sanchez, Celia Rovetta, etc.). Corrida por tandas (maxFichas/offset) para no
+pasada real marcó como confirmados **~120 turnos** en todo el historial. Corrida por tandas (maxFichas/offset) para no
 agotar la cuota de lectura de Google compartida con el consultorio. **Verificación de
 control**: pasada de idempotencia en dry-run sobre las 198 fichas → 145 con movimientos,
 **0 turnos pendientes** (todo lo que correspondía quedó confirmado; la regla no pisa
@@ -937,8 +935,8 @@ sin píldora; si no, redondeo de turnosAsistidos/turnosPasados.
 
 **Ejecución en producción (2026-08-25, con CRON_SECRET)**: recálculo completo por tandas
 (?maxFichas=40&offset=) sobre las **204 fichas** (204/204, una tanda topó con cuota de
-lectura de Google y se reintentó). Verificado en planilla (muestreo): Pamela Barral 2/2,
-Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo actualizado.
+lectura de Google y se reintentó). Verificado en planilla por
+muestreo. Queda el cron diario de 5:30 para mantenerlo actualizado.
 
 
 ## 2026-10-24 — Fix: `escrituraPrimariaActiva()` sin argumento siempre daba false
@@ -993,8 +991,8 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - `api/gestion/turnos-dia.js`: con `?cumples=1` (y un solo día) agrega `cumple: { edad }` a los turnos con ficha confirmada por DNI, leyendo la fecha de nacimiento de la ficha en Supabase (`lib/cumples.js`). Sin el parámetro no cambia nada. 29/2 se festeja el 28/2 en años no bisiestos. Sigue en 12/12 funciones.
 
 ## 2026-11-26 — /admin "Pacientes sin ficha": turnos compartidos y asignaciones que no se guardaban
-- Turnos con varias personas en el nombre ("Agostina y Benja Schulman"): `lib/turnoCompartido.js` separa los nombres y sugiere la ficha de cada uno (mismo teléfono + apellido + nombre que empieza igual). En /admin aparece "Turno de 2 personas" con botón "Vincular a las 2 fichas"; se guarda en la config `turnosCompartidos` (recurso POST `turno-compartido`) y deja de figurar sin ficha. No se toca el turno ni la agenda.
-- Candidatas: `getSinFicha` suma las fichas de Supabase que no tienen fila en consolidados (antes no aparecían, p. ej. Benjamin Schulman).
+- Turnos con varias personas en el nombre ("Ana y Beto Ejemplo"): `lib/turnoCompartido.js` separa los nombres y sugiere la ficha de cada uno (mismo teléfono + apellido + nombre que empieza igual). En /admin aparece "Turno de 2 personas" con botón "Vincular a las 2 fichas"; se guarda en la config `turnosCompartidos` (recurso POST `turno-compartido`) y deja de figurar sin ficha. No se toca el turno ni la agenda.
+- Candidatas: `getSinFicha` suma las fichas de Supabase que no tienen fila en consolidados (antes no aparecían).
 - Asignar ficha a una persona sin DNI actualizaba la fila propia de la ficha (el RPC buscaba primero por ficha_id) y la persona seguía "sin ficha" aunque /admin decía OK. Ahora se manda el `id` exacto de la fila y se verifica después de guardar. Requiere la función de `supabase/consolidados_upsert_por_id.sql`.
 - Tareas de /gestion: un feriado marcado "Sí, se atiende" (marcador `feriado_atendido`) aparecía como "Reorganizar turnos" porque con la agenda en Supabase el marcador llega como `__tipo` y no en la descripción (caso 7/12/2026, 14 turnos). `buscar.js` ahora lo reconoce.
 

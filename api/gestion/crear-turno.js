@@ -16,8 +16,10 @@ import { upsertPacienteConsolidado } from '../../lib/pacientesConsolidados.js';
 import { confirmarTurnoPuntualSiMovimiento } from '../../lib/confirmarTurnosPorMovimiento.js';
 import { espejarTurnosBestEffort } from '../../lib/espejoTurnos.js';
 import { agendaPrimariaActiva, escribirAgendaRpc } from '../../lib/agendaSupabase.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Método no permitido.' });
   }

@@ -1582,7 +1582,7 @@
   function escapeHtmlAdmin(str) {
     const d = document.createElement('div');
     d.textContent = str;
-    return d.innerHTML;
+    return d.innerHTML.replace(/"/g, '&quot;'); // también va dentro de atributos
   }
   document.getElementById('dash-pacientes-toggle').addEventListener('click', async (e) => {
     const wrap = document.getElementById('dash-pacientes-wrap');
@@ -1907,7 +1907,7 @@
       document.getElementById('h-sobreturno').value = h.sobreturnoMinutes;
 
       document.querySelector('#b-tabla tbody').innerHTML = h.bloqueos.map((b) =>
-        `<tr><td>${b.fecha}</td><td>${b.diaCompleto ? 'Día completo' : `${b.horaInicio}-${b.horaFin}`}</td><td>${b.motivo}</td>` +
+        `<tr><td>${b.fecha}</td><td>${b.diaCompleto ? 'Día completo' : `${b.horaInicio}-${b.horaFin}`}</td><td>${esc(b.motivo)}</td>` +
         `<td><button class="btn btn-outline" data-desbloquear="${b.id}" style="padding:5px 10px;font-size:11px;">Quitar</button></td></tr>`
       ).join('') || '<tr><td colspan="4">Sin bloqueos próximos.</td></tr>';
     } catch (e) {
@@ -2105,7 +2105,7 @@
       const filtrados = todos.filter((p) => `${p.nombre} ${p.apellido}`.toLowerCase().includes(qn)).slice(0, 25);
       document.getElementById('p-resultados').innerHTML = filtrados.map((p) => `
         <div class="patient-row">
-          <div><div class="nombre">${p.nombre} ${p.apellido}</div><div class="dni">DNI ${p.dni || '—'}</div></div>
+          <div><div class="nombre">${esc(p.nombre)} ${esc(p.apellido)}</div><div class="dni">DNI ${esc(p.dni || '—')}</div></div>
           <div class="row-actions">
             <a class="btn btn-outline" style="padding:6px 10px;font-size:11.5px;text-decoration:none;" href="/pacientes" target="_blank">Abrir en /pacientes</a>
             <a class="btn btn-outline" style="padding:6px 10px;font-size:11.5px;text-decoration:none;" href="/api/gestion/admin?recurso=export-ficha&id=${p.id}&key=${encodeURIComponent(adminKey)}">Ficha (PDF)</a>
@@ -2217,7 +2217,7 @@
       document.getElementById('act-lista').innerHTML = eventos.map((ev) => `
         <div class="activity-item">
           <span class="fecha">${new Date(ev.fecha).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</span>
-          <span><span class="tipo">${ETIQUETA_ACTIVIDAD[ev.tipo] || ev.tipo}</span> — ${ev.detalle} <span style="color:var(--muted);">(${ev.actor})</span></span>
+          <span><span class="tipo">${ETIQUETA_ACTIVIDAD[ev.tipo] || esc(ev.tipo)}</span> — ${esc(ev.detalle)} <span style="color:var(--muted);">(${esc(ev.actor)})</span></span>
         </div>
       `).join('') || '<p class="hint">Sin actividad registrada todavía.</p>';
     } catch (e) {
@@ -2237,7 +2237,7 @@
       document.getElementById('mon-alertas').innerHTML = (m.alertasRecientes || []).map((a) => `
         <div class="activity-item">
           <span class="fecha">${new Date(a.fecha).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</span>
-          <span><span class="tipo">${a.endpoint}</span> — ${a.mensaje}</span>
+          <span><span class="tipo">${esc(a.endpoint)}</span> — ${esc(a.mensaje)}</span>
         </div>
       `).join('') || '<p class="hint">Sin alertas recientes.</p>';
     } catch (e) {

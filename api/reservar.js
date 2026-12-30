@@ -3,7 +3,7 @@ import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, SLOT_MINUTES, TIME_ZONE,
   toArgDate, eventBounds, crearTurno, formatArgDay, formatArgTime,
   extraerTelefono, extraerMotivo, extraerEsNuevoPaciente, extraerConfirmado, escribirConfirmado,
-  extraerConfirmacionSolicitada, extraerCodigoCorto, asegurarCodigoCorto, extraerDni, extraerEmail, generarCodigoCorto,
+  extraerConfirmacionSolicitada, extraerCodigoCorto, asegurarCodigoCorto, extraerDni, generarCodigoCorto,
   telefonoParaWhatsApp,
 } from '../lib/googleCalendar.js';
 import { avisarFallo } from '../lib/alertas.js';
@@ -56,7 +56,6 @@ async function handler(req, res) {
   if (accion === 'mover') return moverPropio(req, res);
   if (accion === 'obtener') return obtenerPropio(req, res);
   if (accion === 'confirmar') return confirmarPropio(req, res);
-  if (accion === 'buscar-email') return buscarEmailGuardado(req, res);
 
   if (accion === 'opciones-mover') return opcionesMover(req, res);
 
@@ -147,56 +146,6 @@ async function espejarEventoActualizado(turno, cambios) {
   } catch (e) { console.error('No se pudo actualizar espejo de Calendar:', e?.message || e); }
 }
 
-// Email condicional (ver el pedido): si ya hay un email guardado de un turno
-// anterior con el mismo DNI+teléfono, /turnos no vuelve a pedirlo. Búsqueda por
-// texto (`q`) del DNI en los dos calendarios, sin límite de fecha (mismo criterio
-// que resolverCodigoCorto), confirmando DNI Y teléfono exactos antes de devolver
-// nada — `q` es difusa, podría traer falsos positivos.
-async function buscarEmailGuardado(req, res) {
-  try {
-    const { dni, telefono } = req.body;
-    const dniNorm = String(dni || '').replace(/\D/g, '');
-    if (!dniNorm || /^(\d)\1*$/.test(dniNorm) || !telefono) return res.status(200).json({ email: null });
-
-    if (agendaPrimariaActiva()) {
-      const filas = await leerAgendaRpc('consultorio_agenda_buscar_por_dni', { p_dni: dniNorm }, { timeoutMs: 2200 });
-      if (filas !== null) {
-        const candidatos = Array.isArray(filas) ? filas : (filas?.turnos || []);
-        const telNorm = normalizarComparacionTelefono(telefono);
-        const turno = candidatos.find((t) => String(t.dni || '').replace(/\D/g, '') === dniNorm
-          && normalizarComparacionTelefono(t.telefono || '') === telNorm && t.email);
-        return res.status(200).json({ email: turno?.email || null });
-      }
-    }
-
-    const calendar = getCalendarClient();
-    const [principal, principalPuntos, sobreturnos] = await Promise.all([
-      conReintentos(() => calendar.events.list({ calendarId: CALENDAR_ID, q: dniNorm, maxResults: 50, singleEvents: true })),
-      conReintentos(() => calendar.events.list({ calendarId: CALENDAR_ID, q: formatearDniConPuntos(dniNorm), maxResults: 50, singleEvents: true })),
-      conReintentos(() => calendar.events.list({ calendarId: SOBRETURNOS_CALENDAR_ID, q: dniNorm, maxResults: 50, singleEvents: true })),
-    ]);
-    const candidatos = [...(principal.data.items || []), ...(principalPuntos.data.items || []), ...(sobreturnos.data.items || [])];
-
-    for (const ev of candidatos) {
-      const desc = ev.description || '';
-      if (extraerDni(desc).replace(/\D/g, '') !== dniNorm) continue;
-      if (extraerTelefono(desc) !== telefono && normalizarComparacionTelefono(extraerTelefono(desc)) !== normalizarComparacionTelefono(telefono)) continue;
-      const email = extraerEmail(desc);
-      if (email) return res.status(200).json({ email });
-    }
-    res.status(200).json({ email: null });
-  } catch (err) {
-    console.error(err);
-    res.status(200).json({ email: null }); // nunca bloquear el formulario de /turnos por esto
-  }
-}
-
-// Últimos 10 dígitos, para que un teléfono guardado con o sin código de país siga
-// matcheando (mismo criterio que normalizarTelefonoMapeo en lib/pacientesSheet.js).
-function normalizarComparacionTelefono(tel) {
-  return (tel || '').replace(/\D/g, '').slice(-10);
-}
-
 // Punto de entrada del QR del ticket térmico (ver gestion/index.html): dado un
 // eventId, devuelve nombre/fecha/hora para que /turnos pueda mostrar "Tu turno" y
 // habilitar Cambiar día y horario / Cancelar sin haber pasado por la reserva en esa
@@ -268,13 +217,17 @@ async function obtenerPropio(req, res) {
 async function resolverCodigoCorto(req, res) {
   const codigo = (req.query.codigo || '').toString().trim().toUpperCase();
   if (!codigo) return paginaLinkInvalido(res);
+  // Los códigos que no existen se cuentan por conexión: quien prueba muchos seguidos deja de recibir respuesta un rato.
+  const FRENO = [ipDe(req), 'codigo', 30, 10 * 60000];
+  if (frenar(...FRENO, false)) return paginaLinkInvalido(res, 429);
+  const noExiste = () => { frenar(...FRENO); return paginaLinkInvalido(res); };
 
   try {
     if (agendaPrimariaActiva()) {
       const encontrado = await leerAgendaRpc('consultorio_agenda_por_codigo', { p_codigo: codigo }, { timeoutMs: 2200 });
       if (encontrado !== null) {
         const row = Array.isArray(encontrado) ? encontrado[0] : encontrado;
-        if (!row) return paginaLinkInvalido(res);
+        if (!row) return noExiste();
         if (req.query.confirmar) {
           const ua = String(req.headers['user-agent'] || '');
           const esRobot = req.method === 'HEAD' || /bot|crawl|spider|preview|whatsapp|facebookexternalhit|slack|telegram|embedly|curl|wget|python|node-fetch/i.test(ua);
@@ -308,7 +261,7 @@ async function resolverCodigoCorto(req, res) {
       ...(sobreturnos.data.items || []).map((ev) => ({ ev, calendarId: SOBRETURNOS_CALENDAR_ID })),
     ];
     const match = candidatos.find(({ ev }) => ev.status !== 'cancelled' && extraerCodigoCorto(ev.description) === codigo);
-    if (!match) return paginaLinkInvalido(res);
+    if (!match) return noExiste();
 
     // Link de confirmación (/c/CODIGO): al abrirlo el turno queda confirmado, sin tocar
     // ningún botón. Los "robots" que arman la vista previa del link (WhatsApp, etc.) NO
@@ -391,15 +344,15 @@ ${ESTILO_PAGINA}</head>
 // Página simple (sin depender de ningún archivo estático) para un código corto
 // inválido o vencido (turno cancelado, o alguien tipeó mal el link) — mismo número de
 // WhatsApp del consultorio que usa el resto del sitio.
-function paginaLinkInvalido(res) {
+function paginaLinkInvalido(res, estado = 404) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.status(404).send(`<!doctype html>
+  res.status(estado).send(`<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Link no válido | Franco Vinzón Odontólogo</title>
 ${ESTILO_PAGINA}</head>
 <body><main>
-  <h1>Este link ya no sirve</h1>
-  <p>Puede que el turno esté cancelado. Escribinos y te ayudamos.</p>
+  <h1>${estado === 429 ? 'Probá en unos minutos' : 'Este link ya no sirve'}</h1>
+  <p>${estado === 429 ? 'Hubo muchos intentos seguidos. También podés escribirnos.' : 'Puede que el turno esté cancelado. Escribinos y te ayudamos.'}</p>
   <a class="btn" href="https://wa.me/5403442457764">Escribirnos por WhatsApp</a>
 </main></body></html>`);
 }

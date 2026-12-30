@@ -1865,7 +1865,7 @@ async function movimientoAgregar(req, res) {
   // protegidos por el fix de primeraFilaLibre() sin necesitar migración.
   if (!id || !fecha || !String(fecha).trim()) return res.status(400).json({ success: false, message: 'Falta fecha.' });
 
-  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...proximo }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
+  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...proximo, ...(req.body.idNuevo ? { idNuevo: String(req.body.idNuevo) } : {}) }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
 
   const sheets = getPacientesSheetsClient();
   let fila;

@@ -158,3 +158,19 @@ test('el saldo anterior suma a la deuda y queda marcado; cambiarle el motivo le 
   const editar = (tratamiento) => aplicarAccion(f, 'movimiento-editar', { idRegistro: m.id, fecha: m.fecha, tratamiento, debe: 110000, haber: 110000 }, { ahora }).ficha.movimientos[0].saldoAnterior;
   assert.equal(editar(m.tratamiento), true); assert.equal(editar('Restauración en 36'), undefined);
 });
+
+test('las piezas y el precio no se confunden con un teléfono', () => {
+  assert.equal(sinIdentidad('rest 26 27 36 37 120000 pago todo', {}), 'rest 26 27 36 37 120000 pago todo');
+  for (const t of ['3442 123456', '11 2345 6789', '54 9 3442 67 00 70', '3442-15-123456', '+54 11 2345 6789']) assert.equal(sinIdentidad(t, {}), '[teléfono]', t);
+});
+test('la deuda de antes lleva su moneda', () => {
+  const r = validar({ ...completa, trabajos: [], costo: 0, saldoAnterior: true, deudaAnterior: 200, monedaDeudaAnterior: 'USD', pagos: pago(100000) });
+  assert.equal(r.monedaDeudaAnterior, 'USD'); assert.equal(r.deudaAnterior, 200);
+});
+test('movimiento a mano: reintentar no duplica, sin negativos ni fechas futuras', () => {
+  const b = { idNuevo: 'c'.repeat(32), fecha: '21/12/2026', tratamiento: 'Limpieza', debe: 50000, haber: 0 }, agregar = (f, x = {}) => aplicarAccion(f, 'movimiento-agregar', { ...b, ...x }, { ahora }).ficha;
+  const f = agregar(agregar(vacia()), { debe: 60000 });
+  assert.equal(f.movimientos.length, 1); assert.equal(f.financiero.saldo, '$60.000,00');
+  assert.throws(() => agregar(vacia(), { haber: -5000 }), /negativo/);
+  assert.throws(() => agregar(vacia(), { fecha: '21/12/2062' }), /futura/);
+});

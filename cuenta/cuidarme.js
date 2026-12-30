@@ -82,6 +82,8 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
   }
   // ---------- Compartir en Instagram: la racha, la muela ganada, el nivel de un juego o una foto con marco ----------
   const marco = window.Marco({ h, boton, I, toast, chico });
+  const album = window.Album({ h, boton, I, toast, chico, clave: () => clave, kit: marco.kit });
+  document.addEventListener?.('album-cerrado', () => redibujar());
   const compartirRacha = () => { const r = racha(); marco.logro({ dibujo: window.Esmalte.imagen(), grande: `${r} días`, chico: 'cepillándome sin parar' }); };
   const compartirMuela = (t, d) => marco.logro({ dibujo: window.Esmalte.imagen(), grande: `Muela ${t}`, chico: `por ${d} días de racha` });
   function tarjetaCepillo() {
@@ -199,7 +201,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     if (!bib) { leer().then((b) => b && redibujar()); }
     // Sin plan, primero se invita a armarlo; con el plan hecho, adelante va lo de todos los días.
     const cosas = h('div', { cls: 'grupo' }, filaCepillo(), filaPreguntas());
-    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), marco.tarjeta(), cosas, lecturas()));
+    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), !soloMira && album.tarjeta(['ortodoncia', 'alineadores'].includes(D.resumen?.momento)), marco.tarjeta(), cosas, lecturas()));
   }
-  return { usar, borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
+  return { usar, borrarTodo, borrarAlbum: album.borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
 };

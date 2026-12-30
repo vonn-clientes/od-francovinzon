@@ -84,17 +84,18 @@ window.Marco = ({ h, boton, I, toast, chico = () => false }) => {
         h('p', { cls: 't-nota' }, nene ? 'La imagen queda en este teléfono.' : puede ? `Elegí Instagram y después Historia. Al tocar se copia ${USUARIO}: pegalo en tu historia para etiquetarnos.` : `Subila a tu historia y etiquetanos: ${USUARIO}`)));
     dlg.addEventListener('close', () => { dlg.remove(); }); document.body.append(dlg); dlg.showModal(); pintar(); document.fonts?.ready.then(pintar);
   }
-  async function usar(archivo) {
-    if (!archivo) return; const u = URL.createObjectURL(archivo);
-    try { const [i, l] = await Promise.all([imagen(u), traerLogos()]), k = Math.min(1, 2200 / Math.max(i.naturalWidth, i.naturalHeight)), c = h('canvas', { width: String(Math.round(i.naturalWidth * k)), height: String(Math.round(i.naturalHeight * k)) }); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); abrir(c, l); } catch { toast('No pudimos abrir esa foto. Probá con otra.'); }
-    URL.revokeObjectURL(u);
-  }
-  const pedir = (camara) => { const i = h('input', { type: 'file', accept: 'image/*', ...(camara ? { capture: 'user' } : {}), on: { change: () => { usar(i.files[0]); i.remove(); } } }); i.hidden = true; document.querySelector('.mf-in')?.remove(); i.className = 'mf-in'; document.body.append(i); i.click(); }; // en la página, no suelto: el iPhone puede perder el aviso de que ya hay foto
+  // Una foto del teléfono, a un tamaño que cualquier celular puede mover.
+  async function achicar(archivo) { const u = URL.createObjectURL(archivo); try { const i = await imagen(u), k = Math.min(1, 2200 / Math.max(i.naturalWidth, i.naturalHeight)), c = h('canvas', { width: String(Math.round(i.naturalWidth * k)), height: String(Math.round(i.naturalHeight * k)) }); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(u); } }
+  async function usar(archivo) { if (!archivo) return; try { const [c, l] = await Promise.all([achicar(archivo), traerLogos()]); abrir(c, l); } catch { toast('No pudimos abrir esa foto. Probá con otra.'); } }
+  const pedir = (camara) => elegir(camara, usar);
+  const elegir = (camara, con) => { const i = h('input', { type: 'file', accept: 'image/*', ...(camara ? { capture: 'user' } : {}), on: { change: () => { con(i.files[0]); i.remove(); } } }); i.hidden = true; document.querySelector('.mf-in')?.remove(); i.className = 'mf-in'; document.body.append(i); i.click(); }; // en la página, no suelto: el iPhone puede perder el aviso de que ya hay foto
   const tactil = matchMedia('(pointer: coarse)').matches;
   const tarjeta = (t = 'Tu sonrisa, en tu historia', s = 'Sacate una foto en el espejo o en el consultorio. Le ponemos el marco.') => h('section', { cls: 'mf-tarjeta' }, h('div', { cls: 'mf-mini', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('h2', {}, chico() ? 'Una foto con marco' : t), h('p', {}, s), h('div', { cls: 'mf-dos' }, tactil && boton('btn', [I('camara'), 'Sacar foto'], () => pedir(true)), boton(tactil ? 'btn otra' : 'btn', tactil ? 'Elegir una' : 'Elegir una foto', () => pedir(false))));
   // Un logro: `dibujo` puede ser un canvas (la muela) o un SVG en texto (el dibujo de un juego).
   async function logro({ dibujo, grande, chico: abajo, lado = 720 }) {
     try { const d = typeof dibujo === 'string' ? await imagen(`data:image/svg+xml,${encodeURIComponent(dibujo.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" '))}`) : dibujo; abrir(d || (await imagen('/assets/app/icono-512.png')), await traerLogos(), { grande, chico: abajo, lado }); } catch { toast('No se pudo armar la imagen. Probá de nuevo.'); }
   }
-  return { tarjeta, pedir, logro };
+  // Lo que usa el álbum (cuenta/album.js) para dibujar con la misma estética.
+  const kit = { W, H, FONDOS, degrade, logo, foto, alambre, pieza, texto, usuario, estrellas, traerLogos, imagen, achicar, elegir, copiar: () => navigator.clipboard?.writeText(USUARIO).catch(() => {}), L, USUARIO, ORO, NAVY };
+  return { tarjeta, pedir, logro, kit };
 };

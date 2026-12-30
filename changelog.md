@@ -7,6 +7,7 @@
 
 ## 2026-12-30 — Mi Consultorio: la app que acompaña
 - **Para compartir en Instagram** (`cuenta/marco.js`): foto con cuatro marcos del consultorio, y la racha, la muela ganada o el nivel de un juego como imagen de historia (1080 × 1920), siempre con @od.francovinzon. Se arma en el teléfono; la foto no se sube. Una web no puede abrir la historia sola: usa el menú de compartir. Lo de un chico solo se guarda.
+- **Mis alineadores** (`cuenta/alineadores.js`, en Inicio): por cuál va, el turno del próximo cambio y el reloj de "Me los saqué para comer", con un aviso a los 45 minutos (`supabase/alineadores.sql`; el reloj de avisos pasa a correr hasta la 1). Cada cambio se hace en el consultorio: la app nunca le dice que pase al siguiente. La página de alineadores y Lucía dicen lo mismo.
 - **El álbum de la sonrisa** (`cuenta/album.js`): una foto por mes con fecha, cómo la ve y qué nota; la nueva se acomoda sobre la anterior. Antes y ahora con barra, collage (Antes y ahora, Tira, Mosaico, Camino) y video armado en el teléfono. Todo en IndexedDB, por persona, sin subir nada: no se borra al cerrar sesión, sí al eliminar la cuenta.
 - **Usuario de Instagram** en Cuenta, opcional: queda en `cuentas.datos.app.instagram`, sin pasar a la ficha ni a los paneles.
 - **La voz de Lucía guía el cepillado** (`cuenta/voz/01.mp3` a `17.mp3`, en `cuenta/esmalte.js`): la primera vez se presenta y recién ahí arranca el reloj.

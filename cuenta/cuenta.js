@@ -544,7 +544,7 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
       h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
@@ -589,7 +589,7 @@
 
   // dibujar() sin mover la pantalla.
   const quieto = (arriba) => { if (!yo || !datos) return; const y = scrollY; dibujar(); scrollTo(0, arriba ? 0 : y); };
-  const cuidar = window.Cuidarme({ h, boton, I, hoja, cerrar, toast, redibujar: quieto, lucia: abrirLucia, sacar: () => (datos?.online ? sacar() : open(WA)), soloMira: !!VER });
+  const cuidar = window.Cuidarme({ h, boton, I, hoja, cerrar, toast, redibujar: quieto, lucia: abrirLucia, sacar: () => (datos?.online ? sacar() : open(WA)), soloMira: !!VER, pedir: (...a) => pedirAdentro(...a), avisa: () => avisosOn() });
 
   function agregar(nombre) {
     const sigue = async (r) => {

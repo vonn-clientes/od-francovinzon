@@ -2,7 +2,7 @@
 // el cepillo nuevo, las preguntas para Franco y las lecturas.
 // PRIVACIDAD: las respuestas del paciente quedan SOLO en su teléfono (localStorage). No van al servidor, ni a la ficha, ni a Lucía.
 // Los textos salen de /cuenta/consejos.json, que solo trae lo que ya se puede publicar (lo que falta aprobar no está ahí).
-window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, soloMira }) => {
+window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, soloMira, pedir, avisa }) => {
   const DIA = 864e5, SITIO = 'https://odfrancovinzon.vonn.com.ar/cuenta/';
   const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
   const mas = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10), entre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DIA);
@@ -83,6 +83,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
   // ---------- Compartir en Instagram: la racha, la muela ganada, el nivel de un juego o una foto con marco ----------
   const marco = window.Marco({ h, boton, I, toast, chico });
   const album = window.Album({ h, boton, I, toast, chico, clave: () => clave, kit: marco.kit });
+  const alineadores = window.Alineadores({ h, boton, I, hoja, cerrar, toast, redibujar: () => redibujar(), sacar, soloMira, estado: () => E, guardar, datos: () => D, quien: () => P, hoy, pedir, avisa });
   document.addEventListener?.('album-cerrado', () => redibujar());
   const compartirRacha = () => { const r = racha(); marco.logro({ dibujo: window.Esmalte.imagen(), grande: `${r} días`, chico: 'cepillándome sin parar' }); };
   const compartirMuela = (t, d) => marco.logro({ dibujo: window.Esmalte.imagen(), grande: `Muela ${t}`, chico: `por ${d} días de racha` });
@@ -107,7 +108,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     if (!menor()) q.push(['fuma', vos('¿Fumás?', `¿${n} fuma?`), [['No', 0], ['Sí', 1]]]);
     return q;
   }
-  const TENGO = () => [['protesis', 'Prótesis'], ['implante', 'Implante'], ['corona', 'Corona o puente'], ['placa', 'Placa de descanso'], ['mal_aliento', 'Mal aliento'], ['boca_seca', 'Boca seca'], ['deporte', vos('Hago deporte', 'Hace deporte')], ['diabetes', 'Diabetes'], ['embarazo', 'Embarazo']].filter(([k]) => (chico() ? ['deporte'] : D.grupo === 'joven' ? ['placa', 'mal_aliento', 'deporte', 'corona', 'diabetes'] : ['protesis', 'implante', 'corona', 'placa', 'mal_aliento', 'boca_seca', 'deporte', 'diabetes', 'embarazo']).includes(k));
+  const TENGO = () => [['protesis', 'Prótesis'], ['implante', 'Implante'], ['alineadores', 'Alineadores'], ['corona', 'Corona o puente'], ['placa', 'Placa de descanso'], ['mal_aliento', 'Mal aliento'], ['boca_seca', 'Boca seca'], ['deporte', vos('Hago deporte', 'Hace deporte')], ['diabetes', 'Diabetes'], ['embarazo', 'Embarazo']].filter(([k]) => (chico() ? ['deporte'] : D.grupo === 'joven' ? ['alineadores', 'placa', 'mal_aliento', 'deporte', 'corona', 'diabetes'] : ['protesis', 'implante', 'alineadores', 'corona', 'placa', 'mal_aliento', 'boca_seca', 'deporte', 'diabetes', 'embarazo']).includes(k));
   function test() {
     const q = preguntas(), r = {}, total = q.length + 1; let i = 0;
     const ver = () => {
@@ -201,7 +202,8 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     if (!bib) { leer().then((b) => b && redibujar()); }
     // Sin plan, primero se invita a armarlo; con el plan hecho, adelante va lo de todos los días.
     const cosas = h('div', { cls: 'grupo' }, filaCepillo(), filaPreguntas());
-    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), !soloMira && album.tarjeta(['ortodoncia', 'alineadores'].includes(D.resumen?.momento)), marco.tarjeta(), cosas, lecturas()));
+    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), !soloMira && album.tarjeta(['ortodoncia', 'alineadores'].some((k) => perfil().has(k))), marco.tarjeta(), cosas, lecturas()));
   }
-  return { usar, borrarTodo, borrarAlbum: album.borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
+  const tarjetaAlineadores = () => (perfil().has('alineadores') ? alineadores.tarjeta() : null);
+  return { tarjetaAlineadores, usar, borrarTodo, borrarAlbum: album.borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
 };

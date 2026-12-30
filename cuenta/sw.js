@@ -4,7 +4,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {}; try { d = e.data.json(); } catch { /* sin datos */ }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Mi Consultorio', {
-    body: d.texto || 'Tenés un recordatorio de tu turno.', icon: '/assets/app/icono-192.png', badge: '/assets/app/insignia-96.png', lang: 'es-AR', tag: d.abrir ? 'opinion' : `turno-${d.turno || ''}`, renotify: true, data: { turno: d.turno || '', abrir: d.abrir || '' },
+    body: d.texto || 'Tenés un recordatorio de tu turno.', icon: '/assets/app/icono-192.png', badge: '/assets/app/insignia-96.png', lang: 'es-AR', tag: d.abrir ? (d.abrir === 'opinar' ? 'opinion' : d.abrir) : `turno-${d.turno || ''}`, renotify: true, data: { turno: d.turno || '', abrir: d.abrir || '' },
     actions: d.abrir === 'opinar' ? [{ action: 'opinar', title: 'Opinar en Google' }] : d.confirmar ? [{ action: 'confirmar', title: 'Voy a ir' }, { action: 'cambiar', title: 'Cambiar' }] : [],
   }));
 });

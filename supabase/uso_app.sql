@@ -12,12 +12,16 @@ revoke all on consultorio.cuenta_uso, consultorio.ia_preguntas from public, anon
 insert into consultorio.cuenta_uso select id, (creada_en at time zone 'America/Argentina/Buenos_Aires')::date from consultorio.cuentas on conflict do nothing;
 insert into consultorio.cuenta_uso select id, (ultimo_ingreso at time zone 'America/Argentina/Buenos_Aires')::date from consultorio.cuentas where ultimo_ingreso is not null on conflict do nothing;
 
+-- Desde cuándo la usa como app instalada (abierta desde la pantalla de inicio). Vacío = solo la abrió en el navegador.
+alter table consultorio.cuentas add column if not exists app_desde timestamptz;
+
 create or replace function public.consultorio_uso_app(p jsonb)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date; n integer := least(greatest(coalesce((p->>'dias')::integer,30),7),365);
 begin
   if p->>'accion'='visto' then
     insert into consultorio.cuenta_uso(cuenta_id,dia) values ((p->>'id')::uuid,hoy) on conflict do nothing;
+    if (p->>'app')::boolean then update consultorio.cuentas set app_desde=now() where id=(p->>'id')::uuid and app_desde is null; end if;
     return jsonb_build_object('ok',true);
   elsif p->>'accion'='pregunta' then
     insert into consultorio.ia_preguntas as i (dia,canal,tema,cantidad) values (hoy,left(p->>'canal',20),left(p->>'tema',30),1) on conflict (dia,canal,tema) do update set cantidad=i.cantidad+1;
@@ -31,10 +35,19 @@ begin
       q as (select * from consultorio.ia_preguntas where dia > hoy-n)
       select jsonb_build_object('ok',true,'dias',n,
         'cuentas',(select count(*) from c),
+        -- Quiénes tienen cuenta: nombre, alta, último día que entraron y días de uso en 30. Sin mail, DNI ni contraseña.
+        'personas',coalesce((select jsonb_agg(jsonb_build_object('nombre',btrim(z.nombre||' '||z.apellido),'creada',(z.creada_en at time zone 'America/Argentina/Buenos_Aires')::date,
+            'ultimo',(select max(x.dia) from consultorio.cuenta_uso x where x.cuenta_id=z.id),
+            'dias30',(select count(*) from u where u.cuenta_id=z.id and u.dia > hoy-30),
+            'familiares',(select count(*) from consultorio.cuenta_personas f where f.cuenta_id=z.id),
+            'app',z.app_desde,
+            'avisos',exists(select 1 from consultorio.avisos_celular a where a.cuenta_id=z.id)) order by z.creada_en desc)
+          from (select * from c order by creada_en desc limit 300) z),'[]'::jsonb),
         'nuevas',(select count(*) from c where (creada_en at time zone 'America/Argentina/Buenos_Aires')::date > hoy-n),
         'hoy',(select count(*) from u where dia=hoy),
         'activos7',(select count(distinct cuenta_id) from u where dia > hoy-7),
         'activos30',(select count(distinct cuenta_id) from u where dia > hoy-30),
+        'conApp',(select count(*) from c where app_desde is not null),
         'conAvisos',(select count(distinct a.cuenta_id) from consultorio.avisos_celular a join c on c.id=a.cuenta_id),
         'porDia',(select jsonb_agg(jsonb_build_object('fecha',d::date,'cantidad',(select count(*) from u where u.dia=d::date)) order by d) from generate_series(hoy-29,hoy,interval '1 day') d),
         'canales',(select jsonb_object_agg(k.canal,jsonb_build_object(

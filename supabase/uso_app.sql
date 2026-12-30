@@ -3,6 +3,8 @@
 create table if not exists consultorio.cuenta_uso (
   cuenta_id uuid not null references consultorio.cuentas(id) on delete cascade, dia date not null, primary key (cuenta_id, dia)
 );
+-- Cuándo abrió la app desde el ícono por primera vez. Vacío: todavía no se sabe que la haya instalado.
+alter table consultorio.cuentas add column if not exists app_desde timestamptz;
 create index if not exists cuenta_uso_dia on consultorio.cuenta_uso (dia);
 create table if not exists consultorio.ia_preguntas (dia date not null, canal text not null, tema text not null, cantidad integer not null default 0, primary key (dia, canal, tema));
 alter table consultorio.cuenta_uso enable row level security;
@@ -18,6 +20,7 @@ declare hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
 begin
   if p->>'accion'='visto' then
     insert into consultorio.cuenta_uso(cuenta_id,dia) values ((p->>'id')::uuid,hoy) on conflict do nothing;
+    if p->>'app'='true' then update consultorio.cuentas set app_desde=now() where id=(p->>'id')::uuid and app_desde is null; end if;
     return jsonb_build_object('ok',true);
   elsif p->>'accion'='pregunta' then
     insert into consultorio.ia_preguntas as i (dia,canal,tema,cantidad) values (hoy,left(p->>'canal',20),left(p->>'tema',30),1) on conflict (dia,canal,tema) do update set cantidad=i.cantidad+1;

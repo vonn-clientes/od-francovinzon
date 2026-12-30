@@ -6,6 +6,7 @@
 
 
 ## 2026-12-30 — Mi Consultorio: la app que acompaña
+- **Juegos por niveles, sin último nivel** (`cuenta/juegos.js`, reglas en `cuenta/motor-juegos.js`, pruebas en `tests/juegos.test.js`): Cazá las manchas, Tríos, Ordená las pastas, Parejas y ¿Verdad o mito? (112 frases sacadas de los consejos publicados; no vuelven hasta haberlas visto todas). Cada nivel se arma solo a partir de su número. El avance queda en el teléfono.
 - **Estética nueva** (`cuenta/cuidarme.css`, `cuenta/esmalte.js`): Inicio con un cielo que cambia con la hora, una muela 3D que se gira con el dedo (WebGL sin librerías; si el celular no puede, queda el logo) y el alambre del logo que avanza de la última visita a la próxima.
 - **Cuidarme** (pestaña nueva, `cuenta/cuidarme.js`): plan con seis preguntas, consejo del día según la persona (sin IA), cepillado guiado (4 lados × afuera, adentro y donde se mastica, y la lengua), racha con muelas para coleccionar, cepillo nuevo cada tres meses, preguntas para Franco, lecturas y dos juegos (`cuenta/juegos.js`).
 - **Las respuestas y los cepillados quedan solo en el teléfono.** No van al servidor, ni a la ficha, ni a Lucía. Al cerrar sesión se borran.

@@ -189,7 +189,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     const todas = () => hoja('Todas las lecturas', null, h('div', { cls: 'grupo' }, [...propias, ...otras].map(una)));
     return h('section', { cls: 'bloque' }, h('div', { cls: 'tit-accion' }, h('h2', { cls: 't-titulo' }, 'Para leer en un minuto'), propias.length + otras.length > 3 && boton('enlace', 'Ver todas', todas)), h('div', { cls: 'grupo' }, propias.slice(0, 3).map(una)));
   }
-  const juegos = window.Juegos({ h, boton, I, hoja, cerrar, leerRecord: (k) => (E.rec || {})[k] || 0, ponerRecord: (k, v) => { E.rec = { ...E.rec, [k]: v }; guardar(); } });
+  const juegos = window.Juegos({ h, boton, I, redibujar, chico, leerRecord: (k) => (E.rec || {})[k] || 0, ponerRecord: (k, v) => { E.rec = { ...E.rec, [k]: v }; guardar(); } });
   function vista() {
     if (!bib) { leer().then((b) => b && redibujar()); }
     // Sin plan, primero se invita a armarlo; con el plan hecho, adelante va lo de todos los días.

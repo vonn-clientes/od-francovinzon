@@ -106,10 +106,10 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
   // con el cepillo parado. Los lados se nombran como en el espejo.
   const DIENTES = 120000, LENGUA = 20000, CARA = 10000, TOTAL = DIENTES + LENGUA, VEL = Math.max(1, Number(window.__rapido) || 1);
   const LADOS = [['Arriba,', 'a tu derecha', .85], ['Arriba,', 'a tu izquierda', -.75], ['Abajo,', 'a tu izquierda', -.85], ['Abajo,', 'a tu derecha', .95]];
-  const COMO = [['Por afuera, inclinado hacia la encía.', 'Por adentro, hasta la última muela.', 'Donde masticás.'], ['Por afuera, suave, sin apretar.', 'Por adentro. Adelante, con el cepillo parado.', 'Donde masticás.'], ['Por afuera, llegando bien a la encía.', 'Por adentro, despacito.', 'Donde masticás.'], ['Por afuera, movimientos cortos.', 'Por adentro. Adelante, con el cepillo parado.', 'Donde masticás. Falta poquito.']];
-  const CHICO = ['Por afuera. ¡A sacar las manchas!', 'Ahora por adentro.', 'Y donde masticás.'];
+  const COMO = [['El frente, inclinado hacia la encía.', 'La parte de atrás, hasta la última muela.', 'La superficie de las muelas.'], ['El frente, sin apretar.', 'La parte de atrás. En los de adelante, con el cepillo parado.', 'La superficie de las muelas.'], ['El frente, llegando a la encía.', 'La parte de atrás, hasta la última muela.', 'La superficie de las muelas.'], ['El frente, con movimientos cortos.', 'La parte de atrás. En los de adelante, con el cepillo parado.', 'La superficie de las muelas. Falta poquito.']];
+  const CHICO = ['El frente. ¡A sacar las manchas!', 'Ahora, la parte de atrás.', 'Y la superficie de las muelas.'];
   // La voz de Lucía: un archivo por indicación en /cuenta/voz/01.mp3… Hasta que estén cargados, suenan solo las campanitas.
-  // Orden: 01 bienvenida (la primera vez) · 02 arranque · 03 a 14 las doce caras · 15 lengua · 16 final · 17 buenas noches · 18 buen día.
+  // Orden: 01 bienvenida (la primera vez) · 02 a 13 las doce partes · 14 lengua · 15 final · 16 buenas noches · 17 buen día.
   const VOZ = 0; const voces = new Map(); let hablando = null;
   async function decirVoz(n, sigue) {
     if (!VOZ || !sonido) return; const k = String(n).padStart(2, '0');
@@ -130,8 +130,8 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
     const despierta = async (si) => { try { if (si) candado = await navigator.wakeLock?.request('screen'); else { await candado?.release(); candado = null; } } catch { /* sin permiso */ } };
     const dosLineas = (a, b, de) => { const x = document.createElement('div'); x.className = 'cr-entra'; x.style.setProperty('--de', `${de}px`); for (const t of [a, b]) { const s = document.createElement('span'); s.textContent = t; x.append(s); } q('.cr-lado').replaceChildren(x); };
     const decir = (n) => {
-      if (n === 12) { dosLineas('Ahora,', 'la lengua', 0); q('.cr-como').textContent = 'De atrás hacia adelante, suave.'; decirVoz(15); return; }
-      const i = Math.floor(n / 3), c = n % 3; if (!c) dosLineas(LADOS[i][0], LADOS[i][1], i === 0 || i === 3 ? 14 : -14); q('.cr-como').textContent = chico ? CHICO[c] : COMO[i][c]; if (n) decirVoz(n + 3);
+      if (n === 12) { dosLineas('Ahora,', 'la lengua', 0); q('.cr-como').textContent = 'Tres pasadas, de atrás hacia adelante.'; decirVoz(14); return; }
+      const i = Math.floor(n / 3), c = n % 3; if (!c) dosLineas(LADOS[i][0], LADOS[i][1], i === 0 || i === 3 ? 14 : -14); q('.cr-como').textContent = chico ? CHICO[c] : COMO[i][c]; if (n) decirVoz(n + 2);
     };
     function medir() {
       const t = ahora(), i = Math.min(3, Math.floor(t / 30000)), k = Math.min(1, (t - i * 30000) / 30000), paso = t >= DIENTES ? 12 : Math.floor(t / CARA);
@@ -152,16 +152,16 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
     const arrancar = () => { corre = true; desde = performance.now(); ultimo = 0; q('.cr-pausa').textContent = 'Pausar'; despierta(true); latido = requestAnimationFrame(bucle); };
     const pausar = () => { ido = ahora(); corre = false; cancelAnimationFrame(latido); q('.cr-pausa').textContent = 'Seguir'; despierta(false); callar(); };
     function terminar() {
-      ido = TOTAL; corre = false; fin = true; cancelAnimationFrame(latido); medir(); despierta(false); q('.cr-marca').style.display = 'none'; q('.cr-reloj').textContent = '¡Listo!'; callar(); decirVoz(16, esNoche() ? 17 : 18);
+      ido = TOTAL; corre = false; fin = true; cancelAnimationFrame(latido); medir(); despierta(false); q('.cr-marca').style.display = 'none'; q('.cr-reloj').textContent = '¡Listo!'; callar(); decirVoz(15, esNoche() ? 16 : 17);
       if (chico) dosLineas('¡Quedó brillante!', nombre ? `Muy bien, ${nombre}` : 'Muy bien', 0); else dosLineas('Dientes y lengua,', 'impecables', 0);
-      q('.cr-como').textContent = 'Escupí la espuma y listo.'; q('.cr-pausa').textContent = 'Volver'; nota(523, 659, 784, 1047); navigator.vibrate?.([40, 70, 40, 70, 90]); brillo = 1; giro -= 1.2; llevar(.42, .05, 1400); alTerminar?.(esNoche());
+      q('.cr-como').textContent = 'Escupí la pasta y no te enjuagues.'; q('.cr-pausa').textContent = 'Volver'; nota(523, 659, 784, 1047); navigator.vibrate?.([40, 70, 40, 70, 90]); brillo = 1; giro -= 1.2; llevar(.42, .05, 1400); alTerminar?.(esNoche());
     }
     const verSon = () => { const b = q('.cr-son'); b.replaceChildren(ico(sonido ? 'sonido' : 'mudo'), sonido ? 'Con sonido' : 'Sin sonido'); b.setAttribute('aria-pressed', String(sonido)); };
     const oculta = () => { if (document.hidden && corre) pausar(); };
     q('.cr-salir').append(ico('cerrar'), 'Salir'); q('.cr-salir').onclick = () => d.close(); verSon(); q('.cr-son').onclick = () => { sonido = !sonido; if (!sonido) callar(); verSon(); };
     q('.cr-pausa').onclick = () => (fin ? d.close() : corre ? pausar() : arrancar()); document.addEventListener('visibilitychange', oculta);
     d.addEventListener('close', () => { corre = false; callar(); cancelAnimationFrame(latido); cancelAnimationFrame(anim); despierta(false); document.removeEventListener('visibilitychange', oculta); densidad = plena(); brillo = 1; manchas = 0; giro = .42; cabeceo = 0; d.remove(); document.body.style.overflow = ''; alCerrar?.(fin); });
-    document.body.append(d); document.body.style.overflow = 'hidden'; d.showModal(); largos = llenos.map((p) => p.getTotalLength()); cancelAnimationFrame(anim); manchas = chico ? 1 : 0; brillo = .12; poner(q('.cr-lugar')); medir(); cuadro(); nota(659); decirVoz(primera ? 1 : 2, 3); q('.cr-lado').focus({ preventScroll: true }); arrancar();
+    document.body.append(d); document.body.style.overflow = 'hidden'; d.showModal(); largos = llenos.map((p) => p.getTotalLength()); cancelAnimationFrame(anim); manchas = chico ? 1 : 0; brillo = .12; poner(q('.cr-lugar')); medir(); cuadro(); nota(659); decirVoz(primera ? 1 : 2, primera ? 2 : 0); q('.cr-lado').focus({ preventScroll: true }); arrancar();
   }
   window.Esmalte = { mostrar, vestir, alambre, cepillar, luz, saludo, esNoche };
 })();

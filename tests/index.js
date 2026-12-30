@@ -28,6 +28,8 @@ import './nombreExtension.test.js';
 import './campanaCongelada.test.js';
 import './tratamientos.test.js';
 import './limpieza.test.js';
+import './urgencias.test.js';
+import './lucia.test.js';
 import './interpreteVisita.test.js';
 import './turnosOnline.test.js';
 import './seguridad.test.js';

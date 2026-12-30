@@ -119,6 +119,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
       pone('p01'); if (r.sangra > 0) pone('p10'); if (r.sensible > 0) pone('p09'); if (!l.includes('p10') && !l.includes('p09')) pone('p07');
       pone(['ortodoncia', 'corona', 'implante', 'adultos_mayores'].some((k) => t.has(k)) ? 'p04' : 'p05');
     }
+    if (!chico() && (r.fuma > 0 || r.toma === 'mate')) pone('p16');
     if (t.has('ortodoncia')) pone('p12', 'p06'); if (['protesis', 'placa', 'alineadores'].some((k) => t.has(k))) pone('p13'); if (t.has('deporte')) pone('p14'); if (t.has('mal_aliento')) pone('p15');
     return l.map((k) => bib?.p.find((x) => x.i === k)).filter(Boolean).slice(0, 6);
   }
@@ -148,7 +149,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
   }
   function pastas(p) {
     const l = (bib.s || []).filter((s) => s.c === p.i); if (!l.length) return null;
-    return [h('h3', { cls: 'sub' }, 'Cuáles podés buscar'), h('div', { cls: 'grupo pastas' }, l.map((s) => { const f = h('span', { cls: 'pa-f' }); if (fotoDe(s)) f.append(h('img', { src: fotoDe(s), alt: '', loading: 'lazy' })); else f.innerHTML = POMO; return h('div', { cls: 'pasta' }, f, h('span', { cls: 'cuerpo-fila' }, h('b', {}, s.n), h('span', { cls: 't-sec' }, [s.d, s.t].filter(Boolean).join(' · '))), boton('pa-g', [I('imagen'), 'Guardar'], (e) => guardarImagen(s, p, e.currentTarget), { 'aria-label': `Guardar la imagen de ${s.n}` })); })), h('p', { cls: 't-nota pr-n' }, 'Es solo una recomendación: el consultorio no las vende ni tiene acuerdo con las marcas. Si dudás, preguntale a Franco.')];
+    return [h('h3', { cls: 'sub' }, 'Cuáles podés buscar'), h('div', { cls: 'pastas' }, l.map((s) => { const f = h('span', { cls: 'pa-f' }); if (fotoDe(s)) f.append(h('img', { src: fotoDe(s), alt: '', loading: 'lazy' })); else f.innerHTML = POMO; return h('div', { cls: 'pasta' }, f, h('div', { cls: 'pa-p' }, h('span', { cls: 'cuerpo-fila' }, h('b', {}, s.n), h('span', { cls: 't-sec' }, [s.d, s.t].filter(Boolean).join(' · '))), boton('pa-g', [I('imagen'), 'Guardar'], (e) => guardarImagen(s, p, e.currentTarget), { 'aria-label': `Guardar la imagen de ${s.n}` }))); })), h('p', { cls: 't-nota pr-n' }, 'Es solo una recomendación: el consultorio no las vende ni tiene acuerdo con las marcas. Si dudás, preguntale a Franco.')];
   }
   function verProducto(p) {
     hoja(p.t, p.x, pastas(p), h('h3', { cls: 'sub' }, 'Qué mirar en el envase'), h('ul', { cls: 'grupo pr-l' }, p.b.map((x) => h('li', {}, I('listo'), h('span', {}, x[0].toUpperCase() + x.slice(1))))), p.e && h('p', { cls: 'pr-e' }, h('b', {}, 'Mejor evitar: '), p.e), p.m.length > 0 && h('p', { cls: 'pr-e' }, h('b', {}, 'Por ejemplo: '), `${p.m.join(', ')}.`), p.m.length > 0 && h('p', { cls: 't-nota pr-n' }, 'Son ejemplos, no publicidad: el consultorio no tiene acuerdo con ninguna marca. Si dudás, preguntale a Franco.'), boton('btn suave ancho', 'Preguntarle a Lucía', () => { cerrar(); lucia(`¿Me conviene usar esto? ${p.t}`); }));

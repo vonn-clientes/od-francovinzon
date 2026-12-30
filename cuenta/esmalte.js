@@ -108,14 +108,15 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
   const LADOS = [['Arriba,', 'a tu derecha', .85], ['Arriba,', 'a tu izquierda', -.75], ['Abajo,', 'a tu izquierda', -.85], ['Abajo,', 'a tu derecha', .95]];
   const COMO = [['El frente, inclinado hacia la encía.', 'La parte de atrás, hasta la última muela.', 'La superficie de las muelas.'], ['El frente, sin apretar.', 'La parte de atrás. En los de adelante, con el cepillo parado.', 'La superficie de las muelas.'], ['El frente, llegando a la encía.', 'La parte de atrás, hasta la última muela.', 'La superficie de las muelas.'], ['El frente, con movimientos cortos.', 'La parte de atrás. En los de adelante, con el cepillo parado.', 'La superficie de las muelas. Falta poquito.']];
   const CHICO = ['El frente. ¡A sacar las manchas!', 'Ahora, la parte de atrás.', 'Y la superficie de las muelas.'];
-  // La voz de Lucía: un archivo por indicación en /cuenta/voz/01.mp3… Hasta que estén cargados, suenan solo las campanitas.
+  // La voz de Lucía: un archivo por indicación en /cuenta/voz/01.mp3… Si uno no carga, queda la campanita.
   // Orden: 01 bienvenida (la primera vez) · 02 a 13 las doce partes · 14 lengua · 15 final · 16 buenas noches · 17 buen día.
-  const VOZ = 0; const voces = new Map(); let hablando = null;
+  const VOZ = 1, SALUDO = 5900; const voces = new Map(); let hablando = null;
+  let pedida = 0; const traerVoz = (k) => { if (!voces.has(k)) voces.set(k, fetch(`/cuenta/voz/${k}.mp3`).then((r) => { if (!r.ok) throw new Error('voz'); return r.arrayBuffer(); }).then((x) => audio.decodeAudioData(x))); return voces.get(k); };
   async function decirVoz(n, sigue) {
-    if (!VOZ || !sonido) return; const k = String(n).padStart(2, '0');
-    try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); if (!voces.has(k)) voces.set(k, fetch(`/cuenta/voz/${k}.mp3`).then((r) => r.arrayBuffer()).then((x) => audio.decodeAudioData(x))); const b = await voces.get(k); callar(); if (!sonido) return; hablando = audio.createBufferSource(); hablando.buffer = b; hablando.connect(audio.destination); if (sigue) hablando.onended = () => decirVoz(sigue); hablando.start(); } catch { voces.delete(k); }
+    if (!VOZ || !sonido) return; const k = String(n).padStart(2, '0'); pedida = n;
+    try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); const b = await traerVoz(k); if (n !== pedida) return; callar(); if (!sonido) return; hablando = audio.createBufferSource(); hablando.buffer = b; hablando.connect(audio.destination); if (sigue) hablando.onended = () => decirVoz(sigue); hablando.start(); } catch { voces.delete(k); }
   }
-  const callar = () => { if (hablando) { hablando.onended = null; try { hablando.stop(); } catch { /* ya terminó */ } hablando = null; } };
+  const callar = () => { pedida = 0; if (hablando) { hablando.onended = null; try { hablando.stop(); } catch { /* ya terminó */ } hablando = null; } };
   const ARC = [[6, 88], [92, 174], [186, 268], [272, 354]];
   const punto = (g) => { const a = g * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), n = 2 / 2.45; return [175 + 160 * Math.sign(c) * Math.abs(c) ** n, 165 - 150 * Math.sign(s) * Math.abs(s) ** n]; };
   const curva = ([a, b]) => { const l = []; for (let i = 0; i <= 48; i++) l.push(punto(a + (b - a) * i / 48).map((v) => v.toFixed(1)).join(' ')); return `M${l.join('L')}`; };
@@ -149,7 +150,7 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
       const r = medir(); if (!quieto && lentos < 90) { const L = Math.min(3, Math.floor(Math.max(0, lado) / 3)), adentro = lado < 12 && lado % 3 === 1 ? 2.6 : 0, arriba = lado < 12 && lado % 3 === 2, meta = lado === 12 ? .42 + Math.sin(t / 900) * .5 : LADOS[L][2] + adentro + Math.sin(t / 420) * .07; giro += (meta - giro) * .06; cabeceo += ((arriba ? .42 : L < 2 ? .16 : -.12) - cabeceo) * .06; cuadro(); }
       if (r >= TOTAL) terminar();
     }
-    const arrancar = () => { corre = true; desde = performance.now(); ultimo = 0; q('.cr-pausa').textContent = 'Pausar'; despierta(true); latido = requestAnimationFrame(bucle); };
+    const arrancar = () => { corre = true; if (!ido) decirVoz(2); desde = performance.now(); ultimo = 0; q('.cr-pausa').textContent = 'Pausar'; despierta(true); latido = requestAnimationFrame(bucle); };
     const pausar = () => { ido = ahora(); corre = false; cancelAnimationFrame(latido); q('.cr-pausa').textContent = 'Seguir'; despierta(false); callar(); };
     function terminar() {
       ido = TOTAL; corre = false; fin = true; cancelAnimationFrame(latido); medir(); despierta(false); q('.cr-marca').style.display = 'none'; q('.cr-reloj').textContent = '¡Listo!'; callar(); decirVoz(15, esNoche() ? 16 : 17);
@@ -161,7 +162,10 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
     q('.cr-salir').append(ico('cerrar'), 'Salir'); q('.cr-salir').onclick = () => d.close(); verSon(); q('.cr-son').onclick = () => { sonido = !sonido; if (!sonido) callar(); verSon(); };
     q('.cr-pausa').onclick = () => (fin ? d.close() : corre ? pausar() : arrancar()); document.addEventListener('visibilitychange', oculta);
     d.addEventListener('close', () => { corre = false; callar(); cancelAnimationFrame(latido); cancelAnimationFrame(anim); despierta(false); document.removeEventListener('visibilitychange', oculta); densidad = plena(); brillo = 1; manchas = 0; giro = .42; cabeceo = 0; d.remove(); document.body.style.overflow = ''; alCerrar?.(fin); });
-    document.body.append(d); document.body.style.overflow = 'hidden'; d.showModal(); largos = llenos.map((p) => p.getTotalLength()); cancelAnimationFrame(anim); manchas = chico ? 1 : 0; brillo = .12; poner(q('.cr-lugar')); medir(); cuadro(); nota(659); decirVoz(primera ? 1 : 2, primera ? 2 : 0); q('.cr-lado').focus({ preventScroll: true }); arrancar();
+    document.body.append(d); document.body.style.overflow = 'hidden'; d.showModal(); largos = llenos.map((p) => p.getTotalLength()); cancelAnimationFrame(anim); manchas = chico ? 1 : 0; brillo = .12; poner(q('.cr-lugar')); medir(); cuadro(); nota(659); q('.cr-lado').focus({ preventScroll: true });
+    // La primera vez, Lucía se presenta y recién ahí arranca el reloj. El resto de las frases se va trayendo mientras tanto.
+    if (primera && VOZ && sonido) { decirVoz(1); q('.cr-pausa').textContent = 'Empezar ya'; setTimeout(() => { if (d.open && !corre && !ido) arrancar(); }, SALUDO); } else arrancar();
+    if (VOZ && audio) for (let i = 1; i <= 17; i += 1) traerVoz(String(i).padStart(2, '0')).catch(() => voces.delete(String(i).padStart(2, '0')));
   }
   window.Esmalte = { mostrar, vestir, alambre, cepillar, luz, saludo, esNoche };
 })();

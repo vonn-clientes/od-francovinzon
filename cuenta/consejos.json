@@ -144,19 +144,23 @@
 {"i":"p07","t":"Pasta con flúor, desde 7 años","x":"Buscá en la caja entre 1350 y 1500 ppm de flúor. Es el dato que más importa para evitar caries.","p":["todos","caries","ortodoncia","adolescentes","adultos_mayores","boca_seca"],"b":["1350 a 1500 ppm de flúor","lo demás, a gusto"],"e":"Las que no dicen cuánto flúor tienen. Las de 5000 ppm, solo si Franco las indica.","m":[]},
 {"i":"p09","t":"Pasta para dientes sensibles","x":"Con nitrato de potasio, citrato de potasio o fluoruro de estaño. Se usa todos los días, y necesita constancia para hacer efecto.","p":["sensibilidad","blanqueamiento"],"b":["nitrato de potasio, citrato de potasio o fluoruro de estaño","con flúor","usarla de forma continua"],"e":"Esperar que arregle el dolor de un solo diente: eso es para un control.","m":[]},
 {"i":"p10","t":"Pasta para encías","x":"Acompaña una buena limpieza. Si las encías sangran seguido, primero el control: la pasta sola no resuelve la causa.","p":["encias"],"b":["con flúor","fluoruro de estaño o bicarbonato","usarla dos veces por día"],"e":"Cambiar la pasta y dejar pasar el sangrado.","m":[]},
+{"i":"p16","t":"Pasta blanqueadora","x":"Saca las manchas de mate, café, té o cigarrillo. No cambia el color natural del diente: para eso está el blanqueamiento, y lo ves con Franco.","p":["mate","fumador"],"b":["con flúor","que hable de manchas superficiales"],"e":"Las de carbón, el limón y los trucos caseros. Si te da sensibilidad, dejala.","m":[]},
 {"i":"p12","t":"Cera de ortodoncia","x":"Un pedacito sobre el bracket o el alambre que roza y se termina la molestia. Tené siempre una cajita.","p":["ortodoncia"],"b":["sabor neutro","secar el bracket antes de ponerla","cambiarla después de comer"],"e":"Dejarla como solución si algo pincha o se despegó: avisanos.","m":["GUM Cera de Ortodoncia sabor neutro"]},
 {"i":"p13","t":"Limpiador de prótesis y aparatos","x":"Tabletas que se disuelven en agua tibia. Complementan el cepillado de la prótesis, la contención o los alineadores.","p":["protesis","placa","alineadores","ortodoncia"],"b":["que diga para qué aparato sirve","respetar el tiempo del envase","enjuagar bien antes de volver a ponértelo"],"e":"Usarlas dentro de la boca. Agua caliente.","m":["Corega Tabs","Bucal Tac Tabletas efervescentes para ortodoncia"]},
 {"i":"p14","t":"Protector bucal deportivo","x":"El hecho a medida es el que mejor calza. Los que se ablandan en agua son una opción intermedia. Con brackets, preguntanos antes.","p":["deporte","adolescentes","ninos","ortodoncia"],"b":["que quede firme al abrir la boca","que te deje respirar y hablar","cambiarlo si está gastado o le creció la boca"],"e":"Los de talle único, que se mueven.","m":[]},
 {"i":"p15","t":"Limpiador de lengua","x":"Un raspador simple alcanza. Suave, de atrás hacia adelante, una vez por día.","p":["mal_aliento","todos"],"b":["borde redondeado","fácil de lavar"],"e":"Hacer fuerza.","m":[]}
 ],
 "s":[
-{"i":"parodontax-fluor","c":"p10","n":"Parodontax Flúor Extra Fresh","t":"90 g","d":"Encías que sangran"},
-{"i":"parodontax-complete","c":"p10","n":"Parodontax Complete Protection Extra Fresh","t":"126 g","d":"Encías que sangran"},
-{"i":"colgate-total-encias","c":"p10","n":"Colgate Total Encías Saludables","t":"90 g","d":"Cuidado de encías"},
-{"i":"sensodyne-rapido","c":"p09","n":"Sensodyne Rápido Alivio","t":"100 g","d":"Dientes sensibles"},
-{"i":"sensodyne-completa","c":"p09","n":"Sensodyne Protección Completa+","t":"90 g","d":"Dientes sensibles, todos los días"},
-{"i":"colgate-proalivio","c":"p09","n":"Colgate Sensitive Pro Alivio","t":"110 g","d":"Dientes sensibles"},
-{"i":"elmex-sensitive","c":"p09","n":"Elmex Sensitive","t":"110 g","d":"Dientes sensibles"},
-{"i":"sensodyne-original","c":"p07","n":"Sensodyne Original","t":"90 g","d":"Todos los días"},
-{"i":"colgate-total-encias-2","c":"p07","n":"Colgate Total Encías Saludables","t":"90 g","d":"Todos los días","foto_de":"colgate-total-encias"}
+{"i":"parodontax-fluor","c":"p10","n":"Parodontax Flúor Extra Fresh","t":"90 g","d":"Encías que sangran","foto":true},
+{"i":"colgate-total-encias","c":"p10","n":"Colgate Total Encías Saludables","t":"90 g","d":"Cuidado de encías","foto":true},
+{"i":"sensodyne-encias","c":"p10","n":"Sensodyne Sensibilidad & Encías","t":"100 g","d":"Encías y dientes sensibles"},
+{"i":"sensodyne-rapido","c":"p09","n":"Sensodyne Rápido Alivio","t":"100 g","d":"Dientes sensibles","foto":true},
+{"i":"colgate-proalivio","c":"p09","n":"Colgate Sensitive Pro Alivio","t":"110 g","d":"Dientes sensibles","foto":true},
+{"i":"bucaltac-hypersensitive","c":"p09","n":"Bucal Tac Hypersensitive","t":"100 g","d":"Dientes sensibles, en gel"},
+{"i":"colgate-anticaries","c":"p07","n":"Colgate Máxima Protección Anticaries","t":"90 g","d":"Todos los días"},
+{"i":"oralb-4en1","c":"p07","n":"Oral-B 4 en 1","t":"180 g","d":"Todos los días"},
+{"i":"odol-doble","c":"p07","n":"Odol Doble Protección","t":"90 g","d":"Todos los días"},
+{"i":"sensodyne-completa","c":"p16","n":"Sensodyne Protección Completa+","t":"90 g","d":"Manchas y dientes sensibles","foto":true},
+{"i":"oralb-3dwhite","c":"p16","n":"Oral-B 3D White","t":"140 g","d":"Manchas superficiales"},
+{"i":"colgate-sensitive-blanqueadora","c":"p16","n":"Colgate Sensitive Blanqueadora","t":"100 g","d":"Manchas y dientes sensibles"}
 ]}

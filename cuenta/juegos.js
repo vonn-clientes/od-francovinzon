@@ -1,6 +1,6 @@
 // Los juegos: cinco, por niveles y sin último nivel (las reglas están en motor-juegos.js). No piden datos: el avance queda en el teléfono.
-window.Juegos = ({ h, boton, I, leerRecord, ponerRecord, chico = () => false, redibujar = () => {} }) => {
-  const M = window.Motor, SITIO = 'https://odfrancovinzon.vonn.com.ar/cuenta/', espera = (ms) => new Promise((r) => setTimeout(r, ms)), vibra = (x) => navigator.vibrate?.(x);
+window.Juegos = ({ h, boton, I, leerRecord, ponerRecord, chico = () => false, redibujar = () => {}, compartir = () => {} }) => {
+  const M = window.Motor, espera = (ms) => new Promise((r) => setTimeout(r, ms)), vibra = (x) => navigator.vibrate?.(x);
   const nivel = (k) => leerRecord(`niv_${k}`) || 1, estrellas = (k) => leerRecord(`est_${k}`) || 0, vuelta = (k) => leerRecord(`int_${k}`) || 0;
   const s = (d, v = 60) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${d}</svg>`, pinta = (cls, svg) => { const x = h('span', { cls }); x.innerHTML = svg; return x; };
   const MANCHA = (c, casco) => s(`<path fill="${c}" d="M30 5c9 0 11 6 17 9s9 9 7 17 1 12-6 17-11 6-18 6-13-1-18-6-6-9-7-17 1-13 7-17 9-9 18-9z"/>${casco ? '<path d="M10 24C12 11 20 5 30 5s18 6 20 19c-12-5-28-5-40 0z" fill="#51657F"/><path d="M30 5v15" stroke="#8FA3BC" stroke-width="3"/>' : ''}<circle cx="22" cy="29" r="5" fill="#fff"/><circle cx="38" cy="29" r="5" fill="#fff"/><circle cx="23" cy="30" r="2.300" fill="#14243A"/><circle cx="37" cy="30" r="2.300" fill="#14243A"/><path d="M23 42c4-4 10-4 14 0" fill="none" stroke="#14243A" stroke-width="2.500" stroke-linecap="round"/>`);
@@ -47,7 +47,7 @@ window.Juegos = ({ h, boton, I, leerRecord, ponerRecord, chico = () => false, re
     if (e) { ponerRecord(`niv_${k}`, n + 1); ponerRecord(`est_${k}`, estrellas(k) + e); ponerRecord(`int_${k}`, 0); } else ponerRecord(`int_${k}`, vuelta(k) + 1);
     pantalla(k, `Nivel ${n}`, h('div', { cls: `jg-fin ${e ? 'gano' : ''}` }, e ? h('div', { cls: 'jg-est', role: 'img', 'aria-label': `${e} de 3 estrellas` }, [1, 2, 3].map((x) => pinta(x <= e ? 'si' : '', ESTRELLA))) : h('div', { cls: 'jg-dibujo' }, JUEGOS[k].i()), h('p', { cls: 'jg-nivel' }, e ? ['¡Nivel ', h('b', { cls: 'num' }, String(n)), ' listo!'] : 'Estuviste cerca'), h('p', { cls: 'jg-regla' }, detalle), e ? camino(n + 1) : null),
       boton('btn ancho', e ? `Ir al nivel ${n + 1}` : 'Probar de nuevo', () => (e && !REGLA[k](n + 1).filter(Boolean)[1] ? ARRANCA[k](n + 1) : portada(k))),
-      e && navigator.share && boton('btn suave ancho', 'Desafiar a alguien', () => navigator.share({ text: `Pasé el nivel ${n} de "${JUEGOS[k].t}". ¿Me alcanzás?\n${SITIO}` }).catch(() => {})), boton('btn plano ancho', 'Otros juegos', menu));
+      e && boton('btn suave ancho', [I('compartir'), 'Compartir'], () => compartir({ dibujo: JUEGOS[k].i().innerHTML, grande: `Nivel ${n}`, chico: `en ${JUEGOS[k].t.replace(/[¿?]/g, '')}. ¿Me alcanzás?`, lado: 470 })), boton('btn plano ancho', 'Otros juegos', menu));
     dlg.querySelector('.jg-cuerpo > .btn')?.focus({ preventScroll: true });
   }
   const tarjeta = (k) => boton(`juego j-${k}`, [h('span', { cls: 'jg-i' }, JUEGOS[k].i()), h('b', {}, JUEGOS[k].t), h('span', {}, estrellas(k) ? ['Nivel ', h('i', { cls: 'num' }, String(nivel(k))), pinta('jg-e', ESTRELLA), h('i', { cls: 'num' }, String(estrellas(k)))] : JUEGOS[k].s)], () => portada(k));

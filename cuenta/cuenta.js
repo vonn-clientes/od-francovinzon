@@ -544,7 +544,7 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
       h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
@@ -562,12 +562,16 @@
     if (r.ok) location.href = r.link + '&cuenta=1'; else cartel('Datos personales', r.message);
   }
   const filaAccion = (t, click, cls = '') => boton(`fila ${cls}`, [h('span', { cls: 'cuerpo-fila' }, t), !cls && I('chevron', 'chev')], click);
+  function cambiarInstagram() {
+    const c = campo('Tu usuario', { name: 'instagram', type: 'text', autocomplete: 'off', autocorrect: 'off', maxlength: '80', placeholder: '@usuario', value: yo.instagram ? `@${yo.instagram}` : '' });
+    hoja('Tu Instagram', null, formulario([c], 'Guardar', async (d) => { const r = await pedirAdentro('instagram', d); if (!r?.ok) return r; yo.instagram = r.instagram; cerrar(); dibujar(); toast(r.instagram ? 'Instagram guardado' : 'Instagram borrado'); return null; }));
+  }
   function verCuenta() {
     const p0 = yo.personas[0], otros = yo.personas.slice(1);
     return h('div', { cls: 'cuenta-g' },
       h('section', { cls: 'bloque perfil' }, h('div', { cls: 'grupo' }, boton('fila', [avatar(p0, 76), h('span', { cls: 'cuerpo-fila' }, h('span', { cls: 't-titulo', style: 'display:block' }, p0.completo), h('span', { cls: 't-sec' }, yo.email), h('span', { cls: 'cambia' }, p0.foto ? 'Cambiar foto' : 'Poner foto'))], () => hojaFoto(p0)))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Otras personas en tu cuenta'), h('div', { cls: `grupo${otros.length ? ' con-av' : ''}` }, otros.map((p) => boton('fila', [avatar(p, 30), h('span', { cls: 'cuerpo-fila una' }, p.completo), I('chevron', 'chev')], () => hojaPersona(p))), filaAccion(otros.length ? 'Agregar a otra persona' : 'Agregar a un hijo u otra persona', () => agregar(), 'marca'))),
-      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Tus datos'), h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), puedeAvisar() && filaAccion(avisosOn() ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (avisosOn() ? hojaAvisos() : activarAvisos(e.currentTarget))))),
+      h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Tus datos'), h('div', { cls: 'grupo' }, filaAccion('Datos personales', (e) => verDatos(p0, e.currentTarget)), boton('fila', [h('span', { cls: 'cuerpo-fila' }, 'Instagram', yo.instagram && h('span', { cls: 't-sec' }, `@${yo.instagram}`)), I('chevron', 'chev')], cambiarInstagram), puedeAvisar() && filaAccion(avisosOn() ? 'Recordatorios activados' : 'Activar recordatorios', (e) => (avisosOn() ? hojaAvisos() : activarAvisos(e.currentTarget))))),
       h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Ingreso'), h('div', { cls: 'grupo' }, filaAccion('Cambiar correo', cambiarCorreo), filaAccion('Cambiar contraseña', cambiarClave))),
       !ancha.matches && h('section', { cls: 'bloque' }, h('h2', { cls: 'sub' }, 'Ayuda'), h('div', { cls: 'grupo' }, filaLink('Escribir al consultorio', null, WA), !window.Instalar.enApp() && h('a', { cls: 'fila', href: '/' }, h('span', { cls: 'cuerpo-fila' }, 'Ir a la página principal'), I('chevron', 'chev')))),
       h('section', { cls: 'bloque' }, h('div', { cls: 'grupo' }, filaAccion('Cerrar sesión', salir, 'sesion'), filaAccion('Eliminar mi cuenta', borrar, 'rojo'))));

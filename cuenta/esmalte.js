@@ -80,6 +80,12 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
     cancelAnimationFrame(anim); if (quieto || !gl) { giro = a; cabeceo = b; cuadro(); return; }
     const g0 = giro, c0 = cabeceo, t0 = performance.now(), paso = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 4; giro = g0 + (a - g0) * e; cabeceo = c0 + (b - c0) * e; cuadro(); if (k < 1 && lienzo.isConnected) anim = requestAnimationFrame(paso); }; anim = requestAnimationFrame(paso);
   }
+  // La muela con la piel de ahora, como imagen fija: para compartir. Sin WebGL no hay (se usa el ícono).
+  function imagen(n = 900) {
+    preparar(); if (!gl) return null; const antes = [lienzo.width, lienzo.height, giro, cabeceo, brillo, manchas]; giro = .42; cabeceo = .05; brillo = 1; manchas = 0; lienzo.width = lienzo.height = n; luz();
+    gl.viewport(0, 0, n, n); gl.uniform2f(U.R, n, n); gl.uniform2f(U.G, giro, cabeceo); gl.uniform1f(U.P, brillo); gl.uniform1f(U.M, 0); gl.uniform1f(U.K, piel.k); gl.uniform3fv(U.T, piel.t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(lienzo, 0, 0); [lienzo.width, lienzo.height, giro, cabeceo, brillo, manchas] = antes; cuadro(); return c;
+  }
   let saludada = false;
   function mostrar(donde, gira) { brillo = 1; manchas = 0; if (!lienzo?.isConnected) { giro = .42; cabeceo = 0; } poner(donde); if (gl && (gira || !saludada)) { giro -= gira ? 1.57 : .9; llevar(.42, 0, 1000); saludada = true; } arrastre(donde); }
   // Se puede dar vuelta con el dedo.
@@ -167,5 +173,5 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
     if (primera && VOZ && sonido) { decirVoz(1); q('.cr-pausa').textContent = 'Empezar ya'; setTimeout(() => { if (d.open && !corre && !ido) arrancar(); }, SALUDO); } else arrancar();
     if (VOZ && audio) for (let i = 1; i <= 17; i += 1) traerVoz(String(i).padStart(2, '0')).catch(() => voces.delete(String(i).padStart(2, '0')));
   }
-  window.Esmalte = { mostrar, vestir, alambre, cepillar, luz, saludo, esNoche };
+  window.Esmalte = { imagen, mostrar, vestir, alambre, cepillar, luz, saludo, esNoche };
 })();

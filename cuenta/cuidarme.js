@@ -73,19 +73,23 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
   }
   const cepillar = () => window.Esmalte.cepillar({ primera: !E.cep, chico: chico(), nombre: yo() ? '' : P.nombre, alTerminar: anotar, alCerrar: (fin) => {
     vestir(); redibujar(); if (fin) document.querySelector('.cepillo')?.scrollIntoView({ block: 'center' }); setTimeout(() => { recien = 0; }, 1500);
-    if (premio) { const [, t, d] = premio; premio = null; const x = h('div', { cls: 'pr-pieza' }); hoja(`¡Ganaste la muela ${t}!`, `Por ${d} días de racha. Ya es la tuya: la ves en Inicio y cuando te cepillás.`, x, boton('btn ancho', '¡Buenísimo!', cerrar), boton('btn plano ancho', 'Ver la colección', coleccion)); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true }); }
+    if (premio) { const [, t, d] = premio; premio = null; const x = h('div', { cls: 'pr-pieza' }); hoja(`¡Ganaste la muela ${t}!`, `Por ${d} días de racha. Ya es la tuya: la ves en Inicio y cuando te cepillás.`, x, boton('btn ancho', [I('compartir'), 'Compartirla'], () => compartirMuela(t, d)), boton('btn plano ancho', 'Ver la colección', coleccion)); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true }); }
   } });
   function coleccion() {
     const m = mejor(), x = h('div', { cls: 'pr-pieza' }), l = h('div', { cls: 'pieles' });
     const pintar = () => l.replaceChildren(...PREMIOS.map(([k, t, d]) => { const ok = d <= m, b = boton(`piel p-${k}`, [h('i', {}, !ok && I('candado')), h('b', {}, t), h('span', {}, ok ? (E.piel || 'perla') === k ? 'En uso' : 'Tuya' : `${d} días`)], () => { E.piel = k; guardar(); vestir(); pintar(); }, { 'aria-pressed': String(ok && (E.piel || 'perla') === k) }); b.disabled = !ok; return b; }));
     hoja('Tu colección', 'Cada racha de cepillados te da una muela nueva. Si un día no podés, no pasa nada: perdona uno por semana, y lo que ganaste es tuyo.', x, l); pintar(); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true });
   }
+  // ---------- Compartir en Instagram: la racha, la muela ganada, el nivel de un juego o una foto con marco ----------
+  const marco = window.Marco({ h, boton, I, toast, chico });
+  const compartirRacha = () => { const r = racha(); marco.logro({ dibujo: window.Esmalte.imagen(), grande: `${r} días`, chico: 'cepillándome sin parar' }); };
+  const compartirMuela = (t, d) => marco.logro({ dibujo: window.Esmalte.imagen(), grande: `Muela ${t}`, chico: `por ${d} días de racha` });
   function tarjetaCepillo() {
     const noche = window.Esmalte.esNoche(), hecho = ((E.cep || {})[hoy()] || 0) & (noche ? 2 : 1), r = racha(), sig = PREMIOS.find(([, , d]) => d > mejor());
     const sub = hecho ? (noche ? 'Que descanses.' : 'Nos vemos a la noche.') : chico() ? 'La muela tiene manchas. Se van a medida que se cepilla.' : 'Dientes y lengua, paso a paso. Mirá cómo va quedando brillante.';
     const meta = sig && (r ? `${sig[2] - r === 1 ? 'Mañana' : `En ${sig[2] - r} días`} ganás la muela ${sig[1]}` : `Con 3 días de racha ganás la muela ${sig[1]}`);
     return h('section', { cls: 'cepillo' }, h('div', { cls: 'cp-cab' }, h('h2', {}, hecho ? 'Listo por ahora' : noche ? 'El cepillado de la noche' : 'El cepillado de la mañana'), r > 0 && h('span', { cls: 'racha', 'aria-label': `Racha de ${r} ${r === 1 ? 'día' : 'días'}` }, h('b', { cls: 'num' }, String(r)), 'racha')), h('p', {}, sub), semana(),
-      boton('cp-meta', [h('span', {}, meta || 'Ya tenés toda la colección'), h('span', { cls: 'cp-bolas', 'aria-hidden': 'true' }, PREMIOS.map(([k, , d]) => h('i', { cls: `p-${k}${d <= mejor() ? '' : ' no'}` })))], coleccion, { 'aria-label': `${meta || 'Colección completa'}. Ver la colección` }), boton(`btn ancho${hecho ? ' otra' : ''}`, hecho ? 'Hacerlo otra vez' : yo() ? 'Empezar' : `Empezar con ${P.nombre}`, cepillar));
+      boton('cp-meta', [h('span', {}, meta || 'Ya tenés toda la colección'), h('span', { cls: 'cp-bolas', 'aria-hidden': 'true' }, PREMIOS.map(([k, , d]) => h('i', { cls: `p-${k}${d <= mejor() ? '' : ' no'}` })))], coleccion, { 'aria-label': `${meta || 'Colección completa'}. Ver la colección` }), boton(`btn ancho${hecho ? ' otra' : ''}`, hecho ? 'Hacerlo otra vez' : yo() ? 'Empezar' : `Empezar con ${P.nombre}`, cepillar), r > 1 && boton('cp-comp', [I('compartir'), 'Compartir mi racha'], compartirRacha));
   }
 
   // ---------- El plan: seis preguntas de un toque ----------
@@ -190,12 +194,12 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     const todas = () => hoja('Todas las lecturas', null, h('div', { cls: 'grupo' }, [...propias, ...otras].map(una)));
     return h('section', { cls: 'bloque' }, h('div', { cls: 'tit-accion' }, h('h2', { cls: 't-titulo' }, 'Para leer en un minuto'), propias.length + otras.length > 3 && boton('enlace', 'Ver todas', todas)), h('div', { cls: 'grupo' }, propias.slice(0, 3).map(una)));
   }
-  const juegos = window.Juegos({ h, boton, I, redibujar, chico, leerRecord: (k) => (E.rec || {})[k] || 0, ponerRecord: (k, v) => { E.rec = { ...E.rec, [k]: v }; guardar(); } });
+  const juegos = window.Juegos({ h, boton, I, redibujar, chico, compartir: marco.logro, leerRecord: (k) => (E.rec || {})[k] || 0, ponerRecord: (k, v) => { E.rec = { ...E.rec, [k]: v }; guardar(); } });
   function vista() {
     if (!bib) { leer().then((b) => b && redibujar()); }
     // Sin plan, primero se invita a armarlo; con el plan hecho, adelante va lo de todos los días.
     const cosas = h('div', { cls: 'grupo' }, filaCepillo(), filaPreguntas());
-    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), cosas, lecturas()));
+    return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), marco.tarjeta(), cosas, lecturas()));
   }
-  return { usar, borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, vista, conPlan: () => !!E.r, test };
+  return { usar, borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
 };

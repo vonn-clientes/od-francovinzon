@@ -6,6 +6,8 @@
 
 
 ## 2026-12-30 — Mi Consultorio: la app que acompaña
+- **Para compartir en Instagram** (`cuenta/marco.js`): foto con cuatro marcos del consultorio, y la racha, la muela ganada o el nivel de un juego como imagen de historia (1080 × 1920), siempre con @od.francovinzon. Se arma en el teléfono; la foto no se sube. Una web no puede abrir la historia sola: usa el menú de compartir. Lo de un chico solo se guarda.
+- **Usuario de Instagram** en Cuenta, opcional: queda en `cuentas.datos.app.instagram`, sin pasar a la ficha ni a los paneles.
 - **La voz de Lucía guía el cepillado** (`cuenta/voz/01.mp3` a `17.mp3`, en `cuenta/esmalte.js`): la primera vez se presenta y recién ahí arranca el reloj.
 - **Pastas**: tres opciones de tres marcas por cada tipo (encías, sensibles, todos los días y blanqueadoras), con foto en `cuenta/productos/`. Sin foto cargada, queda el dibujo.
 - **Juegos por niveles, sin último nivel** (`cuenta/juegos.js`, reglas en `cuenta/motor-juegos.js`, pruebas en `tests/juegos.test.js`): Cazá las manchas, Tríos, Ordená las pastas, Parejas y ¿Verdad o mito? (112 frases sacadas de los consejos publicados; no vuelven hasta haberlas visto todas). Cada nivel se arma solo a partir de su número. El avance queda en el teléfono.

@@ -4,6 +4,17 @@
 - Si es un chico, el QR lo suma a la cuenta del padre o la madre. Si a la ficha le falta el DNI o el celular, los pide y los guarda.
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
+
+## 2026-12-30 — Revisión general (interno y externo)
+
+- App del paciente: se va "Mi boca". Queda un resumen corto con frases fijas (`lib/resumenPaciente.js`); la API ya no manda piezas ni historia. Turnos de la familia en Inicio, datos frescos al volver y "Probar de nuevo" en los cortes.
+- /admin: reordenado, quiénes tienen cuenta y si usan la app instalada, y métricas para decidir (`lib/metricasDecision.js`). Ocupación, porcentajes y dólares corregidos.
+- /gestion: el recordatorio de los turnos online lleva su link, avisa cuando no guarda y se edita un turno sin moverlo.
+- Turnos online: elegir escribiendo se confirma antes. Urgencias graves: texto fijo de guardia, sin depender de la IA.
+- Web: "Abierto ahora" respeta fiestas y feriados, turno online en todas las páginas, 404 propia, privacidad al día.
+- Seguridad: textos escapados en los paneles, QR de un solo uso, freno a claves equivocadas, cabeceras.
+- SQL a aplicar: `uso_app.sql`, `metricas_decision.sql`, `ficha_por_identidad.sql` (todo anda igual si todavía no están).
+
 ## 2026-12-28 (20) — Número de pieza en la cuenta del paciente
 - Cada trabajo y cada diente dice también su número: "Primera muela de abajo, izquierda (36)". Lucía lo dice igual.
 

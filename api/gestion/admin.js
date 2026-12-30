@@ -42,7 +42,6 @@ import { randomBytes } from 'node:crypto';
 import { listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { resumenUso } from '../../lib/usoApp.js';
 import { tocaVolver, fichasConTurno } from '../../lib/tocaVolver.js';
-import { tocaVolver } from '../../lib/tocaVolver.js';
 import { metricasDecision } from '../../lib/metricasDecision.js';
 import { sugerirTurnoCompartido, claveCompartido } from '../../lib/turnoCompartido.js';
 import { conFreno } from '../../lib/frenoClaves.js';

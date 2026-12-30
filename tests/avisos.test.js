@@ -28,10 +28,11 @@ test('envía cifrado, borra celulares vencidos y no se corta si uno falla', asyn
 test('suscripción: solo servicios de avisos conocidos', () => {
   const s = celular(); assert.ok(suscripcionValida(s)); assert.equal(suscripcionValida({ ...s, endpoint: 'https://interno.local/x' }), null); assert.equal(suscripcionValida({ ...s, endpoint: 'https://push.apple.com.malo.com/x' }), null); assert.equal(suscripcionValida(null), null);
 });
-test('Lucía personal: conoce la historia, sin DNI, contacto ni plata; sin verificar no la recibe', async () => {
-  const r = { persona: { nombre: 'Juana' }, proximos: [{ fecha: '2027-01-05', hora: '10:00', motivo: 'Limpieza', tipo: 'turno', confirmado: false, id: 'ID-1', codigo: 'ABC' }], control: null, boca: { historia: [{ fecha: '2026-03-20', trabajos: [{ nombre: 'Tratamiento de conducto', piezas: [36] }] }], ortodoncia: null, verPendiente: false, estado: { dientes: { 14: { pieza: 14, pendiente: {} } } } }, consultorio: { abierto: false, horarios: { 1: [['08:00', '15:00']] } } };
-  const c = contextoDe(r, { titular: true, ahora: a('12:00') }); assert.match(c, /20\/03\/2026: Tratamiento de conducto en 36/); assert.match(c, /05\/01\/2027 a las 10:00/); assert.ok(!/ID-1|ABC|\$|saldo|DNI/i.test(c));
-  assert.match(contextoDe({ ...r, boca: null, porVerificar: true }, { titular: true }), /no tenés su historia/);
+test('Lucía personal: recibe solo el resumen, sin trabajos, piezas, DNI, contacto ni plata', async () => {
+  const boca = { historia: [{ fecha: '2026-03-20', trabajos: [{ nombre: 'Tratamiento de conducto', piezas: [36] }] }] }, control = { motivo: 'control', texto: 'control', desde: '2027-06-27', vencido: false };
+  const r = { persona: { nombre: 'Juana' }, proximos: [{ fecha: '2027-01-05', hora: '10:00', motivo: 'Limpieza', tipo: 'turno', confirmado: false, id: 'ID-1', codigo: 'ABC' }], control, boca, resumen: { titulo: 'Seguimos cuidando tu sonrisa', texto: 'Tu próximo turno es el 5 de enero.', consejo: 'Cepillado.' }, consultorio: { abierto: false, horarios: { 1: [['08:00', '15:00']] } } };
+  const c = contextoDe(r, { titular: true, ahora: a('12:00') }); assert.match(c, /Seguimos cuidando tu sonrisa/); assert.match(c, /05\/01\/2027 a las 10:00/); assert.ok(!/conducto|\b36\b|20\/03|27\/06|ID-1|ABC|\$|saldo|DNI/i.test(c));
+  assert.match(contextoDe({ ...r, resumen: null, control: null, porVerificar: true }, { titular: true }), /no sabés cómo viene/);
   assert.deepEqual(limpiarMensajes([{ role: 'assistant', content: 'x' }, { role: 'system', content: 'hola' }]), [{ role: 'user', content: 'hola' }]); assert.deepEqual(limpiarMensajes([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]), []);
   const x = await responder({ contexto: c, mensajes: [{ role: 'user', content: 'hola' }], env: { ANTHROPIC_API_KEY: 'k' }, fetchImpl: async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Te conviene **venir**. [[TURNO]]' }] })) }); assert.deepEqual(x, { texto: 'Te conviene venir.', boton: 'turno' });
 });

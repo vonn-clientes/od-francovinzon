@@ -4,6 +4,7 @@ import { avisarFallo } from '../lib/alertas.js';
 import { getConfig, obtenerHorariosConfig } from '../lib/adminConfig.js';
 import { manejarCuenta } from '../lib/cuentas.js';
 import { esPrueba, conModoPrueba, turnosOnlineActivos } from '../lib/turnosOnline.js';
+import { obtenerFeriadosAnio } from '../lib/feriados.js';
 import { eventosAgenda, calendarioDesdeEventos } from '../lib/agendaSupabase.js';
 
 // Fusiona lo que antes eran disponibilidad-mes.js + horarios-dia.js (mismo patrón de
@@ -26,6 +27,13 @@ async function handler(req, res) {
       const listas = await getConfig('listas', { obrasSociales: [] });
       res.setHeader('Cache-Control', 'public, max-age=60');
       return res.status(200).json({ obrasSociales: listas.obrasSociales || [] });
+    }
+    // Para el cartel "Abierto ahora" de la portada: solo fechas, sin leer la agenda.
+    if (req.query.modo === 'feriados') {
+      const anio = Number(new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 4));
+      const lista = (await Promise.all([anio, anio + 1].map(obtenerFeriadosAnio))).flat().map((f) => f.fecha);
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600');
+      return res.status(200).json(lista);
     }
     if (esModoEstado) {
       return res.status(200).json({ pausada: !(await turnosOnlineActivos()), prueba: esPrueba() });

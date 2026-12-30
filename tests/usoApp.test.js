@@ -20,6 +20,7 @@ test('de una pregunta se guarda solo el tema, y si la base falla no se rompe nad
     await anotarPregunta('cuenta', 'Soy Juana Perez, me duele la muela'); assert.deepEqual(JSON.parse(env[0]), { p: { accion: 'pregunta', canal: 'cuenta', tema: 'urgencia' } });
     await anotarPregunta('cuenta', 'gracias'); assert.equal(env.length, 1);
     await anotarUso('c1'); await anotarUso('c1'); assert.equal(env.length, 2);
+    await anotarUso('c1', true); await anotarUso('c1', true); await anotarUso('c1'); assert.equal(env.length, 3); assert.deepEqual(JSON.parse(env[2]), { p: { accion: 'visto', id: 'c1', app: true } }); // primero por el navegador y después por la app
     globalThis.fetch = async () => { throw new Error('caída'); }; await anotarUso('c2'); await anotarPregunta('web', 'precio?');
   } finally { globalThis.fetch = antes; }
 });

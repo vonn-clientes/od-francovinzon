@@ -1,62 +1,39 @@
 import '../lib/guardiaSupabase.js';
 // Lucía, la asistente virtual del consultorio. Recibe el historial corto y devuelve { reply, estado, turno }.
 // Contesta dudas con IA (lib/ia.js) y saca turnos con el mismo motor que /turnos (lib/charlaTurnos.js).
-// Los datos personales (DNI, celular, nombre) los maneja el servidor y NUNCA se mandan a la IA.
+// Los datos personales (DNI, celular, nombre) los maneja el servidor y se tapan antes de mandar algo a la IA.
+// Las urgencias se avisan con texto fijo (lib/cuidadoLucia.js): no dependen de la IA ni del paso del turno.
 // Las claves viven solo en Vercel. No guarda el contenido de las conversaciones: solo se cuenta el tema de cada pregunta (lib/usoApp.js).
 import { proveedores, preguntar, taparDatos } from '../lib/ia.js';
 import { charlar, esSi, esNo } from '../lib/charlaTurnos.js';
 import { MOTIVOS, motivoDeTexto, urgenciaDeTexto, limpio, textoTurno } from '../lib/motorTurnos.js';
 import { anotarPregunta } from '../lib/usoApp.js';
-import { conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos } from '../lib/turnosOnline.js';
+import { avisoUrgente, esBasura, reemplazo } from '../lib/cuidadoLucia.js';
+import { horarioLucia } from '../lib/horarioLucia.js';
+import { isValidAdminKey } from '../lib/adminAuth.js';
+import { avisarFallo } from '../lib/alertas.js';
+import { conTimeout } from '../lib/sincronizarSupabase.js';
+import { conModoPrueba, turnosOnlineActivos, cerrarEstado, abrirEstado, frenar, ipDe, armarDeps, linkDatos, leerAgenda, limitePorHora } from '../lib/turnosOnline.js';
 
 const MAX_MSGS = 12;
 const MAX_CHARS = 600;
 const LIMITE = 20;            // mensajes por IP...
 const VENTANA_MS = 10 * 60e3; // ...cada 10 minutos (por instancia, de mejor esfuerzo)
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-// Tramos de atención en minutos desde medianoche, por día (0=domingo).
-const TRAMOS = { 1: [[480, 900]], 2: [[480, 720], [900, 1140]], 3: [[480, 900]], 4: [[480, 900]], 5: [[480, 720]] };
-const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-
-// Fecha, hora y si el consultorio está abierto, calculado en hora de Argentina.
-function contextoHorario() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-  const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
-  const min = (Number(p.hour) % 24) * 60 + Number(p.minute);
-  // 24, 25 y 31/12 y 1/1 no se atiende (igual que en lib/motorTurnos.js).
-  const cerrado = (i) => ['12-24', '12-25', '12-31', '01-01'].includes(new Date(Date.now() - 3 * 3600e3 + i * 864e5).toISOString().slice(5, 10));
-  const tramos = cerrado(0) ? [] : TRAMOS[dia] || [];
-  const actual = tramos.find(([a, b]) => min >= a && min < b);
-  let estado;
-  if (actual) estado = `ABIERTO ahora (atiende hasta las ${hhmm(actual[1])})`;
-  else {
-    let sig = null;
-    for (let i = 0; i < 12 && !sig; i++) {
-      if (cerrado(i)) continue;
-      const d = (dia + i) % 7;
-      const t = (TRAMOS[d] || []).find(([a]) => i > 0 || a > min);
-      if (t) sig = { d, a: t[0], i };
-    }
-    estado = `CERRADO ahora${sig ? ` (vuelve a abrir ${sig.i === 0 ? 'hoy' : sig.i === 1 ? 'mañana' : 'el ' + DIAS[sig.d]} a las ${hhmm(sig.a)})` : ''}`;
-  }
-  return `Ahora es ${DIAS[dia]} ${hhmm(min)} (hora de Argentina). El consultorio está ${estado}. El 24, 25 y 31 de diciembre y el 1 de enero no se atiende, caiga el día que caiga.`;
-}
-
 const OBJETIVO_WHATSAPP = `TU OBJETIVO: ayudar con dudas generales sobre el consultorio y los tratamientos y acompañar a la persona hasta el contacto con el consultorio. IMPORTANTE: vos NO podés agendar ni confirmar turnos. Los turnos y las consultas los coordina Ayelén por WhatsApp. Cuando la persona quiera un turno, tenga una consulta puntual o convenga seguir por ahí, decíselo y poné al final del mensaje la marca [[WHATSAPP]] (el sistema la convierte en un botón de WhatsApp). Para urgencias fuera de horario usá [[URGENCIAS]]. Nunca escribas links ni números de WhatsApp en el texto: usá solo las marcas, una por mensaje y al final.`;
 const OBJETIVO_ONLINE = `TU OBJETIVO: contestar dudas y sacar turnos vos misma, acá en el chat. Vos no ves la agenda: la ve el sistema. Cuando la persona quiera un turno (o acepte uno que le ofreciste), escribí como mucho una frase corta y sin preguntas, y al final la marca [[TURNO:motivo]], con uno de estos motivos: consulta, arreglo, limpieza, control, dolor, bracket, ajuste, armado, conducto, extraccion, implante, corona. Si todavía no sabés para qué es, usá [[TURNO]]. El sistema sigue solo: ofrece los horarios y pide los datos. NUNCA inventes ni nombres días u horarios de turnos, nunca digas que un turno quedó agendado y nunca pidas DNI, nombre ni teléfono. Si preguntan qué día hay lugar, usá la marca. Para cambiar o cancelar un turno: se hace desde el link que se guarda al sacarlo, y si no lo tiene, con Ayelén ([[WHATSAPP]]). Si es algo que solo sabe el consultorio (saldos, recetas, cómo sigue un tratamiento, fotos), mandalo con Ayelén ([[WHATSAPP]]). Para urgencias fuera de horario usá [[URGENCIAS]]. Nunca escribas links ni números de WhatsApp: usá solo las marcas, una por mensaje y al final.`;
 
-const sistema = (origen, online) => `Sos Lucía, la asistente virtual del consultorio odontológico del Dr. Franco Vinzón, en Concepción del Uruguay, Entre Ríos, Argentina. Hablás como una persona de recepción amable y cercana: español rioplatense (voseo), tono natural y cálido, sin sonar a robot ni a folleto. Respuestas cortas: 2 o 3 oraciones, unas 40 palabras como máximo, texto plano sin markdown, sin listas ni asteriscos. Hablá siempre de vos (voseo), nunca de tú. Escribí para alguien que no sabe nada de odontología: nada de palabras técnicas (no uses caries incipiente, esmalte, pulpa, infección, desgaste); si hace falta, explicá con palabras de todos los días, como 'suele ser algo común y de fácil solución'. Si alguien cuenta que le duele algo o está preocupado, dale tranquilidad primero en una frase corta (por ejemplo que es muy común y que se resuelve), sin asustarlo, y después decile que lo mejor es que lo vea el Dr. Franco${online ? ' y ofrecele un turno' : ' y que Ayelén le coordina el turno por WhatsApp'}; siempre que lo mandes con Ayelén poné al final la marca [[WHATSAPP]]. Si la persona pregunta qué puede ser o por qué le pasa, contestale de verdad: nombrá en palabras simples las 2 causas más comunes (por ejemplo 'una sensibilidad del diente, una caries chica o una encía que se retrajo'), aclarando que suelen tener arreglo sencillo y que solo el Dr. Franco puede confirmarlo al revisarlo. No des un diagnóstico seguro ni hables de infecciones o cosas graves salvo que haya señales de urgencia. Salvo que haya hinchazón, fiebre o dolor muy fuerte, no lo trates como urgencia. No repitas saludos ni te presentes en cada mensaje.
+const sistema = (origen, online, horario) => `Sos Lucía, la asistente virtual del consultorio odontológico del Dr. Franco Vinzón, en Concepción del Uruguay, Entre Ríos, Argentina. Hablás como una persona de recepción amable y cercana: español rioplatense (voseo), tono natural y cálido, sin sonar a robot ni a folleto. Respuestas cortas: 2 o 3 oraciones, unas 40 palabras como máximo, texto plano sin markdown, sin listas ni asteriscos. Hablá siempre de vos (voseo), nunca de tú. Escribí para alguien que no sabe nada de odontología: nada de palabras técnicas (no uses caries incipiente, esmalte, pulpa, infección, desgaste); si hace falta, explicá con palabras de todos los días, como 'suele ser algo común y de fácil solución'. Si alguien cuenta que le duele algo o está preocupado, dale tranquilidad primero en una frase corta (por ejemplo que es muy común y que se resuelve), sin asustarlo, y después decile que lo mejor es que lo vea el Dr. Franco${online ? ' y ofrecele un turno' : ' y que Ayelén le coordina el turno por WhatsApp'}; siempre que lo mandes con Ayelén poné al final la marca [[WHATSAPP]]. Si la persona pregunta qué puede ser o por qué le pasa, contestale de verdad: nombrá en palabras simples las 2 causas más comunes (por ejemplo 'una sensibilidad del diente, una caries chica o una encía que se retrajo'), aclarando que suelen tener arreglo sencillo y que solo el Dr. Franco puede confirmarlo al revisarlo. No des un diagnóstico seguro ni hables de infecciones o cosas graves salvo que haya señales de urgencia. Salvo que haya hinchazón, fiebre o dolor muy fuerte, no lo trates como urgencia. No repitas saludos ni te presentes en cada mensaje.
 
 CÓMO HABLÁS: como se habla en la recepción de este consultorio por WhatsApp: directo, cálido y sin vueltas. Frases que usás: "Dale", "Si si", "Genial", "No pasa nada", "Venite tranqui", "Nos vemos!!!", "Que te mejores prontito". Contestá primero lo que preguntaron. Evitá el lenguaje de folleto ("estamos para ayudarte", "no dudes en", "con gusto") y las exageraciones ("pobre", "qué terrible").
 
-MOMENTO ACTUAL: ${contextoHorario()} Usalo cuando pregunten si está abierto, a qué hora abre o cuándo pueden ir.
+MOMENTO ACTUAL: ${horario.ahora} Usalo cuando pregunten si está abierto, a qué hora abre o cuándo pueden ir.
 
 ${online ? OBJETIVO_ONLINE : OBJETIVO_WHATSAPP}
 
 DATOS DEL CONSULTORIO (usá solo estos datos, no inventes nada):
 - Dirección: Ameghino 410, Concepción del Uruguay, Entre Ríos.
 - Odontólogo: Dr. Franco Vinzón, egresado de la UBA en 1999. Recepción y turnos: Ayelén.
-- Horarios: lunes 08:00 a 15:00; martes 08:00 a 12:00 y 15:00 a 19:00; miércoles 08:00 a 15:00; jueves 08:00 a 15:00; viernes 08:00 a 12:00; sábado y domingo cerrado.
+- Horarios: ${horario.semana}.
 ${online ? '- Turnos: los sacás vos con la marca [[TURNO:motivo]].' : '- Turnos y consultas: por WhatsApp con Ayelén (marca [[WHATSAPP]]).'}
 - Urgencias dentales fuera de horario: WhatsApp de urgencias (marca [[URGENCIAS]]).
 - Teléfono: 03442 45-7764. Instagram: @od.francovinzon
@@ -106,6 +83,7 @@ const DATOS = ['dni', 'tel', 'nombre', 'apellido', 'sos', 'dniOk', 'telOk', 'dat
 const SI_NO = ['sos', 'dniOk', 'telOk', 'datosOk', 'previa', 'yaTiene'];
 const FALTA = { dni: 'el DNI', tel: 'el celular', nombre: 'el nombre', apellido: 'el apellido', sos: 'confirmar si es esa persona', dniOk: 'confirmar el DNI', telOk: 'confirmar el celular', datosOk: 'confirmar que sus datos estén bien', corregir: 'saber qué dato hay que corregir', previa: 'saber si ya tuvo la consulta', yaTiene: 'saber si quiere otro turno además del que ya tiene', motivo: 'saber para qué es el turno', opciones: 'que elija uno de los horarios' };
 const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, pasame un celular', nombre: 'Y para el turno, me decís el nombre?', apellido: 'Y para el turno, me decís el apellido?', sos: 'Entonces, sos esa persona?', dniOk: 'Entonces, el DNI está bien?', telOk: 'Entonces, el celular está bien?', datosOk: 'Entonces, los datos están bien?', corregir: 'Qué corrijo, el DNI, el celular o el nombre?', previa: 'Y la consulta, ya la tuviste?', yaTiene: 'Te agendo otro turno?', motivo: 'Y el turno, para qué sería?', opciones: 'Te sirve alguno de los horarios?' };
+FALTA.confirmar = 'que confirme el horario que eligió'; REPITE.confirmar = 'Entonces, te agendo ese horario?';
 
 // ¿La persona contestó lo que se le preguntó, o cambió de tema?
 function contesta(paso, texto) {
@@ -125,22 +103,29 @@ const armarRespuesta = (r, antes = '') => {
   return [antes, ...r.mensajes].filter(Boolean).join('\n') + marca;
 };
 
+// Un mail por hora y por motivo, aunque fallen cien mensajes. Nunca demora más de 3 segundos ni rompe la respuesta.
+const avisarIA = async (motivo) => {
+  try { if (await conTimeout(limitePorHora(`lucia-ia|${motivo}`), 1500)) await conTimeout(avisarFallo({ endpoint: 'api/asistente.js', detalle: 'Lucía en la web no pudo contestar', error: new Error(`IA: ${motivo}`) }), 3000); }
+  catch (e) { console.error('aviso IA:', e?.message || e); }
+};
+// La parte del mensaje que es pregunta: en los pasos de datos, lo de adelante suele ser el nombre.
+const PREGUNTA = /(?<![\p{L}])(cu[aá]nto|cu[aá]ndo|d[oó]nde|c[oó]mo|qu[eé]|cu[aá]l|qui[eé]n|por ?qu[eé]|para qu[eé]|puedo|atienden|trabajan|hacen|aceptan|tienen|duele|obra social)(?![\p{L}])/iu;
+
 export default conModoPrueba(handler);
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const lista = proveedores();
   if (req.method === 'GET') {
-    // Diagnóstico: no muestra claves, solo qué proveedores hay y qué contesta cada uno.
+    // Diagnóstico, solo para el admin (X-Prueba-Key): no muestra claves, solo qué proveedores hay y qué contesta cada uno.
+    if (frenar(ipDe(req), 'lucia-diagnostico', 10, VENTANA_MS) || !isValidAdminKey(req.headers['x-prueba-key'])) return res.status(401).json({ error: 'No autorizado' });
     const out = { proveedores_configurados: lista.length, resultados: [] };
     for (const p of lista) {
-      const r = await preguntar(p, [{ role: 'user', content: 'hola' }], 15000);
+      const r = await preguntar(p, [{ role: 'user', content: 'hola' }], 7000);
       out.resultados.push({ base: p.base, modelo: r.model, ok: Boolean(r.texto), error: r.error, detalle: r.detalle });
     }
     return res.status(200).json(out);
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
-
-  if (frenar(ipDe(req), 'lucia', LIMITE, VENTANA_MS)) return res.status(429).json({ error: 'demasiados_mensajes' });
 
   const host = req.headers.host || '';
   const origen = `https://${host}`;
@@ -157,25 +142,38 @@ async function handler(req, res) {
     .slice(-MAX_MSGS);
   if (!mensajes.length || mensajes[mensajes.length - 1].role !== 'user') return res.status(400).json({ error: 'mensaje_invalido' });
   const texto = mensajes[mensajes.length - 1].content;
+  // No puede respirar o tragar: a la guardia, siempre, sin IA ni límites. El turno en curso queda como estaba.
+  const u = urgenciaDeTexto(texto);
+  if (u === 'guardia') return res.status(200).json({ reply: avisoUrgente(u), ...(typeof req.body?.estado === 'string' ? { estado: req.body.estado } : {}) });
+  if (frenar(ipDe(req), 'lucia', LIMITE, VENTANA_MS)) return res.status(429).json({ error: 'demasiados_mensajes' });
 
   const online = await turnosOnlineActivos().catch(() => false);
   let estado = online ? abrirEstado(req.body?.estado) : null;
   if (estado && ['fin', 'listo', 'inicio'].includes(estado.paso)) estado = null;
   const paso = estado?.paso;
 
-  // Lo que ve la IA: sin DNI, celular ni nombre.
-  const paraIA = mensajes.map((m, i) => ({ role: m.role, content: m.privado || (i === mensajes.length - 1 && ['dni', 'tel', 'nombre', 'apellido', 'dniOk', 'telOk', 'datosOk', 'corregir'].includes(paso) && contesta(paso, texto)) ? '[dato personal]' : taparDatos(m.content) }));
+  const enDatos = DATOS.includes(paso);
+  // Lo que ve la IA: sin DNI, celular ni nombre. En los pasos de datos viaja solo la pregunta, no lo que venga antes.
+  const paraIA = mensajes.map((m, i) => ({ role: m.role, content: m.privado ? '[dato personal]' : taparDatos(i === mensajes.length - 1 && enDatos ? m.content.slice(Math.max(0, m.content.search(PREGUNTA))) : m.content) }));
+  const horario = horarioLucia(leerAgenda);
   const ia = async (extra = '') => {
-    const conv = [{ role: 'system', content: sistema(origen, online) + extra }, ...paraIA];
+    const conv = [{ role: 'system', content: sistema(origen, online, await horario) + extra }, ...paraIA];
+    // Entre todos no pasan de 21 segundos: la función se corta a los 30.
+    let motivo = '';
     for (const p of lista) {
-      const r = await preguntar(p, conv);
-      if (r.texto) return r.texto.slice(0, 1800);
-      console.error('asistente: falló', r.model, r.error);
+      const r = await preguntar(p, conv, Math.min(20000, Math.floor(21000 / lista.length)));
+      if (r.texto && !esBasura(r.texto)) return r.texto.slice(0, 1800);
+      motivo = r.texto ? 'respuesta rota' : r.error;
+      console.error('asistente: falló', r.model, motivo);
     }
+    if (lista.length) await avisarIA(motivo);
     return '';
   };
+  const avisoU = async () => avisoUrgente(u, (await horario).abierto);
   const turnar = async (e, { valor = '', dicho = texto, antes = '' } = {}) => {
     const r = await charlar({ estado: e, valor, texto: dicho, voz: 'lucia', deps: await armarDeps() });
+    // Contó algo urgente y la charla del turno no lo avisó: va adelante, y el turno sigue.
+    if (u && !r.urgencia && !r.turno) { const [, frase, marca] = (await avisoU()).match(/^(.*) \[\[(\w+)\]\]$/); antes = [frase, antes].filter(Boolean).join('\n'); r.enlaces.push(marca.toLowerCase()); }
     if (r.turno) r.turno.datos = linkDatos(r.estado);
     return { r, cuerpo: { reply: armarRespuesta(r, antes), estado: cerrarEstado(r.estado), ...(r.turno ? { turno: r.turno } : {}), privado: Boolean(r.privado || r.turno), privadoUsuario: DATOS.includes(e?.paso) } };
   };
@@ -186,12 +184,14 @@ async function handler(req, res) {
     if (paso) {
       if (DATOS.includes(paso) && frenar(ipDe(req), 'identidad', 24, 30 * 60000)) return res.status(429).json({ error: 'demasiados_mensajes' });
       if (DEJAR.test(limpio(texto))) return res.status(200).json({ reply: 'Dale, no pasa nada. Cualquier cosita me escribís', estado: '' });
-      if (contesta(paso, texto)) {
+      if (contesta(paso, texto) || (u && ['dni', 'tel', 'nombre', 'apellido'].includes(paso))) {
         const { r, cuerpo } = await turnar(estado);
         if (!r.noEntendi) return res.status(200).json(cuerpo);
       }
+      const volver = (reply) => res.status(200).json({ reply, estado: cerrarEstado(estado), privadoUsuario: enDatos });
+      if (u) { const x = await avisoU(); return volver(`${x.replace(/ \[\[\w+\]\]$/, '')}\n${REPITE[paso]}${x.match(/ \[\[\w+\]\]$/)[0]}`); }
       // Una respuesta corta que no se entendió se vuelve a preguntar: la IA acá inventaba ("ya está todo").
-      if (SI_NO.includes(paso) && !/\?/.test(texto) && limpio(texto).split(' ').length <= 3) return res.status(200).json({ reply: `Perdón, no te entendí. ${REPITE[paso].replace(/^(Entonces, |Y )/, '').replace(/^./, (c) => c.toUpperCase())}`, estado: cerrarEstado(estado) });
+      if ((SI_NO.includes(paso) && !/\?/.test(texto) && limpio(texto).split(' ').length <= 3) || (enDatos && !PREGUNTA.test(texto))) return volver(`Perdón, no te entendí. ${REPITE[paso].replace(/^(Entonces, |Y para el turno, |Y )/, '').replace(/^./, (c) => c.toUpperCase())}`);
       const ops = paso === 'opciones' ? `\nHorarios ofrecidos: ${estado.opciones.map((o, i) => `${i + 1}) ${textoTurno(o.ini, Date.now())}${o.tipo === 'sobreturno' ? ' (sobreturno)' : ''}`).join('; ')}. Si eligió uno, contestá solo [[ELIJO:número]]. Si pide otro día u horario, contestá solo [[BUSCAR:lo que pide, en pocas palabras]].` : '';
       const t = await ia(`\n\nAHORA MISMO le estás sacando un turno y falta ${FALTA[paso]}.${ops} Si preguntó otra cosa, contestale eso en una frase corta, sin marcas de turno y sin volver a pedir el dato: lo pide el sistema.`);
       const elijo = t.match(/\[\[ELIJO:\s*(\d)\s*\]\]/i), buscar = t.match(/\[\[BUSCAR:([^\]]{1,80})\]\]/i);
@@ -200,7 +200,7 @@ async function handler(req, res) {
       // El turno todavía NO está dado: se saca cualquier frase de la IA que lo dé por hecho o se despida.
       const limpia = t.replace(/\[\[(TURNO|ELIJO|BUSCAR)[^\]]*\]\]/gi, '').split(/(?<=[.!?\n])\s+/)
         .filter((x) => !/\b(te (dejo|agend|anot|reserv|saco|di )|agendad|reservad|ya est[aá]|listo|todo listo|otro turno|te mejores|que te mejor|nos vemos|te esperamos)/i.test(x)).join(' ').trim();
-      return res.status(200).json({ reply: [limpia, REPITE[paso]].filter(Boolean).join('\n'), estado: cerrarEstado(estado) });
+      return volver([limpia && (reemplazo(limpia, { online }) || limpia), REPITE[paso]].filter(Boolean).join('\n'));
     }
 
     // 2) Pide un turno con todas las letras: arranca directo, sin esperar a la IA.
@@ -215,17 +215,21 @@ async function handler(req, res) {
     // 3) Conversación común con la IA.
     const t = await con(ia());
     if (!t) {
+      if (u) return res.status(200).json({ reply: await avisoU() });
       if (online && /turno|cita/.test(m)) return res.status(200).json((await turnar(null, { valor: motivoDeTexto(texto) || '' })).cuerpo);
       return fallo();
     }
     const marca = t.match(/\[\[TURNO(?::\s*([a-zó]+))?\s*\]\]/i);
     if (online && marca && !/\[\[URGENCIAS\]\]/i.test(t)) {
       const g = (marca[1] || '').toLowerCase().replace('ó', 'o');
-      const antes = t.replace(/\[\[[^\]]*\]\]/g, '').split(/(?<=[.!?\n])\s*/).filter((x) => x.trim() && !/[?¿]/.test(x)).slice(0, 2).join(' ').trim();
+      let antes = t.replace(/\[\[[^\]]*\]\]/g, '').split(/(?<=[.!?\n])\s*/).filter((x) => x.trim() && !/[?¿]/.test(x)).slice(0, 2).join(' ').trim();
+      if (antes && reemplazo(antes)) antes = '';
       return res.status(200).json((await turnar(null, { valor: MOTIVOS[g] ? g : motivoDeTexto(texto) || previo(), antes })).cuerpo);
     }
     let reply = t.replace(/\[\[TURNO[^\]]*\]\]/gi, '').trim();
-    if (urgenciaDeTexto(texto) && !/\[\[/.test(reply)) reply += ' [[WHATSAPP]]';
+    reply = reemplazo(reply, { online }) || reply;
+    // Con una urgencia, el aviso y el botón los pone el sistema según si está abierto.
+    if (u) reply = `${reply.replace(/\s*\[\[[^\]]*\]\]/g, '')}\n${await avisoU()}`;
     return res.status(200).json({ reply });
   } catch (e) {
     console.error('asistente:', e?.message || e);

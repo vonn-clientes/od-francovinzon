@@ -56,3 +56,8 @@ ul.cols li { break-inside: avoid; }
 
 .doctor-facts { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 .doctor-facts li { background: #eef3f9; color: #1E3A5F; border-radius: 999px; padding: 6px 14px; font-size: .9rem; font-weight: 600; }
+/* Turno online y WhatsApp, juntos. En la franja azul, el de turno va en blanco. */
+.cta-par { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn-turno { background: var(--navy); color: var(--white); }
+.cta-band .btn-turno { background: var(--white); color: var(--navy); }
+@media (max-width: 480px) { .cta-par .btn { width: 100%; max-width: 300px; justify-content: center; } }

@@ -465,7 +465,7 @@
       const r = await mobileFetch('/api/gestion/pacientes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: 'eliminar-foto', fotoId }),
+        body: JSON.stringify({ accion: 'eliminar-foto', fotoId, pacienteId: pacienteActual?.id }),
       });
       const res = await r.json();
       if (res.success) {

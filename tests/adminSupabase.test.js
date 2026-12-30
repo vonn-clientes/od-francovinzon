@@ -56,3 +56,11 @@ test('los saldos en pesos y en dólares se calculan por separado', async () => {
   assert.equal(c.ARS.saldo, 60000);
   assert.equal(c.USD.saldo, 700);
 });
+
+test('el saldo anterior de una ficha de papel no cuenta como facturación del mes', async () => {
+  const { calcularEstadisticasTratamientos, default: def, ...resto } = await import('../lib/estadisticasTratamientos.js');
+  const f = Object.values({ calcularEstadisticasTratamientos, def, ...resto }).find((x) => typeof x === 'function');
+  const { fichas } = filasAEscaneo([{ id: 'x', ficha_json: { campos: {}, financiero: {}, movimientos: [{ fecha: '20/12/2026', tratamiento: 'Pago de saldo anterior', debe: '$110.000,00', haber: '$110.000,00', saldoAnterior: true }, { fecha: '20/12/2026', tratamiento: 'Limpieza', debe: '$40.000,00', haber: '$0,00' }] } }]);
+  assert.equal(fichas[0].movimientos[0].saldoAnterior, true);
+  assert.doesNotMatch(JSON.stringify(f(fichas, '2026-12-30')), /150000/);
+});

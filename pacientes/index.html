@@ -329,6 +329,9 @@
   .visita-resumen dt { color: var(--muted); font-size: 14px; }
   .visita-resumen dd { color: var(--navy); font-weight: 600; overflow-wrap: anywhere; }
   .visita-resumen input { max-width: 100%; box-sizing: border-box; font-size: 16px; padding: 6px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--cream); color: var(--navy); }
+  .visita-formas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+  .visita-formas button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
+  .visita-formas button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--white); }
   .visita-guardar { width: 100%; margin-top: 15px; padding: 15px; border: none; border-radius: 13px; background: var(--confirmado); color: var(--white); font-size: 17px; font-weight: 700; }
   .visita-nota { color: var(--muted); font-size: 13.5px; text-align: center; margin-top: 9px; }
   .visita-manual { align-self: flex-start; }
@@ -994,7 +997,6 @@
       </div>
       <div id="og-dibujo"></div>
       <label class="og-orto"><input type="checkbox" id="og-orto" checked> Mostrar ortodoncia</label>
-      <label class="og-orto"><input type="checkbox" id="og-visible" disabled> El paciente ve lo pendiente en su cuenta</label>
       <div id="og-detalle" class="og-detalle hidden" aria-live="polite"></div>
       <div id="og-leyenda" class="og-leyenda"></div>
       <div class="og-editar" id="og-editar">
@@ -1410,6 +1412,7 @@
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, ms);
   }
   const confirmOverlay = document.getElementById('confirm-overlay');
+  let confirmOcultar = null; // si se encadenan dos carteles, el cierre del primero no esconde al segundo
   function confirmDialog({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false }) {
     return new Promise((resolve) => {
       document.getElementById('confirm-title').textContent = title;
@@ -1419,11 +1422,12 @@
       okBtn.textContent = confirmLabel;
       okBtn.className = danger ? 'btn-danger' : 'btn-gold';
       cancelBtn.textContent = cancelLabel;
+      clearTimeout(confirmOcultar);
       confirmOverlay.classList.remove('hidden');
       requestAnimationFrame(() => confirmOverlay.classList.add('show'));
       function cerrar(r) {
         confirmOverlay.classList.remove('show');
-        setTimeout(() => confirmOverlay.classList.add('hidden'), 180);
+        confirmOcultar = setTimeout(() => confirmOverlay.classList.add('hidden'), 180);
         okBtn.removeEventListener('click', onOk);
         cancelBtn.removeEventListener('click', onCancel);
         document.removeEventListener('keydown', onTecla, true);
@@ -1554,7 +1558,7 @@
   function renderLista() {
     const q = normalizar(searchInput.value.trim());
     const filtrados = q
-      ? pacientes.filter((p) => normalizar(`${p.nombre} ${p.apellido} ${p.dni}`).includes(q))
+      ? pacientes.filter((p) => { const t = normalizar(`${p.nombre} ${p.apellido} ${p.dni}`), d = String(p.dni || '').replace(/\D/g, ''); return q.split(/\s+/).every((x) => t.includes(x) || (/^[\d.]{3,}$/.test(x) && d.includes(x.replace(/\D/g, '')))); })
       : pacientes;
 
     if (!filtrados.length) {
@@ -1627,7 +1631,7 @@
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str == null ? '' : str;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;'); // también va dentro de atributos
   }
 
   // ---------- "Pacientes de hoy" + resumen del sidebar + autocompletado cruzado de
@@ -2247,7 +2251,6 @@
       fichaActual = datos;
       renderFicha();
       bloquearEdicionFicha(false);
-      cargarVisible(id);
       fichaLista = true;
       mostrarBotonVisita();
       iniciarPolling(id);
@@ -2593,18 +2596,6 @@
   });
 
   document.querySelectorAll('.og-tab').forEach((t) => t.addEventListener('click', () => { og.leche = t.dataset.leche === '1'; og.sel = null; renderOdontograma(); }));
-  // Permiso por ficha: lo hecho siempre se ve en /cuenta; lo pendiente, solo si se tilda acá.
-  const ogVisible = document.getElementById('og-visible');
-  async function cargarVisible(id) {
-    ogVisible.disabled = true; ogVisible.checked = false;
-    try { const r = await apiPost({ accion: 'ficha-visible', id }); if (fichaActual?.id === id && r.ok) { ogVisible.checked = r.pendiente; ogVisible.disabled = false; } } catch { /* queda deshabilitado */ }
-  }
-  ogVisible.addEventListener('change', async () => {
-    const id = fichaActual?.id, v = ogVisible.checked; if (!id) return; ogVisible.disabled = true;
-    let ok = false; try { ok = (await apiPost({ accion: 'ficha-visible', id, pendiente: v })).ok === true; } catch { /* sin conexión */ }
-    if (fichaActual?.id !== id) return;
-    ogVisible.disabled = false; if (!ok) { ogVisible.checked = !v; toast('No se pudo guardar. Probá de nuevo.'); } else toast(v ? 'El paciente ya ve lo pendiente.' : 'El paciente ya no ve lo pendiente.');
-  });
   document.getElementById('og-orto').addEventListener('change', (e) => { og.orto = e.target.checked; renderOdontograma(); });
 
   // ---------- "Para este turno": última visita y lo que quedó pendiente, sin plata ----------
@@ -2894,7 +2885,8 @@
     const piezasDe = (t) => new Set(String(t || '').match(/\b[1-8][1-8]\b/g) || []);
     const autorizadas = new Set((fichaActual.prestacionesObraSocial || []).filter((p) => p.autorizado).flatMap((p) => [...piezasDe(p.tratamiento)]));
     const coberturaHtml = (m) => {
-      if (m.anulado || numeroImporte(m.debe) || numeroImporte(m.haber)) return '';
+      if (m.anulado || numeroImporte(m.debe)) return '';
+      if (numeroImporte(m.haber)) return m.cobertura === 'a_completar' ? `<div class="mov-cobertura falta">Falta cargar el valor: <button type="button" data-cargar="${escapeHtml(m.idRegistro || '')}">Cargarlo</button></div>` : '';
       if (m.cobertura === 'a_completar') return `<div class="mov-cobertura falta">Falta cargar el valor: <button type="button" data-cargar="${escapeHtml(m.idRegistro || '')}">Cargarlo</button><button type="button" data-cubre="${escapeHtml(m.idRegistro || '')}">Lo cubre la obra social</button></div>`;
       return m.cobertura === 'obra_social' || [...piezasDe(m.tratamiento)].some((p) => autorizadas.has(p)) ? '<div class="mov-cobertura">Cubierto por obra social</div>' : '';
     };
@@ -3350,7 +3342,13 @@
   // los valores de OTRO formulario que se haya abierto mientras tanto (el flush corre
   // después de ocultar el panel y el odontólogo puede abrir otro movimiento en ese
   // lapso — el contexto capturado hace que cada guardado vaya a su propia fila).
-  async function guardarMovDatos(idFicha, filaDestino, d, editandoFilaPrevia, sesion) {
+  const idHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  let movGuardando = Promise.resolve(); // guardado en viaje
+  const movFilaDeSesion = new Map(), movUltimoGuardado = new Map(), movIdDeSesion = new Map();
+  function guardarMovDatos(...a) { return (movGuardando = escribirMovDatos(...a)); }
+  async function escribirMovDatos(idFicha, filaDestino, d, editandoFilaPrevia, sesion) {
+    let guardado = false;
+    if (!movIdDeSesion.has(sesion)) movIdDeSesion.set(sesion, idHex());
     movAutosaveEnCurso = true;
     mostrarHintMov('Guardando…', 'saving');
     const fechaSheet = fechaInputASheet(d.fecha || '');
@@ -3359,7 +3357,7 @@
     if (!fechaSheet && !editandoFilaPrevia) {
       mostrarHintMov('Elegí la fecha para poder guardar.', 'error');
       movAutosaveEnCurso = false;
-      return;
+      return false;
     }
     try {
       // En una edición, si cambió la fecha pedimos que se confirmen los turnos del día
@@ -3368,9 +3366,11 @@
       const fechaCambio = !!(filaDestino && movFechaGuardada && d.fecha && d.fecha !== movFechaGuardada);
       const r = filaDestino
         ? await apiPost({ accion: 'movimiento-editar', id: idFicha, ...(typeof filaDestino === 'number' ? { fila: filaDestino } : { idRegistro: filaDestino }), fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, proximoTurno: d.proximoTurno, confirmarAuto: fechaCambio })
-        : await apiPost({ accion: 'movimiento-agregar', id: idFicha, fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, proximoTurno: d.proximoTurno });
+        : await apiPost({ accion: 'movimiento-agregar', id: idFicha, idNuevo: movIdDeSesion.get(sesion), fecha: fechaSheet, tratamiento: d.tratamiento, debe: d.debe, haber: d.haber, formaPago: d.formaPago, monedaDebe: d.monedaDebe, monedaHaber: d.monedaHaber, aplicaA: d.aplicaA, cotizacion: d.cotizacion, proximoTurno: d.proximoTurno });
       if (r.success) movFechaGuardada = d.fecha;
       if (r.success) {
+        guardado = true; movUltimoGuardado.set(sesion, JSON.stringify(d));
+        if (!filaDestino && (r.idRegistro || r.fila)) movFilaDeSesion.set(sesion, r.idRegistro || r.fila);
         // El guardado en sí siempre se completa (para no perder lo tipeado), pero la
         // memoria de "fila creada por este form" (movFilaCreada) solo se actualiza si
         // esta sesión del form sigue siendo la activa — si el odontólogo ya cerró y
@@ -3382,9 +3382,10 @@
         mostrarHintMov(r.message || 'No se pudo guardar', 'error');
       }
     } catch (e) {
-      mostrarHintMov('Error al guardar', 'error');
+      if (!guardado) mostrarHintMov('Error al guardar', 'error');
     }
     movAutosaveEnCurso = false;
+    return guardado;
   }
 
   function programarAutosaveMov() {
@@ -3403,7 +3404,6 @@
   function cerrarFormMov() {
     clearTimeout(movAutosaveTimer);
     ocultarAnimado(panelMov);
-    if (movAutosaveEnCurso) return;
     // Snapshot del contexto ANTES de ocultar: el flush corre en segundo plano y puede
     // tardar; si para entonces se abrió otro movimiento, este guardado igual va a la
     // fila (o crea la fila) que corresponde a ESTE formulario (el token movSesionId
@@ -3425,7 +3425,28 @@
       }
       return;
     }
-    guardarMovDatos(idFicha, filaCreadaPorAutosave || editandoMovFila || null, d, editandoFilaPrevia, sesion);
+    const filaPrevia = editandoMovFila;
+    // Si el autosave está viajando, se espera y después se manda lo último escrito (antes se perdía).
+    (async () => {
+      await movGuardando;
+      const fila = movFilaDeSesion.get(sesion) || filaCreadaPorAutosave || filaPrevia || null;
+      if (movUltimoGuardado.get(sesion) !== JSON.stringify(d)) {
+        const ok = await guardarMovDatos(idFicha, fila, d, editandoFilaPrevia, sesion);
+        if (!ok) { toast(`No se guardó "${d.tratamiento || 'el movimiento'}". Cargalo de nuevo.`); return; }
+      }
+      if (d.haber > 0) avisarFalsoAFavor(idFicha, d);
+    })().catch(() => {});
+  }
+  // Pagó más de lo que figura: o lo debía de antes (ficha de papel) o es un adelanto. Se pregunta una vez.
+  async function avisarFalsoAFavor(idFicha, d) {
+    if (!fichaActual || fichaActual.id !== idFicha) return;
+    const c = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy), m = d.monedaHaber === 'USD' ? 'USD' : 'ARS', otra = m === 'USD' ? 'ARS' : 'USD';
+    if (c[m].saldo > -0.005 || c[otra].saldo > 0.005) return;
+    const monto = Math.min(-c[m].saldo, d.haber);
+    if (!await confirmDialog({ title: `${plata(monto, m)} de más`, message: 'Pagó más de lo que figura en la ficha. ¿Lo debía de antes o es un adelanto?', confirmLabel: 'Lo debía de antes', cancelLabel: 'Es un adelanto' })) return;
+    const r = await apiPost({ accion: 'visita-guardar', id: idFicha, visitaId: idHex(), fecha: fechaInputASheet(d.fecha), trabajos: [], proximoTurno: '', movimientos: [{ tratamiento: 'Saldo anterior', debe: monto, haber: 0, formaPago: '', saldoAnterior: true, ...(m === 'USD' ? { monedaDebe: 'USD', monedaHaber: 'USD' } : {}) }] }).catch(() => null);
+    toast(r && r.success ? '✅ Anotado como saldo anterior' : 'No se pudo anotar. Probá de nuevo.');
+    refetchFichaSilencioso(idFicha).catch(() => {});
   }
 
   async function anularMovimiento(fila, btn) {
@@ -3439,9 +3460,13 @@
       danger: true,
     });
     if (!ok) return;
+    // Una visita puede ser varios renglones (trabajo, pagos, saldo anterior): anular uno solo descuadra la cuenta.
+    const este = fichaActual.movimientos.find((m) => m.fila === fila || m.idRegistro === fila), otros = este?.visitaId ? fichaActual.movimientos.filter((m) => m !== este && !m.anulado && m.visitaId === este.visitaId && m.idRegistro) : [];
+    const todos = otros.length > 0 && await confirmDialog({ title: 'Es parte de una visita', message: `Se cargó junto con: ${otros.map((m) => m.tratamiento).join(', ')}. ¿Anulo todo?`, confirmLabel: 'Anular todo', cancelLabel: 'Solo este' });
     setBtnLoading(btn);
     try {
-      const r = await apiPost({ accion: 'movimiento-anular', id: idFicha, ...(typeof fila === 'number' ? { fila } : { idRegistro: fila }) });
+      let r = await apiPost({ accion: 'movimiento-anular', id: idFicha, ...(typeof fila === 'number' ? { fila } : { idRegistro: fila }) });
+      if (todos) for (const m of otros) { if (!r.success) break; r = await apiPost({ accion: 'movimiento-anular', id: idFicha, idRegistro: m.idRegistro }); }
       if (r.success) {
         toast('✅ Movimiento anulado');
         if (fichaActual && fichaActual.id === idFicha) {
@@ -3594,7 +3619,7 @@
       const r = await fetchMovil('/api/gestion/pacientes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: 'eliminar-foto', fotoId }),
+        body: JSON.stringify({ accion: 'eliminar-foto', fotoId, pacienteId: fichaActual?.id }),
       });
       const res = await r.json();
       if (res.success) {
@@ -4035,8 +4060,8 @@
       visita = { fichaId: fichaActual.id, mensajes: [], resultado: null, ocupada: false, fecha: '', preguntas: 0, id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') };
       const os = String(fichaActual.campos.obraSocial || '').trim();
       agregarBurbuja(conObraSocial(os)
-        ? `Contame qué se hizo hoy. Tiene ${os}: si pagó algo decímelo, y si no, no hace falta que sepas el valor.`
-        : 'Contame qué se hizo hoy, cuánto sale y si pagó algo. Si solo dejó plata, decilo así. Escribilo como quieras.', 'el');
+        ? `Contame qué se hizo. Tiene ${os}: el valor no hace falta.\nPor ejemplo: "arreglo en la 36".`
+        : 'Contame qué se hizo y cuánto pagó.\nPor ejemplo: "arreglo en la 36, 80 mil, pagó todo" o "pagó 50 mil que debía de antes".', 'el');
     }
     document.getElementById('visita-paciente').textContent = `${fichaActual.campos.nombre} ${fichaActual.campos.apellido}`.trim();
     visitaEl.classList.remove('hidden');
@@ -4178,50 +4203,139 @@
     } else if (r.visita.listo) {
       visitaLista(v, r.visita);
     } else {
+      // Vino, se hizo algo y dejó plata teniendo deuda (una cuota): lo más común es que pague lo que debía.
+      if (debeYPago(r.visita)) r.visita.pregunta = `¿Por qué son esos ${plata(r.visita.pagos[0].monto, r.visita.pagos[0].moneda)}?`;
       v.mensajes.push({ rol: 'asistente', texto: r.visita.pregunta });
       agregarBurbuja(r.visita.pregunta, 'el');
       if (r.visita.sobrePlata) ofrecerPlata(v, r.visita);
       v.preguntas += 1;
-      if (v.preguntas >= 4) ofrecerManual(); // que nunca quede atrapado en preguntas
+      if (v.preguntas >= 3) ofrecerManual(); // que nunca quede atrapado en preguntas
     }
     if (!visitaEl.classList.contains('hidden')) visitaTexto.focus();
   });
 
-  // Contestar la plata de un toque, sin tener que saber el valor. No vuelve a llamar a la IA.
-  function ofrecerPlata(v, parcial) {
+  // Botones grandes para contestar de un toque, sin escribir ni volver a llamar a la IA.
+  function botonesVisita(v, opciones) {
     const caja = document.createElement('div');
     caja.className = 'visita-rapidas';
-    const boton = (texto, alTocar) => {
+    opciones.forEach(([texto, alTocar]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = texto;
-      b.addEventListener('click', () => { if (visita === v && !v.ocupada) alTocar(texto); });
+      b.addEventListener('click', () => {
+        if (visita !== v || v.ocupada) return;
+        pararDictado();
+        caja.remove();
+        visitaMensajes.querySelectorAll('.visita-manual').forEach((el) => el.remove());
+        agregarBurbuja(texto, 'yo');
+        v.mensajes.push({ rol: 'usuario', texto });
+        alTocar();
+      });
       caja.appendChild(b);
-    };
-    const contestar = (cobertura) => (texto) => {
-      pararDictado();
-      caja.remove();
-      visitaMensajes.querySelectorAll('.visita-manual').forEach((el) => el.remove());
-      agregarBurbuja(texto, 'yo');
-      v.mensajes.push({ rol: 'usuario', texto });
-      visitaLista(v, { ...parcial, costo: parcial.costo || 0, pagos: [], cobertura, listo: true, pregunta: '' });
-    };
-    if (conObraSocial(fichaActual.campos.obraSocial) && !parcial.costo) boton('Lo cubre la obra social', contestar('obra_social'));
-    boton('Pagó algo', () => { caja.remove(); agregarBurbuja('¿Cuánto y cómo? Por ejemplo: 20 mil en efectivo.', 'el'); v.mensajes[v.mensajes.length - 1].texto += ' ¿Cuánto y cómo pagó?'; visitaTexto.focus(); });
-    boton('No sé, lo completa Ayelén', contestar('a_completar'));
+    });
     visitaMensajes.appendChild(caja);
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
   }
+  function debeYPago(r) {
+    if (!r.sobrePlata || r.costo > 0 || r.pagos.length !== 1) return false;
+    const c = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy);
+    return c.ARS.saldo > 0.005 || c.USD.saldo > 0.005;
+  }
+  function ofrecerPlata(v, parcial) {
+    const lista = (cambios) => () => visitaLista(v, { ...parcial, costo: parcial.costo || 0, ...cambios, listo: true, pregunta: '' });
+    const aCompletar = ['No sé, lo completa Ayelén', lista({ cobertura: 'a_completar' })];
+    const preguntar = (texto) => () => { agregarBurbuja(texto, 'el'); v.mensajes.push({ rol: 'asistente', texto }); visitaTexto.focus(); };
+    if (parcial.costo > 0) {
+      botonesVisita(v, [
+        ['Pagó todo', lista({ pagos: [{ monto: parcial.costo, moneda: parcial.monedaCosto, forma: 'Sin dato' }] })],
+        ['No pagó nada', lista({ pagos: [] })],
+        ['Pagó una parte', preguntar('¿Cuánto pagó?')],
+      ]);
+    } else if (parcial.pagos.length) {
+      const m = parcial.pagos[0].moneda, juntos = parcial.pagos.every((p) => p.moneda === m);
+      botonesVisita(v, [...(debeYPago(parcial) ? [['Es de lo que debía', lista({ costo: 0 })]] : []), ...(juntos ? [[debeYPago(parcial) ? 'Es lo de hoy, pagó todo' : 'Salía eso, pagó todo', lista({ costo: parcial.pagos.reduce((t, p) => t + p.monto, 0), monedaCosto: m })]] : []), aCompletar]);
+    } else {
+      const os = conObraSocial(fichaActual.campos.obraSocial);
+      botonesVisita(v, [
+        ...(os ? [['Lo cubre la obra social', lista({ pagos: [], cobertura: 'obra_social' })], ['Pagó algo', preguntar('¿Cuánto pagó?')]] : [['No se cobra', lista({ pagos: [] })]]),
+        aCompletar,
+      ]);
+    }
+  }
 
-  function visitaLista(v, r0) {
-      const r = { visita: r0 };
-      v.resultado = r.visita;
-      const pagos = r.visita.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
-      v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.visita.motivo}. Costo ${r.visita.costo} ${r.visita.monedaCosto}${r.visita.cobertura === 'obra_social' ? ' (lo cubre la obra social)' : r.visita.cobertura ? ' (no sabe el valor)' : ''}. Pagó ${pagos}. Próximo turno: ${r.visita.proximoTurno || 'nada'}. ¿Está bien?${!r.visita.proximoTurno && !v.ofrecioProximo ? ' ¿Querés anotar algo para el próximo turno?' : ''}` });
-      // Opcional y una sola vez: se puede contestar acá, escribirlo en el resumen o guardar sin poner nada.
-      if (!r.visita.proximoTurno && !v.ofrecioProximo) agregarBurbuja('¿Querés anotar algo para el próximo turno? Es opcional: si no, guardá directamente.', 'el');
-      v.ofrecioProximo = true;
-      mostrarResumenVisita(v);
+  // Compara lo que pagó con lo que figura en la ficha, en pesos y en dólares por separado. Si pagó más,
+  // esa deuda puede venir de una ficha de papel: "cargos" es lo que falta anotar como saldo anterior y
+  // "sobra" lo que nadie explicó todavía.
+  function cuentaVisita(r) {
+    const cta = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy), cargos = { ARS: 0, USD: 0 }, paga = { ARS: 0, USD: 0 };
+    const costo = { ARS: 0, USD: 0 }, saldo = { ARS: cta.ARS.saldo, USD: cta.USD.saldo }, queda = {};
+    if (r.costo > 0) costo[r.monedaCosto] = r.costo;
+    if (r.deudaAnterior) { const m = r.monedaDeudaAnterior === 'USD' ? 'USD' : 'ARS'; cargos[m] = Math.max(0, r.deudaAnterior - Math.max(0, saldo[m])); }
+    let sinDolar = false, sobra = 0, mon = 'ARS';
+    r.pagos.forEach((p) => {
+      const a = p.aplica || deudaDelPago(r, p);
+      if (a !== p.moneda && !cotizacionBlueHoy) sinDolar = true;
+      else paga[a] += a === p.moneda ? p.monto : a === 'ARS' ? p.monto * cotizacionBlueHoy : p.monto / cotizacionBlueHoy;
+    });
+    if (sinDolar) return { sinDolar, cargos, sobra: 0, queda: null };
+    for (const m of ['ARS', 'USD']) {
+      const cruza = r.pagos.some((p) => p.moneda !== m && (p.aplica || deudaDelPago(r, p)) === m);
+      // Lo que ya tenía a favor no se toca: solo cuenta lo que paga de más hoy. Al convertir, los centavos no son un sobrante.
+      const de = paga[m] - (Math.max(0, saldo[m]) + costo[m] + cargos[m]), extra = de > (cruza ? (m === 'USD' ? 1 : 1000) : 0.005) ? Math.round(de * 100) / 100 : 0;
+      if (extra && r.saldoAnterior) cargos[m] += extra; else if (extra) { sobra = extra; mon = m; }
+      queda[m] = saldo[m] + costo[m] + cargos[m] - paga[m];
+    }
+    return { mon, cargos, sobra, queda: r.cobertura === 'a_completar' ? null : queda };
+  }
+  const textoQueda = (q, dolares) => {
+    const uno = (m) => (Math.abs(q[m]) < (dolares ? 0.5 : 0.005) ? '' : q[m] > 0 ? `Debe ${plata(q[m], m)}` : `${plata(-q[m], m)} a favor`);
+    return [uno('ARS'), uno('USD')].filter(Boolean).join(' y ').replace(' y Debe ', ' y ') || 'Al día, no debe nada';
+  };
+
+  function visitaLista(v, r) {
+    const preguntar = (texto, opciones) => {
+      agregarBurbuja(texto, 'el');
+      v.mensajes.push({ rol: 'asistente', texto });
+      botonesVisita(v, opciones);
+    };
+    const soloPlata = r.pagos.length && !r.costo && !r.trabajos.length;
+    r.pagos.forEach((p) => { p.aplica = deudaDelPago(r, p); });
+    // Pago en una moneda y deuda en la otra: hace falta el dólar antes de sacar cuentas.
+    if (!cotizacionBlueHoy && !v.pidioDolar && r.pagos.some((p) => p.aplica !== p.moneda)) {
+      v.pidioDolar = true; ocuparVisita(true);
+      cargarDolarBlue().finally(() => { if (visita === v) { ocuparVisita(false); visitaLista(v, r); } });
+      return;
+    }
+    // El mismo pago cargado dos veces el mismo día deja un "a favor" que no existe.
+    const mismoDia = fichaActual.movimientos.filter((m) => !m.anulado && m.fecha === fechaInputASheet(v.fecha || todayStr()));
+    if (!soloPlata && r.trabajos.length && !v.otraVisita && mismoDia.some((m) => normalizar(m.tratamiento) === normalizar(r.motivo))) {
+      preguntar(`Hoy ya está cargado "${r.motivo}". ¿Es otro?`, [
+        ['No, es el mismo', () => { reiniciarVisita(); mostrarBotonVisita(); toast('Ya estaba cargado. No se guardó de nuevo.'); }],
+        ['Sí, es otro', () => { v.otraVisita = true; visitaLista(v, r); }],
+      ]);
+      return;
+    }
+    const repetido = soloPlata && !v.otroPago && mismoDia.some((m) => r.pagos.some((p) => numeroImporte(m.haber) === p.monto && (m.monedaHaber || 'ARS') === p.moneda));
+    if (repetido) {
+      preguntar(`Hoy ya hay un pago de ${plata(r.pagos[0].monto, r.pagos[0].moneda)} cargado. ¿Es otro?`, [
+        ['No, es el mismo', () => { reiniciarVisita(); mostrarBotonVisita(); toast('Ya estaba cargado. No se guardó de nuevo.'); }],
+        ['Sí, pagó otra vez', () => { v.otroPago = true; visitaLista(v, r); }],
+      ]);
+      return;
+    }
+    const c = cuentaVisita(r);
+    if (c.sobra && r.cobertura !== 'a_completar' && !v.adelanto) {
+      preguntar(`${plata(c.sobra, c.mon)} no figura como deuda en la ficha. ¿Qué es?`, [
+        ['Lo debía de antes', () => visitaLista(v, { ...r, saldoAnterior: true })],
+        ['Es un adelanto', () => { v.adelanto = true; visitaLista(v, r); }],
+      ]);
+      return;
+    }
+    if ((c.cargos.ARS || c.cargos.USD) && soloPlata) r.motivo = 'Pago de saldo anterior';
+    v.resultado = r;
+    const pagos = r.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
+    v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.motivo}. Costo ${r.costo} ${r.monedaCosto}${r.cobertura === 'obra_social' ? ' (lo cubre la obra social)' : r.cobertura ? ' (no sabe el valor)' : ''}. Pagó ${pagos}.${r.saldoAnterior ? ` Es deuda de antes${r.deudaAnterior ? ` (debía ${r.deudaAnterior} ${r.monedaDeudaAnterior || 'ARS'})` : ''}.` : ''} Próximo turno: ${r.proximoTurno || 'nada'}. ¿Está bien?` });
+    mostrarResumenVisita(v);
   }
 
   function ofrecerManual() {
@@ -4237,7 +4351,9 @@
   // De qué deuda se descuenta un pago. Con costo hoy: la de hoy. Si solo entregó plata y la única
   // deuda está en la otra moneda, esa. Se muestra y se puede cambiar cuando hay dólares de por medio.
   function deudaDelPago(r, pago) {
-    if (r.costo > 0) return r.monedaCosto;
+    // Pagó en otra moneda y además dijo que era de antes: ese pago no es por el trabajo de hoy.
+    if (r.costo > 0) return r.saldoAnterior && pago.moneda !== r.monedaCosto ? (r.deudaAnterior ? r.monedaDeudaAnterior || 'ARS' : pago.moneda) : r.monedaCosto;
+    if (r.deudaAnterior) return r.monedaDeudaAnterior || 'ARS'; // dijo cuánto debía de antes: es esa deuda, no otra
     const c = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy), otra = pago.moneda === 'USD' ? 'ARS' : 'USD';
     return c[pago.moneda].saldo <= 0.005 && c[otra].saldo > 0.005 ? otra : pago.moneda;
   }
@@ -4246,16 +4362,21 @@
     const r = v.resultado;
     const fila = (nombre, valor) => `<dt>${nombre}</dt><dd>${valor}</dd>`;
     const hayDolares = r.monedaCosto === 'USD' || r.pagos.some((p) => p.moneda === 'USD') || cuentaEnDolares(fichaActual.movimientos);
-    r.pagos.forEach((p) => { p.aplica = deudaDelPago(r, p); });
     const piezas = [...new Set(r.trabajos.flatMap((t) => t.piezas))];
+    const cuenta = cuentaVisita(r), deAntes = ['ARS', 'USD'].filter((m) => cuenta.cargos[m] > 0), dePapel = deAntes.length > 0 && !r.costo && !r.trabajos.length;
+    r.cargos = deAntes.map((m) => ({ monto: Math.round(cuenta.cargos[m] * 100) / 100, moneda: m }));
+    const formaPago = (p, i) => p.forma !== 'Sin dato' ? ` · ${escapeHtml(p.forma)}`
+      : `<span class="visita-formas" role="group" aria-label="Cómo pagó">${['Efectivo', 'Transferencia', 'Otra'].map((f) => `<button type="button" data-forma="${i}" aria-pressed="false">${f}</button>`).join('')}</span>`;
     const caja = document.createElement('div');
     caja.className = 'visita-resumen';
     caja.innerHTML = `<dl>
       ${fila('Motivo', escapeHtml(r.motivo))}
       ${piezas.length ? fila(piezas.length > 1 ? 'Piezas' : 'Pieza', piezas.join(', ')) : ''}
-      ${fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : r.cobertura === 'obra_social' ? 'Lo cubre la obra social' : r.cobertura ? 'Lo completa Ayelén' : 'Sin costo')}
-      ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)} · ${escapeHtml(p.forma)}`)
+      ${deAntes.length ? fila('Debía de antes', r.cargos.map((c) => plata(c.monto, c.moneda)).join(' y ')) : ''}
+      ${dePapel || (r.pagos.length && !r.costo && !r.trabajos.length) ? '' : fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : r.cobertura === 'obra_social' ? 'Lo cubre la obra social' : r.cobertura ? 'Lo completa Ayelén' : 'Sin costo')}
+      ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)}${formaPago(p, i)}`)
         + (hayDolares ? fila('Descuenta de', `<select data-pago="${i}" aria-label="De qué deuda se descuenta"><option value="ARS">Deuda en pesos</option><option value="USD">Deuda en dólares</option></select> <span data-dolar="${i}"></span>`) : '')).join('') : fila('Pagó hoy', r.cobertura === 'a_completar' ? 'Lo completa Ayelén' : 'Nada')}
+      ${cuenta.queda === null ? '' : fila('Queda', textoQueda(cuenta.queda, hayDolares))}
       ${fila('Próximo turno', `<input type="text" class="visita-proximo" maxlength="300" autocomplete="off" aria-label="Qué hacer el próximo turno, opcional" placeholder="Opcional" value="${escapeHtml(r.proximoTurno || '').replace(/"/g, '&quot;')}">`)}
       ${fila('Fecha', `<input type="date" aria-label="Fecha de la visita" value="${v.fecha || todayStr()}" max="${todayStr()}">`)}
     </dl>
@@ -4281,8 +4402,18 @@
     caja.querySelectorAll('select').forEach((sel) => {
       const p = r.pagos[Number(sel.dataset.pago)];
       sel.value = p.aplica;
-      sel.addEventListener('change', () => { p.aplica = sel.value; actualizarDolar(); });
+      sel.addEventListener('change', async () => {
+        p.aplica = sel.value;
+        if (p.aplica !== p.moneda && !cotizacionBlueHoy) { btn.disabled = true; await cargarDolarBlue(); }
+        if (visita !== v || v.resultado !== r) return;
+        caja.remove(); mostrarResumenVisita(v); // cambia de qué deuda sale: se rehacen todas las cuentas
+      });
     });
+    caja.querySelectorAll('[data-forma]').forEach((b) => b.addEventListener('click', () => {
+      r.pagos[Number(b.dataset.forma)].forma = b.textContent;
+      caja.querySelectorAll(`[data-forma="${b.dataset.forma}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      nota.textContent = '¿Algo está mal? Escribilo abajo y lo corrijo.';
+    }));
     btn.addEventListener('click', () => guardarVisita(v, caja, btn));
     caja.querySelector('.visita-cancelar').addEventListener('click', () => { if (!v.ocupada) cancelarVisita(); });
     visitaMensajes.appendChild(caja);
@@ -4294,18 +4425,22 @@
     if (v.ocupada || visita !== v) return;
     const r = v.resultado, fecha = caja.querySelector('input[type=date]').value, nota = caja.querySelector('.visita-nota');
     if (!fecha || fecha > todayStr()) { nota.textContent = 'Revisá la fecha.'; return; }
+    if (r.pagos.some((p) => p.forma === 'Sin dato')) { nota.textContent = 'Falta un toque: ¿cómo pagó?'; caja.querySelector('[data-forma]').focus(); return; }
     ocuparVisita(true);
     caja.querySelectorAll('select, input').forEach((el) => { el.disabled = true; });
     setBtnLoading(btn, 'Guardando…');
-    // Un movimiento por cada forma de pago; el primero lleva el costo.
+    // Un movimiento por cada forma de pago; el primero lleva el costo. La deuda de antes va en el mismo
+    // renglón si solo vino a pagar, o en uno aparte si además se hizo algo.
+    const cargos = [...(r.cargos || [])], soloDeuda = cargos.length > 0 && !r.costo && !r.trabajos.length ? cargos.shift() : null;
     const movimientos = (r.pagos.length ? r.pagos : [null]).map((p, i) => {
-      const costo = i ? 0 : r.costo;
-      const usd = (costo > 0 && r.monedaCosto === 'USD') || (p && (p.moneda === 'USD' || p.aplica === 'USD'));
+      const costo = i ? 0 : soloDeuda ? soloDeuda.monto : r.costo, monedaCosto = soloDeuda ? soloDeuda.moneda : r.monedaCosto;
+      const usd = (costo > 0 && monedaCosto === 'USD') || (p && (p.moneda === 'USD' || p.aplica === 'USD'));
       return {
-        tratamiento: i ? 'Entrega de dinero' : r.motivo, debe: costo, haber: p ? p.monto : 0, formaPago: p ? p.forma : '', ...(!i && r.cobertura ? { cobertura: r.cobertura } : {}),
-        ...(usd ? { monedaDebe: costo > 0 ? r.monedaCosto : 'ARS', monedaHaber: p ? p.moneda : r.monedaCosto, aplicaA: p && p.cotizacion ? p.aplica : '', cotizacion: (p && p.cotizacion) || '' } : {}),
+        tratamiento: i ? 'Entrega de dinero' : r.motivo, debe: costo, haber: p ? p.monto : 0, formaPago: p ? p.forma : '', ...(!i && r.cobertura ? { cobertura: r.cobertura } : {}), ...(!i && soloDeuda ? { saldoAnterior: true } : {}),
+        ...(usd ? { monedaDebe: costo > 0 ? monedaCosto : 'ARS', monedaHaber: p ? p.moneda : monedaCosto, aplicaA: p && p.cotizacion ? p.aplica : '', cotizacion: (p && p.cotizacion) || '' } : {}),
       };
     });
+    cargos.forEach((c) => movimientos.push({ tratamiento: 'Saldo anterior', debe: c.monto, haber: 0, formaPago: '', saldoAnterior: true, ...(c.moneda === 'USD' ? { monedaDebe: 'USD', monedaHaber: 'USD' } : {}) }));
     let res = null;
     try {
       res = await apiPost({ accion: 'visita-guardar', id: v.fichaId, visitaId: v.id, fecha: fechaInputASheet(fecha), movimientos, trabajos: r.trabajos, proximoTurno: r.proximoTurno });

@@ -15,7 +15,7 @@ test('las rutas Tramo 10 usan RPC Supabase y respetan el interruptor de espejo',
   ]);
   assert.match(dni, /consultorio_agenda_actualizar_contacto/);
   assert.match(telefono, /consultorio_agenda_actualizar_contacto/);
-  assert.match(reservar, /consultorio_agenda_buscar_por_dni/);
+  assert.doesNotMatch(reservar, /buscar-email/); // entregaba el correo con DNI y celular, y nadie lo usaba
   assert.match(admin, /consultorio_agenda_crear_bloqueo/);
   assert.match(admin, /consultorio_agenda_borrar_bloqueo/);
   assert.match(sql, /regexp_replace\(coalesce\(t\.dni/);

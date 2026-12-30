@@ -1,6 +1,6 @@
 {
   "id": "/cuenta/", "name": "Mi Consultorio", "short_name": "Mi Consultorio",
-  "description": "Tus turnos y tu boca, en el consultorio del Od. Franco Vinzón.",
+  "description": "Tus turnos y cuándo te toca volver, en el consultorio del Od. Franco Vinzón.",
   "lang": "es-AR", "start_url": "/cuenta/", "scope": "/", "display": "standalone",
   "background_color": "#F3F5F8", "theme_color": "#F3F5F8",
   "icons": [

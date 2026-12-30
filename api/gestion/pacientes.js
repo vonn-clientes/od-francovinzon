@@ -1,4 +1,3 @@
-import { fichaVisible } from '../../lib/cuentas.js';
 import { listarFotosPerfil, nombreFoto, leerFotoPerfil, mandarFoto } from '../../lib/fotoPerfil.js';
 import '../../lib/guardiaSupabase.js';
 import { interpretarVisita } from '../../lib/interpreteVisita.js';
@@ -86,6 +85,7 @@ import { moverVinculos } from '../../lib/vinculosFicha.js';
 import { rpcConsolidados } from '../../lib/consolidadosSupabase.js';
 import { esExtensionDeNombre } from '../../lib/identidadTurno.js';
 import { agendaPrimariaActiva, eventosAgenda, escribirAgendaRpc } from '../../lib/agendaSupabase.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 // drive.files.create espera un stream legible en media.body, no un Buffer crudo.
 function bufferToStream(buffer) {
@@ -116,7 +116,8 @@ function baseUrlPublica(req) {
   return DOMINIO_PUBLICO;
 }
 
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   try {
     const esMobile = (req.method === 'GET' && MODOS_MOBILE.has(req.query?.modo))
       || (req.method === 'POST' && ACCIONES_MOBILE.has(req.body?.accion));
@@ -293,11 +294,6 @@ export default async function handler(req, res) {
 async function despacharPost(req, res) {
   if (!claveValida(req.body.key)) return res.status(401).json({ error: 'unauthorized' });
   const { accion } = req.body;
-  if (accion === 'ficha-visible') {
-    const { id, pendiente } = req.body;
-    if (typeof id !== 'string' || !id || id.length > 120) return res.status(400).json({ ok: false });
-    return res.status(200).json({ ok: true, pendiente: await fichaVisible(id, typeof pendiente === 'boolean' ? pendiente : null) });
-  }
   const mutadoras = new Set(['crear','actualizar-campo','actualizar-paciente-central','fusionar','confirmar-match','visita-guardar','movimiento-agregar','movimiento-editar','movimiento-anular','movimiento-limpiar','prestacion-agregar','prestacion-editar','prestacion-eliminar','completar-telefono-turno']);
   if (process.env.SUPABASE_SYNC_ON_WRITE !== '1' || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY || !mutadoras.has(accion)) {
     return despacharPostOriginal(req, res);
@@ -1711,8 +1707,8 @@ async function escribirCampoEnSheet(id, campo, valor) {
   }
 }
 
-// Traba de seguridad (ver el pedido, 2026-08-20 — endurecimiento tras el incidente de
-// Karen Schneider): justo antes de escribir un movimiento/prestación NUEVO en una fila,
+// Traba de seguridad (ver el pedido, 2026-08-20 — endurecimiento tras el incidente
+// de ese día): justo antes de escribir un movimiento/prestación NUEVO en una fila,
 // confirma que esa fila realmente está vacía en las 4 columnas relevantes — releída
 // fresca del Sheet (no reusa la lectura que sirvió para calcular primeraFilaLibre), para
 // acortar al máximo la ventana entre "decidir dónde escribir" y "escribir de verdad". Si
@@ -1860,12 +1856,12 @@ async function movimientoAgregar(req, res) {
   const proximo = req.body.proximoTurno !== undefined ? { proximoTurno: req.body.proximoTurno } : {};
   // Fecha obligatoria para movimientos NUEVOS (ver el pedido, 2026-08-20) — elimina la
   // posibilidad de que exista una fila con datos reales pero sin fecha, que fue
-  // justamente el patrón que causó el incidente de Karen Schneider. No aplica a editar
+  // justamente el patrón que causó el incidente del 2026-08-20. No aplica a editar
   // (movimientoEditar) ni a los movimientos viejos ya cargados sin fecha, que quedan
   // protegidos por el fix de primeraFilaLibre() sin necesitar migración.
   if (!id || !fecha || !String(fecha).trim()) return res.status(400).json({ success: false, message: 'Falta fecha.' });
 
-  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...proximo }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
+  if (await intentarEscrituraFicha(id, 'movimiento-agregar', { fecha, tratamiento, debe, haber, formaPago, ...moneda, ...proximo, ...(req.body.idNuevo ? { idNuevo: String(req.body.idNuevo) } : {}) }, res, (r) => ({ success: true, idRegistro: r.cambios?.[0]?.id }))) return;
 
   const sheets = getPacientesSheetsClient();
   let fila;
@@ -2252,10 +2248,13 @@ async function subirFoto(req, res) {
 // Borrar una foto: el control opcional de clave se aplica en el handler.
 // No hay papelera propia: son fotos de trabajo, no fichas.
 async function eliminarFoto(req, res) {
-  const { fotoId } = req.body;
+  const { fotoId, pacienteId } = req.body;
   if (!fotoId) return res.status(400).json({ success: false, message: 'Falta fotoId.' });
   try {
     const drive = getPacientesDriveClient();
+    // Solo se borran fotos de esa ficha: nunca otro archivo del Drive. (Una pestaña abierta de antes no manda la ficha.)
+    const [carpeta, { data: foto }] = await Promise.all([getOrCreateFotosFolderId(drive), conReintentos(() => drive.files.get({ fileId: fotoId, fields: 'id,name,parents' }))]);
+    if (!(foto.parents || []).includes(carpeta) || (pacienteId && !String(foto.name || '').startsWith(`${pacienteId}__`))) return res.status(200).json({ success: false, message: 'Esa foto no es de esta ficha.' });
     await conReintentos(() => drive.files.delete({ fileId: fotoId }));
     res.status(200).json({ success: true });
   } catch (err) {

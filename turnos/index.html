@@ -8,6 +8,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  // Los links con datos de un turno o de una cuenta se miden sin esos datos.
+  if (/[?&](eventId|cuenta|ver)=/.test(location.search)) gtag('set', { page_location: location.origin + '/turnos/' });
   gtag('config', 'G-DL751C9CSH');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -171,6 +173,8 @@
   try { if (q.get('prueba')) kPrueba = (!VER && sessionStorage.getItem('gestionKey')) || sessionStorage.getItem('adminKey') || ''; } catch (e) {}
   // Desde la cuenta del paciente: ya se sabe quién es.
   const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo', fecha: q.get('d') || '', motivo: q.get('m') || '', elegido: q.get('ya') === '1' } : {};
+  // Desde la página de un tratamiento: su motivo se elige solo, una vez. Volver atrás deja cambiarlo.
+  let motivoWeb = deCuenta.cuenta ? '' : q.get('m') || '';
   const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}), ...(VER ? { 'X-Ver-Ficha': VER } : {}) });
   if (VER) $('micuenta').href = CUENTA;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -346,6 +350,8 @@
     paso.r = r; paso.fase = faseDe(r, paso.fase);
     if (antes && !r.vencido && !reintento) history.pushState({ paso: pasos.length }, '');
     reintento = false; pintar(paso);
+    const mw = motivoWeb && r.pide === 'motivo' && (r.botones || []).find((b) => b.v === motivoWeb);
+    if (mw) { motivoWeb = ''; mandar({ valor: mw.v }, mw.t); }
   }
   pie.onsubmit = (e) => { e.preventDefault(); const t = campo.value.trim(); if (t) mandar({ texto: t }, t); };
   // DNI con puntos mientras se escribe.
@@ -374,8 +380,14 @@
   let ancho = 0; new ResizeObserver(() => { const chico = vv && innerHeight - vv.height > 80; if (!chico || charla.clientWidth !== ancho) charla.style.setProperty('--alto', charla.clientHeight + 'px'); ancho = charla.clientWidth; if (!terminado && !chico) alInicio(); }).observe(charla);
   compu.addEventListener('change', () => pintarPie(false));
 
-  fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ pausada: true })).then((d) => {
-    if (d.pausada !== false) { $('pausa').hidden = false; return; }
+  fetch('/api/disponibilidad?modo=estado', { headers: cab({}) }).then((r) => r.json()).catch(() => ({ caida: true })).then((d) => {
+    if (d.pausada !== false) {
+      const p = $('pausa');
+      // Un corte no es una pausa: se puede reintentar.
+      if (d.caida) { p.querySelector('h1').textContent = 'No hay conexión'; p.querySelector('p').textContent = 'Probá de nuevo o escribinos por WhatsApp.'; p.querySelector('.btn').className = 'btn plano ancho'; p.querySelector('p').after(boton('btn ancho', 'Probar de nuevo', () => location.reload())); }
+      if (deCuenta.cuenta) p.append(link('btn plano ancho', 'Volver a mi cuenta', CUENTA));
+      p.hidden = false; return;
+    }
     app.hidden = false; document.body.classList.add('fija'); $('prueba').hidden = !d.prueba; pintarBarra(); mandar({});
   });
 })();

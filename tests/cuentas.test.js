@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.SUPABASE_URL = 'http://base.test'; process.env.SUPABASE_SERVICE_KEY = 'x'; process.env.GESTION_KEY = 'clave-de-prueba';
-const { hashClave, claveCorrecta, claveValida, cuentaDeSesion, personaDe, manejarCuenta } = await import('../lib/cuentas.js');
+const { hashClave, claveCorrecta, claveValida, cuentaDeSesion, personaDe, manejarCuenta, usuarioInstagram } = await import('../lib/cuentas.js');
 const { cerrarEstado } = await import('../lib/turnosOnline.js');
 const { revisarLectura, imagenValida } = await import('../lib/lectorDni.js');
 const { bocaDePaciente, proximoControl } = await import('../lib/bocaPaciente.js');
@@ -70,4 +70,8 @@ test('QR del consultorio: vence en una hora y no lo reemplaza ningún otro link'
     const malos = [undefined, '', 'inventado', tokenQr('sb-1', Date.now() - 3601e3), firmarToken({ fichaId: 'sb-1', secreto: secretoAutoficha('clave-de-prueba') }), cerrarEstado({ t: 'crear', f: 'sb-1' }), cerrarEstado({ t: 'sesion', id: 'c1', v: 2 })];
     for (const t of malos) for (const a of ['qr', 'qr-crear']) assert.equal((await usar(t, a)).vencido, true, `${a} ${t}`);
   });
+});
+
+test('usuario de Instagram: acepta @, link o mayúsculas, y rechaza lo que no es un usuario', () => {
+  for (const [v, r] of [['@Juana.Perez_1', 'juana.perez_1'], ['https://www.instagram.com/juana_p/?hl=es', 'juana_p'], ['  juana ', 'juana'], ['', ''], ['juana perez', null], ['juana@x.com', null], ['.juana', null], ['a'.repeat(31), null], ['<b>', null]]) assert.equal(usuarioInstagram(v), r, v);
 });

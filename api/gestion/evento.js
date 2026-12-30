@@ -13,10 +13,14 @@ import { upsertPacienteConsolidado } from '../../lib/pacientesConsolidados.js';
 // que ya tiene movimiento en la ficha de ese paciente, queda confirmado (Q13). Best-effort.
 import { confirmarTurnoPuntualSiMovimiento } from '../../lib/confirmarTurnosPorMovimiento.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../../lib/agendaSupabase.js';
+import { conFreno } from '../../lib/frenoClaves.js';
+
+const cuandoEra = (inicio) => `${formatArgDay(new Date(inicio))} ${formatArgTime(new Date(inicio))}hs`;
 
 // Mover y cancelar un turno/sobreturno comparten ruta (distinguidos por "accion")
 // para no pasarnos del límite de funciones serverless del plan gratuito de Vercel.
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Método no permitido.' });
   }
@@ -30,17 +34,22 @@ export default async function handler(req, res) {
   try {
     if (agendaPrimariaActiva()) {
       if (accion === 'cancelar') {
-        const r = await escribirAgendaRpc('consultorio_agenda_cancelar', { id: eventId });
+        // A la vez se lee quién era y cuándo, para que la actividad se entienda (si falla, no frena la cancelación).
+        const [r, leido] = await Promise.all([escribirAgendaRpc('consultorio_agenda_cancelar', { id: eventId }), leerAgendaRpc('consultorio_agenda_por_id', { p_id: eventId }, { timeoutMs: 2200 })]);
+        const cancelado = Array.isArray(leido) ? leido[0] : leido;
         if (!r.ok) return res.status(200).json({ success: false, message: 'No se encontró el turno.' });
         if (r.calendar_event_id && process.env.AGENDA_ESPEJAR_CALENDAR !== '0') {
           try { await getCalendarClient().events.delete({ calendarId: r.calendar_id, eventId: r.calendar_event_id }); } catch (e) { console.error('Calendar espejo:', e?.message || e); }
         }
-        await logActividad({ tipo: 'turno_cancelado', detalle: eventId, actor: 'gestión (Ayelen)' });
+        await logActividad({ tipo: 'turno_cancelado', detalle: cancelado?.inicio ? `${cancelado.paciente_nombre || 'paciente'} — ${cuandoEra(cancelado.inicio)}` : eventId, actor: 'gestión (Ayelen)' });
         return res.status(200).json({ success: true, message: 'Turno cancelado.' });
       }
       if (accion === 'confirmar') {
         const r = await escribirAgendaRpc('consultorio_agenda_confirmar', { id: eventId, confirmado: !!req.body.confirmado });
         if (!r.ok) return res.status(200).json({ success: false, message: 'No se encontró el turno.' });
+        // Los turnos viejos traen "Confirmado: Sí" escrito en la descripción: sin cambiarlo, al recargar volvía a verse confirmado.
+        const desc = r.turno?.description_original || '';
+        if (!req.body.confirmado && /Confirmado:\s*S[ií]/i.test(desc)) await escribirAgendaRpc('consultorio_agenda_actualizar_contacto', { id: eventId, description_original: escribirConfirmado(desc, false) });
         await espejarGestion(r.turno, { confirmado: !!req.body.confirmado });
         return res.status(200).json({ success: true, message: req.body.confirmado ? 'Turno marcado como confirmado.' : 'Turno marcado como sin confirmar.', confirmado: !!req.body.confirmado });
       }
@@ -79,6 +88,7 @@ export default async function handler(req, res) {
           await escribirAgendaRpc('consultorio_agenda_actualizar_contacto', { id: eventId, description_original: /Motivo:[^\n]*/i.test(desc) ? desc.replace(/Motivo:[^\n]*/i, () => linea) : `${desc.trimEnd()}\n${linea}`.trim() })
             .catch((e) => console.error('No se pudo actualizar el motivo visible:', e?.message || e));
         }
+        if (inicio.getTime() !== new Date(row.inicio).getTime()) await logActividad({ tipo: 'turno_reprogramado', detalle: `${r.turno?.paciente_nombre || row.paciente_nombre || 'paciente'} — del ${cuandoEra(row.inicio)} pasó a ${nuevaFecha} ${nuevaHora}hs`, actor: 'gestión (Ayelen)' });
         await espejarGestion(r.turno, { inicio: inicio.toISOString(), fin: new Date(inicio.getTime() + duracion).toISOString(), motivo: motivo || '' });
         return res.status(200).json({ success: true, message: `Movido al ${nuevaFecha} a las ${nuevaHora} hs.` });
       }

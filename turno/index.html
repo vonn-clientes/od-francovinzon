@@ -2,14 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DL751C9CSH"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-DL751C9CSH');
-</script>
+<!-- Sin analítica: quien tiene este link puede cambiar o cancelar el turno. Tampoco sale al pasar a otra página. -->
+<meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Tu turno | Franco Vinzón Odontólogo</title>
 <meta name="description" content="Consultá y confirmá tu turno en el Consultorio Odontológico Franco Vinzón, Concepción del Uruguay.">
@@ -156,13 +150,13 @@
     const [y, m, d] = fecha.split('-').map(Number), [hh, mm] = hora.split(':').map(Number);
     const ini = Date.UTC(y, m - 1, d, hh + 3, mm); return { ini, fin: ini + 30 * 60000 };
   }
-  // "Confirmo el turno" aparece 72 h antes, que es cuando Ayelén manda el recordatorio con este
-  // mismo link, o apenas ella pidió la confirmación. Hasta que el turno termina se puede confirmar.
-  const VENTANA_CONFIRMAR_MS = 72 * 60 * 60000;
+  // "Confirmo el turno" aparece dos días antes, o apenas Ayelén pidió la confirmación. Hasta que el turno termina se puede confirmar.
+  const DIAS_CONFIRMAR = 2; // desde dos días antes (igual que en la app)
+  const diasPara = (ms) => { const d = (x) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(x)); return Math.round((d(ms) - d(Date.now())) / 864e5); };
 
   function pintar() {
     const ahora = Date.now(), paso = turno.fin < ahora, vivo = !paso && !cancelado, conf = !!datos.confirmado;
-    const cambia = vivo && !!(datos.online && datos.puedeCambiar), pideConfirmar = vivo && !conf && (turno.ini - ahora <= VENTANA_CONFIRMAR_MS || !!datos.confirmacionSolicitada);
+    const cambia = vivo && !!(datos.online && datos.puedeCambiar), pideConfirmar = vivo && !conf && (diasPara(turno.ini) <= DIAS_CONFIRMAR || !!datos.confirmacionSolicitada);
     $('titulo').textContent = cancelado ? 'Turno cancelado' : paso ? 'Este turno ya pasó' : conf ? 'Te esperamos' : pideConfirmar ? '¿Venís a tu turno?' : 'Tu turno';
     const b = cancelado ? 'Gracias por avisar. Cuando quieras, sacás otro.' : '';
     $('bajada').textContent = b; $('bajada').hidden = !b;

@@ -4,6 +4,36 @@
 - Si es un chico, el QR lo suma a la cuenta del padre o la madre. Si a la ficha le falta el DNI o el celular, los pide y los guarda.
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
+
+## 2026-12-30 — Mi Consultorio: la app que acompaña
+- **Para compartir en Instagram** (`cuenta/marco.js`): foto con cuatro marcos del consultorio, y la racha, la muela ganada o el nivel de un juego como imagen de historia (1080 × 1920), siempre con @od.francovinzon. Se arma en el teléfono; la foto no se sube. Una web no puede abrir la historia sola: usa el menú de compartir. Lo de un chico solo se guarda.
+- **Primera vez con nosotros** (Inicio): foto del frente, quién lo recibe, qué traer y cuánto dura. Solo si el turno se dio como paciente nuevo y no tiene ninguna visita anterior (`esPrimeraVisita` en `lib/cuentas.js`).
+- **Mis alineadores** (`cuenta/alineadores.js`, en Inicio): por cuál va, el turno del próximo cambio y el reloj de "Me los saqué para comer", con un aviso a los 45 minutos (`supabase/alineadores.sql`; el reloj de avisos pasa a correr hasta la 1). Cada cambio se hace en el consultorio: la app nunca le dice que pase al siguiente. La página de alineadores y Lucía dicen lo mismo.
+- **El álbum de la sonrisa** (`cuenta/album.js`): una foto por mes con fecha, cómo la ve y qué nota; la nueva se acomoda sobre la anterior. Antes y ahora con barra, collage (Antes y ahora, Tira, Mosaico, Camino) y video armado en el teléfono. Todo en IndexedDB, por persona, sin subir nada: no se borra al cerrar sesión, sí al eliminar la cuenta.
+- **Usuario de Instagram** en Cuenta, opcional: queda en `cuentas.datos.app.instagram`, sin pasar a la ficha ni a los paneles.
+- **La voz de Lucía guía el cepillado** (`cuenta/voz/01.mp3` a `17.mp3`, en `cuenta/esmalte.js`): la primera vez se presenta y recién ahí arranca el reloj.
+- **Pastas**: tres opciones de tres marcas por cada tipo (encías, sensibles, todos los días y blanqueadoras), con foto en `cuenta/productos/`. Sin foto cargada, queda el dibujo.
+- **Juegos por niveles, sin último nivel** (`cuenta/juegos.js`, reglas en `cuenta/motor-juegos.js`, pruebas en `tests/juegos.test.js`): Cazá las manchas, Tríos, Ordená las pastas, Parejas y ¿Verdad o mito? (112 frases sacadas de los consejos publicados; no vuelven hasta haberlas visto todas). Cada nivel se arma solo a partir de su número. El avance queda en el teléfono.
+- **Estética nueva** (`cuenta/cuidarme.css`, `cuenta/esmalte.js`): Inicio con un cielo que cambia con la hora, una muela 3D que se gira con el dedo (WebGL sin librerías; si el celular no puede, queda el logo) y el alambre del logo que avanza de la última visita a la próxima.
+- **Cuidarme** (pestaña nueva, `cuenta/cuidarme.js`): plan con seis preguntas, consejo del día según la persona (sin IA), cepillado guiado (4 lados × afuera, adentro y donde se mastica, y la lengua), racha con muelas para coleccionar, cepillo nuevo cada tres meses, preguntas para Franco, lecturas y dos juegos (`cuenta/juegos.js`).
+- **Las respuestas y los cepillados quedan solo en el teléfono.** No van al servidor, ni a la ficha, ni a Lucía. Al cerrar sesión se borran.
+- `cuenta/consejos.json` trae solo lo publicable: 24 textos quedaron afuera hasta que Franco los apruebe (lista en `tests/cuidarme.test.js`). Las pastas van con nombre exacto y botón para guardar la imagen; la foto de cada una va en `cuenta/productos/<id>.png` y se activa con `"foto":true`.
+- **Voz del cepillado:** cuando estén los audios, van en `cuenta/voz/01.mp3` a `18.mp3` y se activa con `VOZ = 1` en `cuenta/esmalte.js`.
+- **Lucía:** invita según el momento de cada persona, dice que es IA desde el saludo y contesta dudas generales sin decir "no lo veo".
+- **Confirmar que voy** aparece desde dos días antes (app y `/turno`; si Ayelén pidió la confirmación, sigue apareciendo).
+- **Avisos:** el del mismo día pasa de dos horas a media hora antes, con un recordatorio amable de cepillarse. Al otro día de una visita anotada, "¿Cómo estuvo tu visita?" con el link a Google: si opinó, 6 meses sin pedirlo; si no, 60 días.
+- **SQL a aplicar:** `supabase/opiniones.sql` y el horario nuevo de `supabase/avisos_reloj.sql` (cada 10 minutos). El reloj va antes que el código.
+
+## 2026-12-30 — Revisión general (interno y externo)
+
+- App del paciente: se va "Mi boca". Queda un resumen corto con frases fijas (`lib/resumenPaciente.js`); la API ya no manda piezas ni historia. Turnos de la familia en Inicio, datos frescos al volver y "Probar de nuevo" en los cortes.
+- /admin: reordenado, quiénes tienen cuenta y si usan la app instalada, y métricas para decidir (`lib/metricasDecision.js`). Ocupación, porcentajes y dólares corregidos.
+- /gestion: el recordatorio de los turnos online lleva su link, avisa cuando no guarda y se edita un turno sin moverlo.
+- Turnos online: elegir escribiendo se confirma antes. Urgencias graves: texto fijo de guardia, sin depender de la IA.
+- Web: "Abierto ahora" respeta fiestas y feriados, turno online en todas las páginas, 404 propia, privacidad al día.
+- Seguridad: textos escapados en los paneles, QR de un solo uso, freno a claves equivocadas, cabeceras.
+- SQL a aplicar: `uso_app.sql`, `metricas_decision.sql`, `ficha_por_identidad.sql` (todo anda igual si todavía no están).
+
 ## 2026-12-28 (20) — Número de pieza en la cuenta del paciente
 - Cada trabajo y cada diente dice también su número: "Primera muela de abajo, izquierda (36)". Lucía lo dice igual.
 
@@ -544,7 +574,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-12 — Obra social: causa raíz de las filas falsas + bug crítico de arranque
 
-- **Causa raíz de las filas "FALSE"/vacías en la tabla de prestaciones**: escaneando los 206 pacientes reales, 30 tenían ~1983 filas cada uno con `tratamiento: "FALSE"` — un checkbox de Sheets mal aplicado (probablemente una plantilla vieja) sobre la columna Tratamiento, que devuelve el string `"FALSE"` en celdas sin completar. Fix genérico en `api/gestion/pacientes.js` (`celdaTextoLimpia()`): descarta cualquier valor booleano/`'TRUE'`/`'FALSE'` de Tratamiento y Código antes de decidir si una fila tiene datos reales. Confirmado contra un paciente real afectado ("Alvaro Drozdov"): antes del fix, 1983 filas falsas; después, tabla limpia.
+- **Causa raíz de las filas "FALSE"/vacías en la tabla de prestaciones**: escaneando los 206 pacientes reales, 30 tenían ~1983 filas cada uno con `tratamiento: "FALSE"` — un checkbox de Sheets mal aplicado (probablemente una plantilla vieja) sobre la columna Tratamiento, que devuelve el string `"FALSE"` en celdas sin completar. Fix genérico en `api/gestion/pacientes.js` (`celdaTextoLimpia()`): descarta cualquier valor booleano/`'TRUE'`/`'FALSE'` de Tratamiento y Código antes de decidir si una fila tiene datos reales. Confirmado contra un paciente real afectado ("un paciente"): antes del fix, 1983 filas falsas; después, tabla limpia.
 - Confirmados de punta a punta contra ese mismo paciente real: la vista de obra social se abre separada de la ficha (ya no apilada debajo), y el checkbox de "Autorizado" se tilda/destilda con un clic sin abrir el form de edición.
 - **Fix crítico: la app no arrancaba al recargar con una sesión ya logueada** (quedaba trabada en "Cargando pacientes…" para siempre). `arrancar()` se llamaba de forma síncrona con `gestionKey` ya en `sessionStorage`, antes de que el script terminara de declarar `patientListEl`/`duplicadosTimer` — temporal dead zone, `ReferenceError` real confirmado en consola. Fix: `queueMicrotask(arrancar)` en vez de la llamada directa. Bug preexistente de una vuelta anterior, no relacionado con el pedido de esta vuelta — encontrado por accidente al recargar para probar el fix de arriba.
 
@@ -725,7 +755,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-06 (undécima vuelta) — migración de motivo corrida en producción, bug de reversión encontrado y corregido en la misma vuelta
 
-- Se disparó `migrar-motivo-titulo.js` contra producción: 45 eventos migrados en ambos calendarios. Caso puntual "Axel Martin (se le salio brackets)" confirmado: título limpio + `Motivo: se le salio brackets`. **3 de los 45 quedaron mal** (patrón viejo `"Turnos (Nombre)"` de Apps Script, no `"Nombre (motivo)"` — el regex los interpretó al revés y dejó "Turnos" de título con el nombre real del paciente en `Motivo:`). Se agregó un modo de reversión puntual por `eventId` al mismo script, se corrió una vez, se confirmaron los 3 corregidos, y se borró el script del repo (de vuelta a 11/12 funciones serverless).
+- Se disparó `migrar-motivo-titulo.js` contra producción: 45 eventos migrados en ambos calendarios. Caso puntual "Nombre Apellido (se le salio brackets)" confirmado: título limpio + `Motivo: se le salio brackets`. **3 de los 45 quedaron mal** (patrón viejo `"Turnos (Nombre)"` de Apps Script, no `"Nombre (motivo)"` — el regex los interpretó al revés y dejó "Turnos" de título con el nombre real del paciente en `Motivo:`). Se agregó un modo de reversión puntual por `eventId` al mismo script, se corrió una vez, se confirmaron los 3 corregidos, y se borró el script del repo (de vuelta a 11/12 funciones serverless).
 
 ## 2026-08-06 (décima vuelta) — 5 arreglos en `/gestion`: ícono, sidebar, auto-refresh, bug de "Reorganizar turnos" y migración de motivo
 
@@ -733,7 +763,7 @@ Rama `feature/turno-confirmacion-mejoras`.
 
 ## 2026-08-06 (décima vuelta) — fix: autocompletar teléfono mostraba España en vez de Argentina
 
-- `buscar.js?modo=telefono` y `?modo=pacientes` ahora también devuelven `telefonoVerificado`; el autocompletado en "Nuevo turno"/"Nuevo sobreturno" (`setNumeroAutocompletado()`) antepone "+" solo si el teléfono está verificado, igual que ya hacía "Editar tel." — antes le anteponía "+" a ciegas a números legados sin código de país, y `+3442641639` se confundía con España. Probado en vivo: paciente con teléfono legado (`3442641639`, sin verificar) autocompleta correcto como 🇦🇷 +54, y uno verificado (`5493442641639`) también.
+- `buscar.js?modo=telefono` y `?modo=pacientes` ahora también devuelven `telefonoVerificado`; el autocompletado en "Nuevo turno"/"Nuevo sobreturno" (`setNumeroAutocompletado()`) antepone "+" solo si el teléfono está verificado, igual que ya hacía "Editar tel." — antes le anteponía "+" a ciegas a números legados sin código de país, y `+344XXXXXXX` se confundía con España. Probado en vivo: paciente con teléfono legado (`344XXXXXXX`, sin verificar) autocompleta correcto como 🇦🇷 +54, y uno verificado (`549344XXXXXXX`) también.
 
 ## 2026-08-06 (novena vuelta) — pantalla de confirmación de `/turnos`: resaltado, calendario, animaciones y confeti
 
@@ -892,9 +922,7 @@ dry-run por default; corre con ?dryRun=0 en tandas ?maxFichas=/?offset=). Se sac
 código apenas se confirme (regla del proyecto).
 
 **Resultado de la pasada retroactiva (EJECUTADA 2026-08-25, con el CRON_SECRET)**: la
-pasada real marcó como confirmados **~120 turnos** en todo el historial (Pamela Barral,
-Maria Eugenia Galotto, Mariano Ibarra, Noe Gallay, Marta Grassetti, Gonzalo Gimenez,
-Evelyn Sanchez, Celia Rovetta, etc.). Corrida por tandas (maxFichas/offset) para no
+pasada real marcó como confirmados **~120 turnos** en todo el historial. Corrida por tandas (maxFichas/offset) para no
 agotar la cuota de lectura de Google compartida con el consultorio. **Verificación de
 control**: pasada de idempotencia en dry-run sobre las 198 fichas → 145 con movimientos,
 **0 turnos pendientes** (todo lo que correspondía quedó confirmado; la regla no pisa
@@ -937,8 +965,8 @@ sin píldora; si no, redondeo de turnosAsistidos/turnosPasados.
 
 **Ejecución en producción (2026-08-25, con CRON_SECRET)**: recálculo completo por tandas
 (?maxFichas=40&offset=) sobre las **204 fichas** (204/204, una tanda topó con cuota de
-lectura de Google y se reintentó). Verificado en planilla (muestreo): Pamela Barral 2/2,
-Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo actualizado.
+lectura de Google y se reintentó). Verificado en planilla por
+muestreo. Queda el cron diario de 5:30 para mantenerlo actualizado.
 
 
 ## 2026-10-24 — Fix: `escrituraPrimariaActiva()` sin argumento siempre daba false
@@ -993,8 +1021,8 @@ Maria Eugenia Galotto 1/1, etc. Queda el cron diario de 5:30 para mantenerlo act
 - `api/gestion/turnos-dia.js`: con `?cumples=1` (y un solo día) agrega `cumple: { edad }` a los turnos con ficha confirmada por DNI, leyendo la fecha de nacimiento de la ficha en Supabase (`lib/cumples.js`). Sin el parámetro no cambia nada. 29/2 se festeja el 28/2 en años no bisiestos. Sigue en 12/12 funciones.
 
 ## 2026-11-26 — /admin "Pacientes sin ficha": turnos compartidos y asignaciones que no se guardaban
-- Turnos con varias personas en el nombre ("Agostina y Benja Schulman"): `lib/turnoCompartido.js` separa los nombres y sugiere la ficha de cada uno (mismo teléfono + apellido + nombre que empieza igual). En /admin aparece "Turno de 2 personas" con botón "Vincular a las 2 fichas"; se guarda en la config `turnosCompartidos` (recurso POST `turno-compartido`) y deja de figurar sin ficha. No se toca el turno ni la agenda.
-- Candidatas: `getSinFicha` suma las fichas de Supabase que no tienen fila en consolidados (antes no aparecían, p. ej. Benjamin Schulman).
+- Turnos con varias personas en el nombre ("Ana y Beto Ejemplo"): `lib/turnoCompartido.js` separa los nombres y sugiere la ficha de cada uno (mismo teléfono + apellido + nombre que empieza igual). En /admin aparece "Turno de 2 personas" con botón "Vincular a las 2 fichas"; se guarda en la config `turnosCompartidos` (recurso POST `turno-compartido`) y deja de figurar sin ficha. No se toca el turno ni la agenda.
+- Candidatas: `getSinFicha` suma las fichas de Supabase que no tienen fila en consolidados (antes no aparecían).
 - Asignar ficha a una persona sin DNI actualizaba la fila propia de la ficha (el RPC buscaba primero por ficha_id) y la persona seguía "sin ficha" aunque /admin decía OK. Ahora se manda el `id` exacto de la fila y se verifica después de guardar. Requiere la función de `supabase/consolidados_upsert_por_id.sql`.
 - Tareas de /gestion: un feriado marcado "Sí, se atiende" (marcador `feriado_atendido`) aparecía como "Reorganizar turnos" porque con la agenda en Supabase el marcador llega como `__tipo` y no en la descripción (caso 7/12/2026, 14 turnos). `buscar.js` ahora lo reconoce.
 

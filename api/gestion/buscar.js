@@ -1,7 +1,7 @@
 import '../../lib/guardiaSupabase.js';
 import {
   getCalendarClient, CALENDAR_ID, SOBRETURNOS_CALENDAR_ID, BLOCK_MARKER, FERIADO_ATENDIDO_MARKER,
-  eventBounds, extraerTelefono, extraerTelefonoVerificado, extraerDni, normalizarTexto,
+  eventBounds, extraerTelefono, extraerTelefonoVerificado, extraerDni, extraerMotivo, extraerEmail, normalizarTexto, normalizarTelefonoWhatsApp,
   isValidGestionKey, toArgDate, formatArgDay,
 } from '../../lib/googleCalendar.js';
 import { buscarPacienteConsolidadoPorNombre, buscarPacienteConsolidadoPorDni, buscarPacienteConsolidadoPorTelefono, listarPacientesConsolidados } from '../../lib/pacientesConsolidados.js';
@@ -14,6 +14,7 @@ import { leerFichaSupabase } from '../../lib/fichaDesdeSupabase.js';
 import { leerAgendaRpc, eventosAgenda } from '../../lib/agendaSupabase.js';
 import { palabrasNombre } from '../../lib/identidadTurno.js';
 import { buscarVinculos } from '../../lib/vinculosFicha.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 const MESES_RANGO = 6;
 const TTL_DNI_FICHA_TAREAS = 2 * 60 * 1000;
@@ -35,11 +36,27 @@ async function leerDniFichaTarea(sheets, fichaId) {
   return dni;
 }
 
+// Cada palabra tiene que estar, en cualquier orden ("Perez Juana"). Los números se comparan sin puntos ni
+// espacios contra el DNI y el teléfono, y un celular entero se busca también sin 0 ni 15.
+export function buscadorDeTurnos(q) {
+  const soloDig = (s) => String(s || '').replace(/\D/g, '');
+  const palabras = normalizarTexto(q).split(' ').filter(Boolean);
+  const celular = /^[\d\s().+-]+$/.test(q) && soloDig(q).length >= 10 ? (normalizarTelefonoWhatsApp(q) || '').slice(-10) : '';
+  return (ev) => {
+    const desc = ev.description || '';
+    const texto = normalizarTexto([ev.summary, extraerMotivo(desc), extraerEmail(desc), /^Contó: (.+)$/m.exec(desc)?.[1]].filter(Boolean).join(' '));
+    const dni = soloDig(extraerDni(desc) || ev.__dni), tel = soloDig(extraerTelefono(desc) || ev.__telefono);
+    if (celular && tel.endsWith(celular)) return true;
+    return palabras.every((p) => texto.includes(p) || (/^[\d().+-]+$/.test(p) && soloDig(p) && (dni.includes(soloDig(p)) || tel.includes(soloDig(p)))));
+  };
+}
+
 // Búsqueda del sidebar (por defecto), autocompletado de teléfono (?modo=telefono),
 // autocompletado de pacientes en vivo (?modo=pacientes) y la lista de tareas
 // inteligente del sidebar (?modo=tareas) comparten ruta para no pasarnos del
 // límite de funciones serverless del plan gratuito.
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (!isValidGestionKey(req.query.key)) {
     return res.status(401).json({ error: 'unauthorized' });
   }
@@ -84,8 +101,8 @@ export default async function handler(req, res) {
       const hastaUtc = new Date(now); hastaUtc.setUTCMonth(hastaUtc.getUTCMonth() + MESES_RANGO);
       const eventos = await eventosAgenda(desdeUtc.toISOString(), hastaUtc.toISOString());
       if (eventos !== null) {
-        const qNorm = normalizarTexto(q);
-        const items = eventos.filter((ev) => ev.__tipo !== 'bloqueo' && normalizarTexto(`${ev.summary || ''} ${ev.description || ''}`).includes(qNorm))
+        const coincide = buscadorDeTurnos(q);
+        const items = eventos.filter((ev) => ev.__tipo !== 'bloqueo' && coincide(ev))
           .map((ev) => ({ id: ev.id, calendarId: ev.calendarId || '', start: eventBounds(ev).start.toISOString(), end: eventBounds(ev).end.toISOString(), title: ev.summary || '',
             description: ev.description || '', tipo: ev.__tipo, allDay: false }));
         items.sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -168,7 +185,10 @@ async function buscarTelefono(req, res) {
     if (nombre.length < 2) return res.status(200).json({ telefono: null, dni: null });
 
     const supabase = await buscarPacientesSupabase(nombre, { limite: 20 });
-    const match = supabase?.find((p) => normalizarTexto(`${p.nombre} ${p.apellido}`) === normalizarTexto(nombre))
+    const exactos = (supabase || []).filter((p) => normalizarTexto(`${p.nombre} ${p.apellido}`) === normalizarTexto(nombre));
+    // Dos pacientes con el mismo nombre: no se propone ninguno (la lista desplegable los distingue por DNI).
+    if (exactos.length > 1) return res.status(200).json({ telefono: null, dni: null });
+    const match = exactos[0]
       || await buscarPacienteConsolidadoPorNombre(nombre, { cache: true });
     if (!match) return res.status(200).json({ telefono: null, dni: null });
 

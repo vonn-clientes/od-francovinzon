@@ -163,14 +163,29 @@
 
   /* ===== Dashboard: grilla de 2 columnas, KPIs con variación y barras horizontales ===== */
   #app { max-width: 1440px; }
-  #sec-dashboard:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-  #sec-dashboard > .card { margin: 0; min-width: 0; }
-  #sec-dashboard > .card.span-2, #sec-dashboard > .card:has(table#dash-ingresos-mensual), #sec-dashboard > .card:first-of-type:not(.card-resumen) { grid-column: 1 / -1; }
-  @media (max-width: 979px) { #sec-dashboard:not(.hidden) { grid-template-columns: 1fr; } }
+  #sec-dashboard:not(.hidden), .grilla-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  #sec-dashboard > .card, .grilla-dash > .card { margin: 0; min-width: 0; }
+  #sec-dashboard > .span-2, .grilla-dash > .span-2, .zona, #metricas-nuevas, #metricas-mas { grid-column: 1 / -1; min-width: 0; }
+  #metricas-nuevas:empty, #metricas-mas:empty { display: none; }
+  @media (max-width: 979px) { #sec-dashboard:not(.hidden), .grilla-dash { grid-template-columns: minmax(0, 1fr); } }
+  .zona { font-size: 21px; margin: 14px 0 -6px; }
+  .zona-mas > summary { cursor: pointer; font-size: 17px; font-weight: 700; color: var(--navy); padding: 16px 20px; background: var(--white); border-radius: 16px; }
+  .zona-mas[open] > summary { margin-bottom: 18px; }
+  /* Barras con el número arriba y la fecha abajo, sin tener que pasar el mouse. */
+  .barras { list-style: none; margin: 10px 0 0; padding: 0; display: flex; align-items: flex-end; gap: 4px; }
+  .barras li { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.25; }
+  .barras .par { display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .barras .par > span { flex: 1; max-width: 46px; color: var(--navy); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .barras .par i { display: block; background: var(--navy); border-radius: 3px 3px 0 0; margin-top: 2px; }
+  .barras .par .oro i, .muestra.oro { background: #3F7CBF; }
+  .barras small { display: block; margin-top: 4px; font-size: 11px; }
+  @media (max-width: 600px) { .barras.muchas li:nth-child(even) small { visibility: hidden; } .barras small { white-space: nowrap; } }
+  #card-resumen .msg:empty { display: none; }
+  .muestra { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--navy); }
   .resumen-cab { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .resumen-cab h2 { margin: 0; }
   .stat-grid.kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (min-width: 1280px) { .stat-grid.kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); } .kpi .stat-tile .spark { width: 52px; } }
+  @media (min-width: 1280px) { .stat-grid.kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   @media (max-width: 600px) { .stat-grid.kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   #ver-todos-hacer { margin-top: 10px; }
   .stat-grid.mini { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 10px; }
@@ -178,7 +193,7 @@
   .stat-tile .delta { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-top: 6px; }
   .delta.up { color: #2f7d32; background: rgba(79,154,60,.12); } .delta.down { color: #b23b30; background: rgba(193,68,55,.1); } .delta.flat { color: var(--muted); background: var(--cream); }
   .stat-tile .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-  .stat-tile .spark { position: absolute; right: 10px; top: 12px; width: 72px; height: 26px; }
+  .stat-tile .spark { display: block; margin-top: 8px; width: 72px; height: 26px; }
   .spark polyline { fill: none; stroke: #1E3A5F; stroke-width: 1.6; } .spark circle { fill: #D4A24C; }
   .hbars { list-style: none; margin: 6px 0 0; padding: 0; }
   .hbars li { display: grid; grid-template-columns: minmax(110px, 40%) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
@@ -206,6 +221,7 @@
   #ver-tele.compu { width: 100%; border-radius: 14px; }
   @media (max-width: 860px) { .ver-app { grid-template-columns: minmax(0, 1fr); } .ver-lista ul { max-height: 210px; } #ver-tele { border-radius: 18px; } }
   .bars .bar.oro { background: var(--gold); }
+  .sin-corte { white-space: nowrap; }
   /* La etiqueta de las primeras y últimas barras no se sale de la tarjeta. */
   .bars .bar:nth-child(-n+8)::after { left: 0; right: auto; transform: none; }
   .bars .bar:nth-last-child(-n+8)::after { left: auto; right: 0; transform: none; }
@@ -235,7 +251,7 @@
 
   <div class="layout">
     <div class="nav" id="nav">
-      <button data-sec="dashboard" class="active">📊 Dashboard</button>
+      <button data-sec="dashboard" class="active">📊 Resumen</button>
       <button data-sec="reserva-online">🌐 Reserva online</button>
       <button data-sec="app">📱 App de pacientes</button>
       <button data-sec="campanas">📣 Campañas</button>
@@ -253,24 +269,93 @@
 
       <!-- ---------- Dashboard ---------- -->
       <div class="section" id="sec-dashboard">
-        <div class="card">
-          <h2>Dashboard de métricas</h2>
-          <p class="hint">Últimos <span id="dash-rango">30</span> días + próximos 60 (incluye turnos ya reservados a futuro). <span class="hint" id="dash-generado"></span> <button class="btn btn-outline" id="dash-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
-          <div class="stat-grid" id="dash-stats"></div>
-          <h3 style="font-size:14px;margin-bottom:6px;">Turnos por día</h3>
-          <div class="bars" id="dash-bars"></div>
+        <div class="card span-2 card-resumen" id="card-resumen">
+          <div class="resumen-cab"><h2>Resumen</h2><span class="hint" id="dash-generado"></span><button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;margin-left:auto;">Actualizar todo</button></div>
+          <div class="stat-grid kpi" id="kpi-tiles"><p class="hint">Leyendo fichas…</p></div>
+          <div class="msg" id="trat-msg"></div>
           <div class="msg" id="dash-msg"></div>
+          <div class="msg" id="dash2-msg"></div>
         </div>
-        <div class="card">
-          <h2>Top deudores por monto</h2>
-          <p class="hint" id="dash-deuda-completitud"></p>
-          <div class="table-wrap"><table id="dash-deudores-monto"><thead><tr><th>Paciente</th><th>Saldo en pesos</th><th>Saldo en dólares</th></tr></thead><tbody></tbody></table></div>
+        <div class="card span-2" id="card-para-hacer">
+          <h2>Para hacer: a quién llamar</h2>
+          <p class="hint">Solo gente que no tiene un turno por venir. "Escribirle" abre WhatsApp con el mensaje escrito: lo mandás vos.</p>
+          <div class="tabs-hacer" role="tablist" id="tabs-hacer"></div>
+          <p class="hint" id="hacer-aviso" hidden></p>
+          <p class="hint" id="filtro-deuda" hidden><label>Último pago hace menos de <select id="seg-dias"><option value="30">30 días</option><option value="60" selected>60 días</option><option value="90">90 días</option></select></label></p>
+          <p class="hint" id="filtro-react" hidden><label>Al día y sin venir hace más de <select id="seg-meses"><option value="1">1 mes</option><option value="2">2 meses</option><option value="3" selected>3 meses</option><option value="6">6 meses</option></select></label></p>
+          <div class="table-wrap"><table id="tabla-hacer"><thead></thead><tbody></tbody></table></div>
+          <button type="button" class="btn btn-outline" id="ver-todos-hacer" hidden>Ver todos</button>
         </div>
-        <div class="card">
-          <h2>Top deudores por antigüedad de la deuda</h2>
-          <div class="table-wrap"><table id="dash-deudores-antiguedad"><thead><tr><th>Paciente</th><th>Días sin pago</th></tr></thead><tbody></tbody></table></div>
+        <div id="metricas-nuevas"></div>
+
+        <h2 class="zona">Plata</h2>
+        <div class="card" id="card-cobrado">
+          <h2>Lo que entró</h2>
+          <p class="hint">Los pagos cargados en las fichas. Los dólares van aparte.</p>
+          <div class="stat-grid mini" id="dash-ingresos-stats"></div>
+          <h3 class="mini-tit">Este mes, por semana</h3>
+          <div id="dash-ingresos-semanas"></div>
+          <details class="more"><summary>Este mes, día por día</summary><div id="dash-ingresos-dias"></div></details>
+          <details class="more"><summary>Por año</summary><div id="dash-ingresos-anual"></div></details>
+          <details class="more"><summary>Pago promedio por mes</summary><p class="hint" style="margin-top:6px;">Es por pago, no por visita: si alguien paga en dos partes, cuenta dos.</p><div id="dash-ticket-mensual"></div></details>
+        </div>
+        <div class="card" id="card-deudores">
+          <h2>Quiénes deben</h2>
+          <p class="hint"><span id="dash-deuda-completitud"></span> <label>Ordenar por <select id="deuda-orden" style="width:auto;display:inline-block;padding:5px 8px;"><option value="monto">lo que deben</option><option value="dias">hace más que no pagan</option></select></label></p>
+          <div class="table-wrap"><table id="dash-deudores"><thead><tr><th>Paciente</th><th class="num">Pesos</th><th class="num">Dólares</th><th class="num">Días sin pagar</th></tr></thead><tbody><tr><td colspan="4">Calculando saldos…</td></tr></tbody></table></div>
+          <button type="button" class="btn btn-outline" id="ver-todos-deuda" style="margin-top:10px;" hidden>Ver todos</button>
+        </div>
+        <div class="card" id="card-cobranza">
+          <h2>Mes a mes</h2>
+          <p class="hint">Cuánto entró y qué parte de los trabajos hechos ese mes se cobró. Pasa de 100% si pagaron trabajos de meses anteriores.</p>
+          <div id="cobranza-meses"></div>
+          <h3 class="mini-tit">Trabajos hechos por área, últimos 12 meses</h3>
+          <div id="trat-cobrado"></div>
+        </div>
+        <div class="card" id="card-formas">
+          <h2>Cómo pagaron</h2>
+          <p class="hint">"Sin dato": pagos sin forma de pago cargada.</p>
+          <div class="table-wrap"><table id="dash-cobros-forma"><thead><tr><th>Mes</th><th class="num">Efectivo</th><th class="num">Transf.</th><th class="num">Otras</th><th class="num">Sin dato</th></tr></thead><tbody></tbody></table></div>
+          <h3 class="mini-tit">Transferencias de este mes, por cuenta</h3>
+          <div id="dash-cobros-cuentas" class="hint"></div>
         </div>
 
+        <h2 class="zona">Agenda</h2>
+        <div class="card" id="card-turnos">
+          <h2>Turnos</h2>
+          <p class="hint">Últimos <span id="dash-rango">30</span> días y los próximos 60 que ya están dados.</p>
+          <div class="stat-grid mini" id="dash-stats"></div>
+          <h3 class="mini-tit">Turnos por semana <span class="hint">(<i class="muestra oro"></i> esta semana)</span></h3>
+          <div id="dash-bars"></div>
+        </div>
+        <div class="card" id="card-canales">
+          <h2>Quién agenda los turnos</h2>
+          <p class="hint"><label>Período <select id="uso-dias" style="width:auto;display:inline-block;padding:5px 8px;"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></label> <button class="btn btn-outline" id="uso-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
+          <ul class="hbars" id="uso-canales"></ul>
+          <div id="uso-quienes"></div>
+        </div>
+        <div class="card" id="card-ocupacion">
+          <h2>Qué tan llena está la agenda</h2>
+          <p class="hint">Turnos dados sobre los lugares del horario de atención, sin los días bloqueados.</p>
+          <div class="stat-grid mini" id="dash-ocupacion"></div>
+          <h3 class="mini-tit">Turnos sin confirmar, por mes</h3>
+          <p class="hint">Turnos que ya pasaron y quedaron sin confirmar. No quiere decir que faltaron. Desde el 13/8/2026.</p>
+          <div id="dash-sin-confirmar"></div>
+        </div>
+        <div class="card" id="card-semana">
+          <h2>Días de más trabajo</h2>
+          <p class="hint">Visitas cargadas en las fichas, de siempre.</p>
+          <div id="semana-bars"></div>
+        </div>
+        <div class="card span-2" id="card-sin-ficha">
+          <h2>Turnos sin ficha</h2>
+          <p class="hint">Personas con turno que todavía no están unidas a una ficha. Mirá bien el nombre y el DNI antes de confirmar.</p>
+          <button class="btn btn-primary hidden" id="sf-lote" style="margin-bottom:8px;"></button>
+          <div id="sf-msg" class="msg"></div>
+          <div class="table-wrap"><table id="sf-tabla"><thead><tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Ficha</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+
+        <h2 class="zona">App Mi Consultorio</h2>
         <div class="card span-2" id="card-uso">
           <h2>Mi Consultorio: usuarios activos</h2>
           <p class="hint">Pacientes que abrieron su cuenta. Cada uno cuenta una vez, aunque entre muchas veces.</p>
@@ -279,110 +364,38 @@
           <div class="bars" id="uso-bars"></div>
           <div class="msg" id="uso-msg" aria-live="polite"></div>
         </div>
-        <div class="card" id="card-canales">
-          <h2>Quién agenda los turnos</h2>
-          <p class="hint"><label>Período <select id="uso-dias" style="width:auto;display:inline-block;padding:5px 8px;"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></label> <button class="btn btn-outline" id="uso-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
-          <ul class="hbars" id="uso-canales"></ul>
-          <div id="uso-quienes"></div>
-        </div>
-        <div class="card" id="card-preguntas">
+        <div class="card span-2" id="card-preguntas">
           <h2>Qué le preguntan a Lucía</h2>
           <p class="hint" id="uso-preg-nota"></p>
           <ul class="hbars" id="uso-preguntas"></ul>
         </div>
-        <div class="card span-2 card-resumen" id="card-resumen">
-          <div class="resumen-cab"><h2>Resumen del consultorio</h2><span class="hint" id="trat-calidad"></span><button class="btn btn-outline" id="trat-refrescar" style="padding:5px 12px;font-size:11.5px;margin-left:auto;">Actualizar</button></div>
-          <div class="stat-grid kpi" id="kpi-tiles"><p class="hint">Leyendo fichas…</p></div>
-          <div class="msg" id="trat-msg"></div>
-        </div>
-        <div class="card span-2" id="card-para-hacer">
-          <h2>Para hacer: a quién llamar</h2>
-          <p class="hint">Sale de las fichas y la agenda. Tocá una pestaña. "Escribirle" abre WhatsApp con el mensaje escrito: lo mandás vos.</p>
-          <div class="tabs-hacer" role="tablist" id="tabs-hacer"></div>
-          <div class="table-wrap"><table id="tabla-hacer"><thead></thead><tbody></tbody></table></div>
-          <button type="button" class="btn btn-outline" id="ver-todos-hacer" hidden>Ver todos</button>
-        </div>
+
+        <details class="zona-mas span-2">
+          <summary>Más datos</summary>
+          <div class="grilla-dash">
+        <div id="metricas-mas"></div>
         <div class="card" id="card-tratamientos">
           <h2>Lo que más se hace</h2>
           <p class="hint">Todo el historial cargado, por tipo de trabajo.</p>
           <div id="trat-tipos"></div>
           <details class="more"><summary>Por mes</summary><div class="table-wrap"><table id="trat-meses"><thead></thead><tbody></tbody></table></div></details>
-          <h3 class="mini-tit">Piezas más trabajadas (sin ortodoncia)</h3>
-          <div id="trat-piezas"></div>
         </div>
         <div class="card" id="card-precios">
-          <h2>Precio real por trabajo</h2>
-          <p class="hint">Lo que se cobra de verdad (mediana de lo cargado en filas de un solo trabajo, en pesos). Sirve como lista de precios y para ver aumentos.</p>
-          <div class="table-wrap"><table id="tabla-precios"><thead><tr><th>Trabajo</th><th class="num">Típico</th><th class="num">Rango</th><th class="num">Últimos 2 meses</th></tr></thead><tbody></tbody></table></div>
+          <h2>Cuánto se cobra cada trabajo</h2>
+          <p class="hint">El valor del medio de lo que se cargó, en pesos. "De siempre" incluye precios viejos: para saber el de hoy, mirá los últimos 2 meses.</p>
+          <div class="table-wrap"><table id="tabla-precios"><thead><tr><th>Trabajo</th><th class="num">Últimos 2 meses</th><th class="num">De siempre</th></tr></thead><tbody></tbody></table></div>
         </div>
         <div class="card" id="card-ortodoncia">
           <h2>Ortodoncia</h2>
           <div class="stat-grid mini" id="orto-tiles"></div>
-          <h3 class="mini-tit">Controles por mes <span class="hint">(dorado: aparatos nuevos)</span></h3>
-          <div class="bars" id="orto-bars"></div>
-        </div>
-        <div class="card" id="card-cobranza">
-          <h2>Cobranza</h2>
-          <div class="stat-grid mini" id="cobranza-tiles"></div>
-          <h3 class="mini-tit">Cobrado vs. cargado por mes</h3>
-          <div id="cobranza-meses"></div>
-          <h3 class="mini-tit">Lo cargado por área (12 meses)</h3>
-          <div id="trat-cobrado"></div>
-        </div>
-        <div class="card" id="card-semana">
-          <h2>Días de más trabajo</h2>
-          <div id="semana-bars"></div>
+          <h3 class="mini-tit">Por mes <span class="hint">(<i class="muestra"></i> controles · <i class="muestra oro"></i> aparatos nuevos)</span></h3>
+          <div id="orto-bars"></div>
         </div>
         <div class="card" id="card-pacientes-frec">
           <h2>Cuánto vuelven los pacientes</h2>
           <div class="stat-grid mini" id="frec-tiles"></div>
           <div id="frec-bars"></div>
         </div>
-
-        <div class="card">
-          <h2>Métricas avanzadas</h2>
-          <p class="hint">Ocupación, inasistencia, ingresos, pacientes totales y ticket promedio — cálculo más pesado (recorre todas las fichas y el histórico del dólar blue), carga aparte del resto. <button class="btn btn-outline" id="dash2-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
-          <div class="msg" id="dash2-msg"></div>
-        </div>
-
-        <div class="card">
-          <h2>Ocupación mensual</h2>
-          <div class="stat-grid" id="dash-ocupacion"></div>
-        </div>
-
-        <div class="card">
-          <h2>% de inasistencia por mes</h2>
-          <p class="hint">Turnos pasados sin confirmar, desde el 13/8/2026 en adelante.</p>
-          <div class="bars" id="dash-inasistencia-bars"></div>
-        </div>
-
-        <div class="card">
-          <h2>Ingresos</h2>
-          <div class="stat-grid" id="dash-ingresos-stats"></div>
-          <h3 style="font-size:14px;margin-bottom:6px;">Ingresos por día — mes actual</h3>
-          <div class="bars" id="dash-ingresos-bars"></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Por mes (últimos 12)</h3>
-          <div class="table-wrap"><table id="dash-ingresos-mensual"><thead><tr><th>Mes</th><th>Ingresos</th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Por año</h3>
-          <div class="table-wrap"><table id="dash-ingresos-anual"><thead><tr><th>Año</th><th>Ingresos</th></tr></thead><tbody></tbody></table></div>
-        </div>
-
-        <div class="card">
-          <h2>Cobros por forma de pago</h2>
-          <p class="hint">Cuánto se cobró cada mes en efectivo y por transferencia (y a qué cuenta). Los cobros sin forma de pago cargada aparecen como "Sin dato".</p>
-          <div class="table-wrap"><table id="dash-cobros-forma"><thead><tr><th>Mes</th><th>Efectivo</th><th>Transferencia</th><th>Otras</th><th>Sin dato</th><th>Total</th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Transferencias por cuenta (mes actual)</h3>
-          <div id="dash-cobros-cuentas" class="hint"></div>
-        </div>
-        <div class="card">
-          <h2>Ticket promedio</h2>
-          <p class="hint">Cada pago convertido a USD con la cotización blue real del día que se cobró (ArgentinaDatos).</p>
-          <h3 style="font-size:14px;margin-bottom:6px;">Por mes (últimos 12)</h3>
-          <div class="table-wrap"><table id="dash-ticket-mensual"><thead><tr><th>Mes</th><th>Cant. pagos</th><th>Promedio $</th><th>Promedio USD</th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Por año</h3>
-          <div class="table-wrap"><table id="dash-ticket-anual"><thead><tr><th>Año</th><th>Cant. pagos</th><th>Promedio $</th><th>Promedio USD</th></tr></thead><tbody></tbody></table></div>
-        </div>
-
         <div class="card">
           <h2>Pacientes totales</h2>
           <div class="stat-grid" id="dash-pacientes-stats"></div>
@@ -392,37 +405,17 @@
             <table id="dash-pacientes-tabla"><thead><tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Origen</th><th></th></tr></thead><tbody></tbody></table>
           </div>
         </div>
-
-        <div class="card" id="card-sin-ficha">
-          <h2>Pacientes sin ficha asignada</h2>
-          <p class="hint">Personas que sacaron turno pero todavía no están vinculadas a una ficha. Revisá las posibles coincidencias: el DNI exacto tiene prioridad; también se muestran nombres exactos o muy parecidos. Si el nombre coincide pero el DNI es distinto, queda señalado para revisar. Confirmá la ficha antes de vincularla.</p>
-          <button class="btn btn-primary hidden" id="sf-lote" style="margin-bottom:8px;"></button>
-          <div id="sf-msg" class="msg"></div>
-          <div class="table-wrap"><table id="sf-tabla"><thead><tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Ficha</th><th></th></tr></thead><tbody></tbody></table></div>
-        </div>
-
-        <div class="card" id="card-seguimiento">
-          <h2>Pacientes para contactar</h2>
-          <p class="hint">Para escribirles por WhatsApp y ofrecerles un turno. Solo aparecen los que no tienen un turno futuro cargado.</p>
-          <h3 style="font-size:14px;margin:10px 0 6px;">Con deuda reciente y sin turno próximo</h3>
-          <p class="hint">Último pago hace menos de <select id="seg-dias"><option value="30">30 días</option><option value="60" selected>60 días</option><option value="90">90 días</option></select></p>
-          <div class="table-wrap"><table id="seg-deuda"><thead><tr><th>Paciente</th><th>Saldo en pesos</th><th>Saldo en dólares</th><th>Sin pagar</th><th>Última visita</th><th></th></tr></thead><tbody></tbody></table></div>
-          <h3 style="font-size:14px;margin:16px 0 6px;">Para reactivar (al día, sin venir hace tiempo)</h3>
-          <p class="hint">Sin venir hace más de <select id="seg-meses"><option value="1">1 mes</option><option value="2">2 meses</option><option value="3" selected>3 meses</option><option value="6">6 meses</option></select></p>
-          <div class="table-wrap"><table id="seg-react"><thead><tr><th>Paciente</th><th>Última visita</th><th></th></tr></thead><tbody></tbody></table></div>
-        </div>
-
         <div class="card" id="card-publico">
-          <h2>Público objetivo (buyer persona)</h2>
-          <p class="hint">Se calcula con todas las fichas, los turnos de los últimos 12 meses y el historial de visitas. Es anónimo: solo totales y porcentajes, sin nombres ni datos de contacto. <span id="pub-generado"></span> <button class="btn btn-outline" id="pub-refrescar" style="padding:5px 12px;font-size:11.5px;">Actualizar</button></p>
+          <h2>Quiénes son tus pacientes</h2>
+          <p class="hint">Con todas las fichas y los turnos de los últimos 12 meses. Solo totales, sin nombres.</p>
           <div id="pub-persona"></div>
-          <h3 style="font-size:14px;margin:16px 0 8px;">Segmentos principales</h3>
+          <h3 class="mini-tit">Los grupos más grandes</h3>
           <div id="pub-segmentos" class="stat-grid"></div>
-          <div class="stat-grid" id="pub-resumen"></div>
           <div id="pub-secciones"></div>
           <div class="msg" id="pub-msg"></div>
-          <p class="hint" style="margin-top:12px;"><strong>Qué falta para un buyer persona completo:</strong> el sistema todavía no guarda <em>cómo conoció al consultorio</em> cada paciente (Google, Instagram, recomendación…), ni sus intereses u objeciones. Es el dato más valioso para saber en qué canal invertir; se puede agregar como una pregunta más al reservar o en la ficha.</p>
         </div>
+          </div>
+        </details>
       </div>
 
       <!-- ---------- App de pacientes ---------- -->
@@ -620,12 +613,6 @@
           <div class="field"><label for="a-nueva-clave">Nueva clave (mín. 6 caracteres)</label><input type="text" id="a-nueva-clave"></div>
           <button class="btn btn-danger" id="a-cambiar">Cambiar clave</button>
           <div class="msg" id="a-msg"></div>
-        </div>
-        <div class="card">
-          <h2>Pasar la configuración a Supabase</h2>
-          <p class="hint">Copia horarios, reserva online, textos, listas y radios a Supabase (no pisa lo que ya está guardado). Es seguro repetirlo.</p>
-          <button class="btn btn-outline" id="a-sellar">Pasar configuración</button>
-          <div class="msg" id="a-sellar-msg"></div>
         </div>
       </div>
 
@@ -902,7 +889,7 @@
       <button class="btn btn-outline camp-export" data-formato="pdf" style="padding:6px 12px;font-size:12px;">⬇️ Resumen PDF</button>
     </div>${htmlEditarCampana(c)}`;
     if (!m) return `<div class="card" data-camp="${c.id}">${encabezado}${acciones}<p class="hint">No se pudieron calcular las métricas ahora. Probá actualizar en un rato.</p></div>`;
-    const dif = m.promedioDiarioNuevas - m.promedioDiarioNuevasPrevios30;
+    const dif = m.promedioDiarioNuevas - m.promedioDiarioNuevasPrevios30, extra = Math.round(m.nuevas - m.nuevasPrevios30 / 30 * m.dias); // los que habrían venido igual no son de la campaña
     const pendientes = (m.dudosos || []).length + (m.conFicha || []).length;
     const resueltos = (m.resueltos || []).length;
     const casos = (pendientes || resueltos)
@@ -919,9 +906,9 @@
         ${tileCampana(m.nuevas, 'Nuevas')}
         ${tileCampana(m.recurrentes, 'Recurrentes')}
         ${tileCampana(`${m.promedioDiarioNuevas.toLocaleString('es-AR')} / día`, `Nuevas por día (antes: ${m.promedioDiarioNuevasPrevios30.toLocaleString('es-AR')})`)}
-        ${tileCampana(fmtPesos(m.costoPorNueva), total > 0 ? 'Costo por paciente nuevo' : 'Costo por nuevo (cargá la inversión)')}
+        ${tileCampana(fmtPesos(m.costoPorNueva), total > 0 ? 'Costo por paciente nuevo, contando a todos' : 'Costo por nuevo (cargá la inversión)')}
       </div>
-      <p class="hint" style="margin-bottom:12px;">${dif > 0 ? `Por encima del promedio de los 30 días previos (+${dif.toLocaleString('es-AR', { maximumFractionDigits: 2 })} por día).` : 'No supera el promedio diario de los 30 días previos.'}${m.conFichaSinFechaClara ? ` · ${m.conFichaSinFechaClara} persona(s) con ficha cuya antigüedad no se puede confirmar (ni nuevas ni recurrentes hasta que decidas).` : ''}</p>
+      <p class="hint" style="margin-bottom:12px;">${dif > 0 ? `Por encima del promedio de los 30 días previos (+${dif.toLocaleString('es-AR', { maximumFractionDigits: 2 })} por día).${extra >= 1 && total > 0 ? ` Son unos ${extra} pacientes más de lo habitual: cada uno de esos costó ${fmtPesos(Math.round(total / extra))}.` : ''}` : 'No supera el promedio diario de los 30 días previos.'}${m.conFichaSinFechaClara ? ` · ${m.conFichaSinFechaClara} persona(s) con ficha cuya antigüedad no se puede confirmar (ni nuevas ni recurrentes hasta que decidas).` : ''}</p>
       <h3 style="font-size:14px;margin:6px 0;">Turnos creados por motivo</h3>
       ${htmlTablaMotivos(m)}
       ${casos}${avisos}
@@ -1084,91 +1071,67 @@
     const cuando = new Date(m.generadoEn).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     el.textContent = m.desdeCache ? `Datos del ${cuando} (se actualizan solos a las 2:00).` : `Actualizado en vivo: ${cuando}.`;
   }
+  // Barras con número y etiqueta a la vista. filas: [{ l, v, v2?, oro?, t? }]; v2 es una segunda barra (celeste).
+  function barrasHtml(filas, fmt = String) {
+    const e = escapeHtmlAdmin; const mx = Math.max(1, ...filas.map((f) => Math.max(f.v, f.v2 || 0)));
+    const barra = (v, oro) => `<span class="${oro ? 'oro' : ''}">${v ? e(fmt(v)) : ''}<i style="height:${Math.max(2, Math.round((v / mx) * 96))}px"></i></span>`;
+    return filas.length ? `<ul class="barras${filas.length > 9 && filas.some((f) => f.l.length > 3) ? ' muchas' : ''}">${filas.map((f) => `<li${f.t ? ` title="${e(f.t)}"` : ''}><div class="par">${barra(f.v, f.oro)}${f.v2 ? barra(f.v2, true) : ''}</div><small>${e(f.l)}</small></li>`).join('')}</ul>` : '<p class="hint">Sin datos todavía.</p>';
+  }
+  const tile = ([l, n, sub]) => `<div class="stat-tile"><div class="num">${escapeHtmlAdmin(String(n))}</div><div class="label">${escapeHtmlAdmin(l)}</div>${sub ? `<div class="sub">${escapeHtmlAdmin(sub)}</div>` : ''}</div>`;
+  // El lunes de la semana de una fecha AAAA-MM-DD.
+  function lunesDe(ymd) { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+  const diaMes = (ymd) => `${Number(ymd.slice(8, 10))}/${Number(ymd.slice(5, 7))}`;
+
   async function cargarDashboard(forzar) {
-    // El cálculo de deuda recorre todas las fichas de /pacientes una por una — con
-    // varias decenas de pacientes puede tardar unos segundos reales, no es un
-    // cuelgue. Mostrar "Cargando..." en vez de dejar todo en blanco mientras se
-    // espera (pedido explícito, 2026-08-13 — antes parecía que no andaba nada).
-    document.getElementById('dash-stats').innerHTML = '<p class="hint">Cargando métricas…</p>';
+    document.getElementById('dash-stats').innerHTML = '<p class="hint">Cargando turnos…</p>';
     document.getElementById('dash-bars').innerHTML = '';
-    document.querySelector('#dash-deudores-monto tbody').innerHTML = '<tr><td colspan="3">Cargando…</td></tr>';
-    document.querySelector('#dash-deudores-antiguedad tbody').innerHTML = '<tr><td colspan="2">Cargando…</td></tr>';
     setMsg('dash-msg', '', '');
     try {
       const m = await apiGet('metricas', forzar ? { dias: 30, forzar: 1 } : { dias: 30 });
       mostrarGenerado(m);
       document.getElementById('dash-rango').textContent = m.rangoDias;
       document.getElementById('dash-stats').innerHTML = [
-        ['Turnos totales', m.totalTurnos],
-        ['% reservado online', `${m.porcentajeOnline}%`],
-        ['% cargado por Ayelen', `${m.porcentajeCargadoAyelen}%`],
-        ['% confirmados', `${m.porcentajeConfirmados}%`],
-        ['Cancelados', m.cancelados],
-        ['Reprogramados', m.reprogramados],
-        ['% pacientes nuevos', `${m.porcentajeNuevos}%`],
-        ['% recurrentes', `${m.porcentajeRecurrentes}%`],
-        ['% pacientes con deuda', m.porcentajeConDeuda == null ? 'Calculando…' : `${m.porcentajeConDeuda}%`],
-      ].map(([label, num]) => `<div class="stat-tile"><div class="num">${num}</div><div class="label">${label}</div></div>`).join('');
-
-      const fmtFechaBarra = (f) => new Date(`${f}T00:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
-      const max = Math.max(1, ...m.volumenPorDia.map((d) => d.cantidad));
-      document.getElementById('dash-bars').innerHTML = m.volumenPorDia.map((d) =>
-        `<div class="bar" style="height:${Math.max(2, Math.round((d.cantidad / max) * 116))}px" data-tooltip="${d.cantidad} turno${d.cantidad === 1 ? '' : 's'} — ${fmtFechaBarra(d.fecha)}"></div>`
-      ).join('') || '<p class="hint">Sin turnos en este rango.</p>';
-
-      document.querySelector('#dash-deudores-monto tbody').innerHTML = m.totalPacientesConSaldo == null ? '<tr><td colspan="3">Calculando saldos…</td></tr>' : m.topDeudoresMonto.map((d) =>
-        `<tr><td>${escapeHtmlAdmin(d.nombre)}</td><td>${d.saldo > 0 ? '$' + Number(d.saldo).toLocaleString('es-AR') : '—'}</td><td>${d.saldoUsd > 0 ? 'US$ ' + Number(d.saldoUsd).toLocaleString('es-AR') : '—'}</td></tr>`
-      ).join('') || '<tr><td colspan="3">Sin deudores.</td></tr>';
-
-      document.querySelector('#dash-deudores-antiguedad tbody').innerHTML = m.totalPacientesConSaldo == null ? '<tr><td colspan="2">Calculando saldos…</td></tr>' : m.topDeudoresAntiguedad.map((d) =>
-        `<tr><td>${escapeHtmlAdmin(d.nombre)}</td><td>${d.dias} días</td></tr>`
-      ).join('') || '<tr><td colspan="2">Sin datos.</td></tr>';
-
-      // Visibilidad de completitud del escaneo de fichas — antes una ficha que no se
-      // podía leer (rate limit transitorio, error de Sheets) desaparecía en silencio
-      // del cálculo de deuda sin ningún rastro (pedido explícito, 2026-08-13: "fijate
-      // si se están completando todos los saldos").
-      if (m.totalPacientesConSaldo != null) renderDeuda(m);
-
-      // Algunas partes pueden fallar sin tumbar el resto (ver getMetricas en
-      // api/gestion/admin.js) — si pasó, se muestra acá el motivo real en vez de
-      // dejarlo invisible en los logs de Vercel.
+        ['Turnos', m.totalTurnos],
+        ['Confirmados', m.porcentajeConfirmados == null ? '—' : `${m.porcentajeConfirmados}%`, 'de los que ya pasaron'],
+        ['Cancelados', m.cancelados, `en ${m.rangoDias} días`],
+        ['Cambiados de día', m.reprogramados, `en ${m.rangoDias} días`],
+        ['Dicen ser nuevos', `${m.porcentajeNuevos}%`, 'según lo marcado al dar el turno'],
+      ].map(tile).join('');
+      const semanas = {}; const estaSemana = lunesDe(hoyArYmd());
+      m.volumenPorDia.forEach((d) => { const k = lunesDe(d.fecha); semanas[k] = (semanas[k] || 0) + d.cantidad; });
+      const claves = Object.keys(semanas).sort(); const todas = [];
+      for (let k = claves[0]; k && k <= claves[claves.length - 1]; k = lunesDe(new Date(Date.parse(`${k}T12:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10))) todas.push(k);
+      document.getElementById('dash-bars').innerHTML = barrasHtml(todas.map((k) => ({ l: diaMes(k), v: semanas[k] || 0, oro: k === estaSemana, t: `Semana del ${diaMes(k)}: ${semanas[k] || 0} turnos` })));
       setMsg('dash-msg', (m.errores || []).join(' · '), m.errores?.length ? 'error' : '');
     } catch (e) {
       if (e.message !== 'unauthorized') {
-        document.getElementById('dash-stats').innerHTML = '<p class="hint">No se pudo cargar el resumen de turnos.</p>';
-        setMsg('dash-msg', 'No se pudieron cargar las métricas de turnos.', 'error');
+        document.getElementById('dash-stats').innerHTML = '<p class="hint">No se pudieron cargar los turnos.</p>';
+        setMsg('dash-msg', 'No se pudieron cargar los turnos. Tocá "Actualizar todo".', 'error');
       }
     }
   }
-  document.getElementById('dash-refrescar').addEventListener('click', () => cargarDashboard(true));
 
-  function renderDeuda(m) {
-    const tile = [...document.querySelectorAll('#dash-stats .stat-tile')].find((el) => el.querySelector('.label')?.textContent === '% pacientes con deuda');
-    const porcentaje = m.porcentajeConDeuda ?? (m.totalPacientesConSaldo ? Math.round((m.conDeuda / m.totalPacientesConSaldo) * 100) : null);
-    if (tile) tile.querySelector('.num').textContent = porcentaje == null ? 'N/D' : `${porcentaje}%`;
-    document.querySelector('#dash-deudores-monto tbody').innerHTML = (m.topDeudoresMonto || []).map((d) =>
-      `<tr><td>${escapeHtmlAdmin(d.nombre)}</td><td>${d.saldo > 0 ? '$' + Number(d.saldo).toLocaleString('es-AR') : '—'}</td><td>${d.saldoUsd > 0 ? 'US$ ' + Number(d.saldoUsd).toLocaleString('es-AR') : '—'}</td></tr>`
-    ).join('') || '<tr><td colspan="3">Sin deudores.</td></tr>';
-    document.querySelector('#dash-deudores-antiguedad tbody').innerHTML = (m.topDeudoresAntiguedad || []).map((d) =>
-      `<tr><td>${escapeHtmlAdmin(d.nombre)}</td><td>${d.dias} días</td></tr>`
-    ).join('') || '<tr><td colspan="2">Sin datos.</td></tr>';
-    const completitud = document.getElementById('dash-deuda-completitud');
-    completitud.textContent = m.fichasFallidas
-      ? `⚠️ Se leyeron ${m.totalPacientesConSaldo} de ${m.totalFichas || (m.totalPacientesConSaldo + m.fichasFallidas)} fichas. Algunos saldos pueden faltar. ${m.errorLectura ? `Último error: ${m.errorLectura}` : 'Volvé a actualizar en un momento.'}`
-      : `Calculado sobre ${m.totalPacientesConSaldo} fichas.`;
-    completitud.style.color = m.fichasFallidas ? 'var(--bad)' : '';
+  // ---------- Quiénes deben ----------
+  let datosDeuda = null, deudaTodos = false;
+  function renderDeuda(m) { datosDeuda = m; renderDeudores(); }
+  function renderDeudores() {
+    const m = datosDeuda; if (!m) return;
+    const porDias = document.getElementById('deuda-orden').value === 'dias';
+    const lista = porDias ? [...(m.topDeudoresMonto || [])].sort((a, b) => b.dias - a.dias) : (m.topDeudoresMonto || []);
+    document.querySelector('#dash-deudores tbody').innerHTML = (deudaTodos ? lista : lista.slice(0, 10)).map((d) =>
+      `<tr><td>${escapeHtmlAdmin(d.nombre)}</td><td class="num">${d.saldo > 0 ? fmtArs(d.saldo) : '—'}</td><td class="num">${d.saldoUsd > 0 ? fmtUsdCorto(d.saldoUsd) : '—'}</td><td class="num">${Number(d.dias) || 0}</td></tr>`
+    ).join('') || '<tr><td colspan="4">Nadie debe nada.</td></tr>';
+    const vt = document.getElementById('ver-todos-deuda');
+    vt.hidden = lista.length <= 10; vt.textContent = deudaTodos ? 'Ver menos' : `Ver los ${lista.length}`;
+    // Si alguna ficha no se pudo leer, se avisa: antes desaparecía de la deuda en silencio.
+    const nota = document.getElementById('dash-deuda-completitud');
+    nota.textContent = m.fichasFallidas
+      ? `⚠️ No se pudieron leer ${m.fichasFallidas} fichas: puede faltar alguien.`
+      : `${m.conDeuda} de ${m.totalPacientesConSaldo} pacientes (${m.totalPacientesConSaldo ? Math.round((m.conDeuda / m.totalPacientesConSaldo) * 100) : 0}%).`;
+    nota.style.color = m.fichasFallidas ? 'var(--bad)' : '';
   }
-
-  async function cargarDeuda(forzar = false) {
-    try {
-      const m = await apiGet('deuda', forzar ? { forzar: 1 } : {});
-      if (m.success) renderDeuda(m);
-      else setMsg('dash-msg', m.error || 'No se pudieron calcular los saldos.', 'error');
-    } catch (e) {
-      if (e.message !== 'unauthorized') setMsg('dash-msg', 'No se pudieron calcular los saldos. El resto del panel sigue disponible.', 'error');
-    }
-  }
+  document.getElementById('deuda-orden').addEventListener('change', renderDeudores);
+  document.getElementById('ver-todos-deuda').addEventListener('click', () => { deudaTodos = !deudaTodos; renderDeudores(); });
 
   // ---------- Dashboard: métricas avanzadas (ocupación, inasistencia, ingresos, pacientes, ticket) ----------
   const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -1180,9 +1143,7 @@
   function fmtArs(n) {
     return `$${Math.round(n).toLocaleString('es-AR')}`;
   }
-  function fmtUsd(n) {
-    return n == null ? 'N/D' : `US$${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  const fmtUsdCorto = (n) => `US$ ${Math.round(n).toLocaleString('es-AR')}`;
 
   let pacientesTotalesCache = null;
   function renderPacientesTotales(pt = {}) {
@@ -1217,37 +1178,48 @@
     if (anterior > 0 && actual != null) {
       const d = Math.round(((actual - anterior) / anterior) * 100);
       const cls = d === 0 ? 'flat' : ((d > 0) !== !!invertir ? 'up' : 'down');
-      delta = `<span class="delta ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d)}% vs mes anterior</span>`;
+      delta = `<span class="delta ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d)}%</span><div class="sub">que el mes pasado a esta altura</div>`;
     }
-    return `<div class="stat-tile">${serie ? sparkSvg(serie) : ''}<div class="num">${e(texto)}</div><div class="label">${e(label)}</div>${delta}${sub ? `<div class="sub">${e(sub)}</div>` : ''}</div>`;
+    return `<div class="stat-tile"><div class="num">${e(texto)}</div><div class="label">${e(label)}</div>${delta}${sub ? `<div class="sub">${e(sub)}</div>` : ''}${serie ? sparkSvg(serie) : ''}</div>`;
   }
   function hbarsHtml(filas, fmt) {
     const e = escapeHtmlAdmin; const mx = Math.max(1, ...filas.map((f) => f.v));
     return filas.length ? `<ul class="hbars">${filas.map((f) => `<li><span>${e(f.l)}</span><span class="track"><span class="fill" style="width:${Math.round((f.v / mx) * 100)}%"></span></span><span class="v">${e(fmt ? fmt(f.v) : String(f.v))}</span></li>`).join('')}</ul>` : '<p class="hint">Sin datos todavía.</p>';
   }
-  let datosHacer = null, tabHacer = 'volver', hacerTodos = false, listaVolver = null;
+  let datosHacer = null, datosSeg = null, tabHacer = 'volver', hacerTodos = false, listaVolver = null;
   // Mensaje listo para mandar por WhatsApp: se abre, se lee y lo manda una persona.
   const MENSAJE_VOLVER = { seguir: 'Queríamos avisarte que tenés un tratamiento para seguir y todavía no sacaste el próximo turno.', ajuste: 'Queríamos avisarte que ya te toca el ajuste de ortodoncia.', control: 'Queríamos avisarte que ya te toca el control.' };
   const waVolver = (x) => (x.telefono ? { html: `<a class="btn btn-outline" style="padding:6px 12px;font-size:12px;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(x.telefono)}?text=${encodeURIComponent(`Hola ${x.nombre}! Te escribimos del consultorio del Od. Franco Vinzón. ${MENSAJE_VOLVER[x.motivo]} Podés sacarlo acá: https://odfrancovinzon.vonn.com.ar/turnos o responder este mensaje y te lo damos nosotros.`)}">Escribirle</a>` } : 'Sin teléfono');
-  async function cargarVolver() { try { const r = await apiGet('toca-volver'); listaVolver = r.ok ? r.lista : null; } catch (e) { listaVolver = null; } if (!listaVolver && tabHacer === 'volver') tabHacer = 'orto'; renderHacer(); }
+  async function cargarVolver() { try { const r = await apiGet('toca-volver'); listaVolver = r.ok ? r.lista : null; } catch (e) { listaVolver = null; } renderHacer(); }
   function renderHacer() {
-    const e = escapeHtmlAdmin; const r = datosHacer; if (!r) return;
+    const e = escapeHtmlAdmin; const r = datosHacer, g = datosSeg;
     const fecha = (x) => String(x || '').split('-').reverse().join('/');
     const tabs = {
       ...(listaVolver ? { volver: { t: 'Les toca volver y no tienen turno', n: listaVolver.length, cab: ['Paciente', 'Qué le toca', ''], filas: listaVolver.map((x) => [x.paciente, `${x.que}, desde el ${fecha(x.desde)}`, waVolver(x)]) } } : {}),
+      ...(g ? {
+        deuda: { t: 'Deben y no tienen turno', n: g.deudaSinTurno.length, cab: ['Paciente', 'Debe', 'Última visita', ''], filas: g.deudaSinTurno.map((p) => [p.nombre, [p.saldo > 0 ? fmtArs(p.saldo) : '', p.saldoUsd > 0 ? fmtUsdCorto(p.saldoUsd) : ''].filter(Boolean).join(' + ') || '—', fecha(p.ultimaVisita) || '—', { html: linkWhatsapp(p.telefono, p.nombre, 'deuda') || 'Sin teléfono' }]) },
+        react: { t: 'Hace tiempo que no vienen', n: g.paraReactivar.length, cab: ['Paciente', 'Última visita', ''], filas: g.paraReactivar.map((p) => [p.nombre, fecha(p.ultimaVisita) || '—', { html: linkWhatsapp(p.telefono, p.nombre, 'react') || 'Sin teléfono' }]) },
+      } : {}),
+      ...(r ? {
       orto: { t: 'Ortodoncia que dejó de venir', n: r.ortodoncia.enRiesgo, cab: ['Paciente', 'Último control', 'Días sin venir'], filas: r.ortodoncia.riesgo.map((x) => [x.paciente, fecha(x.ultimo), x.diasSinControl]) },
       cond: { t: 'Conductos sin terminar', n: r.conductosAbiertosTotal, cab: ['Paciente', 'Último conducto', 'Días'], filas: r.conductosAbiertos.map((x) => [x.paciente, fecha(x.fecha), x.dias]) },
-      pend: { t: 'Les quedó algo pendiente', n: r.pendientes.length, cab: ['Paciente', 'Última visita', 'Quedó pendiente'], filas: r.pendientes.map((x) => [x.paciente, `${fecha(x.ultimaVisita)} (${x.diasSinVenir} días)`, x.pendiente]) },
+      pend: { t: 'Les quedó algo pendiente', n: r.pendientesTotal, cab: ['Paciente', 'Última visita', 'Quedó pendiente'], filas: r.pendientes.map((x) => [x.paciente, `${fecha(x.ultimaVisita)} (${x.diasSinVenir} días)`, x.pendiente]) },
       novol: { t: 'Vinieron una vez y no volvieron', n: r.frecuencia.noVolvieron, cab: ['Paciente', 'Única visita', ''], filas: r.frecuencia.noVolvieronLista.map((x) => [x.paciente, fecha(x.ultimaVisita), '']) },
+      } : {}),
     };
-    document.getElementById('tabs-hacer').innerHTML = Object.entries(tabs).map(([k, v]) => `<button type="button" role="tab" data-k="${k}" class="${k === tabHacer ? 'activa' : ''}" aria-selected="${k === tabHacer}">${e(v.t)}<span class="n">${v.n}</span></button>`).join('');
+    if (!Object.keys(tabs).length) { ['#tabs-hacer', '#tabla-hacer thead', '#tabla-hacer tbody'].forEach((q) => { document.querySelector(q).innerHTML = ''; }); return; }
+    const activa = tabs[tabHacer] ? tabHacer : Object.keys(tabs)[0]; // la elegida puede no haber cargado todavía
+    ['deuda', 'react'].forEach((k) => { document.getElementById(`filtro-${k}`).hidden = activa !== k; });
+    const aviso = document.getElementById('hacer-aviso'); aviso.hidden = !(r?.sinAgenda && ['orto', 'cond', 'pend', 'novol'].includes(activa));
+    aviso.textContent = 'No se pudo leer la agenda: alguno de estos puede tener turno. Fijate antes de llamar.';
+    document.getElementById('tabs-hacer').innerHTML = Object.entries(tabs).map(([k, v]) => `<button type="button" role="tab" data-k="${k}" class="${k === activa ? 'activa' : ''}" aria-selected="${k === activa}">${e(v.t)}<span class="n">${v.n}</span></button>`).join('');
     document.querySelectorAll('#tabs-hacer button').forEach((b) => b.addEventListener('click', () => { tabHacer = b.dataset.k; hacerTodos = false; renderHacer(); }));
-    const t = tabs[tabHacer] || tabs.orto;
+    const t = tabs[activa];
     document.querySelector('#tabla-hacer thead').innerHTML = `<tr>${t.cab.map((c) => `<th>${e(c)}</th>`).join('')}</tr>`;
     const filasV = hacerTodos ? t.filas : t.filas.slice(0, 8);
     const vt = document.getElementById('ver-todos-hacer');
     vt.hidden = t.filas.length <= 8; vt.textContent = hacerTodos ? 'Ver menos' : `Ver los ${t.filas.length}`;
-    document.querySelector('#tabla-hacer tbody').innerHTML = filasV.length ? filasV.map((f) => `<tr>${f.map((c) => `<td>${c && c.html ? c.html : e(String(c))}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="3" class="hint">Nadie por ahora.</td></tr>';
+    document.querySelector('#tabla-hacer tbody').innerHTML = filasV.length ? filasV.map((f) => `<tr>${f.map((c) => `<td>${c && c.html ? c.html : e(String(c))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${t.cab.length}" class="hint">Nadie por ahora.</td></tr>`;
   }
   async function cargarTratamientos(forzar) {
     const e = escapeHtmlAdmin;
@@ -1255,19 +1227,16 @@
     try {
       const r = await apiGet('tratamientos', forzar ? { forzar: 1 } : {});
       if (!r.success) throw new Error(r.error || 'No se pudieron calcular.');
-      const c = r.calidad || {};
-      document.getElementById('trat-calidad').textContent = c.movimientos ? `${Math.round((c.categorizados / c.movimientos) * 100)}% de los movimientos categorizados` : '';
-      const n = r.meses.length; const ult = n - 1, ant = n - 2;
+      const ult = r.meses.length - 1, antes = r.mesAnteriorHastaHoy;
       const conDatos = (arr) => { const i = arr.findIndex((x) => x > 0); return i < 0 ? [] : arr.slice(i); };
-      const cob = r.pagos.cobradoPorMes, fac = r.pagos.facturadoPorMes;
-      const pctCobro = fac[ult] ? Math.round((cob[ult] / fac[ult]) * 100) : null;
+      const cob = r.pagos.cobradoPorMes, pct = r.pagos.porcentajePorMes, pctCobro = pct[ult];
       document.getElementById('kpi-tiles').innerHTML = [
-        kpiTile('Pacientes atendidos este mes', String(r.pacientesPorMes[ult]), r.pacientesPorMes[ult], r.pacientesPorMes[ant], conDatos(r.pacientesPorMes)),
-        kpiTile('Cobrado este mes', fmtPesosCorto(cob[ult]), cob[ult], cob[ant], conDatos(cob), 'según los pagos cargados en las fichas'),
-        kpiTile('Se cobró de lo cargado', pctCobro == null ? '—' : `${pctCobro}%`, pctCobro, fac[ant] ? Math.round((cob[ant] / fac[ant]) * 100) : null, null, `${r.pagos.mismoDia ?? '—'}% de las visitas se pagan el mismo día`),
-        kpiTile('En ortodoncia', String(r.ortodoncia.activos), null, null, conDatos(r.ortodoncia.controlesPorMes), `≈ ${fmtPesosCorto(r.ortodoncia.ingresoMensualEstimado)} por mes en controles`),
+        kpiTile('Pacientes atendidos este mes', String(r.pacientesPorMes[ult]), r.pacientesPorMes[ult], antes.pacientes, conDatos(r.pacientesPorMes)),
+        kpiTile('Cobrado este mes', fmtPesosCorto(cob[ult]), cob[ult], antes.cobrado, conDatos(cob), 'en pesos, según las fichas'),
+        kpiTile('De los trabajos de este mes ya se cobró', pctCobro == null ? '—' : `${pctCobro}%`, null, null, null, `${antes.porcentaje == null ? '' : `el mes pasado a esta altura, ${antes.porcentaje}% · `}sin contar deudas viejas de papel`),
+        kpiTile('En ortodoncia', String(r.ortodoncia.activos), null, null, conDatos(r.ortodoncia.controlesPorMes), r.ortodoncia.ingresoMensualEstimado ? `unos ${fmtPesosCorto(r.ortodoncia.ingresoMensualEstimado)} por mes en controles` : ''),
         kpiTile('Para recuperar', String(r.ortodoncia.enRiesgo + r.conductosAbiertosTotal), null, null, null, `${r.ortodoncia.enRiesgo} de ortodoncia · ${r.conductosAbiertosTotal} conductos sin terminar`),
-        kpiTile('Lo planeado que se hizo', r.planHecho.porcentaje == null ? '—' : `${r.planHecho.porcentaje}%`, null, null, null, r.planHecho.total ? `en ${r.planHecho.diasMediana} días en promedio · ${r.pendientesValor.pacientes} pacientes con algo pendiente (≈ ${fmtPesosCorto(r.pendientesValor.pesos)})` : ''),
+        kpiTile('Lo planeado que se hizo', r.planHecho.porcentaje == null ? '—' : `${r.planHecho.porcentaje}%`, null, null, null, r.planHecho.total ? `${r.planHecho.hechos ? `la mitad, en ${r.planHecho.diasMediana} días o menos · ` : ''}${r.pendientesValor.pacientes} con algo pendiente (unos ${fmtPesosCorto(r.pendientesValor.pesos)})` : ''),
       ].join('');
       datosHacer = r; renderHacer(); cargarVolver();
       document.getElementById('trat-tipos').innerHTML = hbarsHtml(r.tipos.slice(0, 12).map((t) => ({ l: t.nombre, v: t.veces })));
@@ -1275,28 +1244,30 @@
       const idx = r.meses.map((_, i) => i).filter((i) => desde < 0 || i >= desde);
       document.querySelector('#trat-meses thead').innerHTML = `<tr><th>Área</th>${idx.map((i) => `<th class="num">${e(meses[i])}</th>`).join('')}</tr>`;
       document.querySelector('#trat-meses tbody').innerHTML = r.grupos.map((g) => `<tr><td>${e(g.nombre)}</td>${idx.map((i) => `<td class="num">${g.porMes[i] || ''}</td>`).join('')}</tr>`).join('') + `<tr><td><strong>Pacientes distintos</strong></td>${idx.map((i) => `<td class="num"><strong>${r.pacientesPorMes[i]}</strong></td>`).join('')}</tr>`;
-      document.getElementById('trat-piezas').innerHTML = r.piezas.map((p) => `<span class="trat-pieza"><strong>${p.pieza}</strong> · ${p.veces}</span>`).join(' ');
-      document.querySelector('#tabla-precios tbody').innerHTML = r.precios.length ? r.precios.slice(0, 14).map((p) => `<tr><td>${e(p.nombre)} <span class="hint">(${p.casos})</span></td><td class="num"><strong>${fmtArs(p.mediana)}</strong></td><td class="num hint">${fmtPesosCorto(p.p25)} – ${fmtPesosCorto(p.p75)}</td><td class="num">${p.reciente ? fmtArs(p.reciente) + (p.reciente > p.mediana ? ' ▲' : '') : '—'}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Sin datos todavía.</td></tr>';
+      document.querySelector('#tabla-precios tbody').innerHTML = r.precios.length ? r.precios.slice(0, 14).map((p) => `<tr><td>${e(p.nombre)} <span class="hint">(${p.casos})</span></td><td class="num"><strong>${p.reciente ? fmtArs(p.reciente) : '—'}</strong></td><td class="num hint">${fmtArs(p.mediana)}</td></tr>`).join('') : '<tr><td colspan="3" class="hint">Sin datos todavía.</td></tr>';
       const o = r.ortodoncia;
-      document.getElementById('orto-tiles').innerHTML = [['Activos', o.activos, 'control en los últimos 60 días'], ['Dejaron de venir', o.enRiesgo, '+60 días sin control'], ['Terminados', o.terminados, 'con retiro o contención']].map(([l, v, sub]) => `<div class="stat-tile"><div class="num">${v}</div><div class="label">${e(l)}</div><div class="sub">${e(sub)}</div></div>`).join('');
-      const maxC = Math.max(1, ...o.controlesPorMes);
-      document.getElementById('orto-bars').innerHTML = idx.map((i) => `<div class="bar" style="height:${Math.max(2, Math.round((o.controlesPorMes[i] / maxC) * 116))}px" data-tooltip="${o.controlesPorMes[i]} controles · ${o.armadosPorMes[i]} aparatos nuevos — ${e(meses[i])}"></div>`).join('');
-      document.getElementById('cobranza-tiles').innerHTML = [['Pagan el mismo día', r.pagos.mismoDia == null ? '—' : `${r.pagos.mismoDia}%`], ['El 10% que más paga aporta', r.frecuencia.top10Porcentaje == null ? '—' : `${r.frecuencia.top10Porcentaje}%`]].map(([l, v]) => `<div class="stat-tile"><div class="num">${e(v)}</div><div class="label">${e(l)}</div></div>`).join('');
-      document.getElementById('cobranza-meses').innerHTML = hbarsHtml(idx.map((i) => ({ l: `${meses[i]} · ${fac[i] ? Math.round((cob[i] / fac[i]) * 100) : 0}% cobrado`, v: cob[i] })), fmtPesosCorto);
+      document.getElementById('orto-tiles').innerHTML = [['Activos', o.activos, 'control en 60 días o con turno'], ['Dejaron de venir', o.enRiesgo, 'más de 60 días sin control ni turno'], ['Terminados', o.terminados, 'con retiro o contención']].map(([l, v, sub]) => `<div class="stat-tile"><div class="num">${v}</div><div class="label">${e(l)}</div><div class="sub">${e(sub)}</div></div>`).join('');
+      document.getElementById('orto-bars').innerHTML = barrasHtml(idx.map((i) => ({ l: fmtMesCorto(r.meses[i]).slice(0, 3), v: o.controlesPorMes[i], v2: o.armadosPorMes[i], t: `${meses[i]}: ${o.controlesPorMes[i]} controles, ${o.armadosPorMes[i]} aparatos nuevos` })));
+      mismoDia = r.pagos.mismoDia; renderIngresos();
+      document.getElementById('cobranza-meses').innerHTML = hbarsHtml([...idx].reverse().map((i) => ({ l: `${meses[i]}${pct[i] == null ? '' : ` · ${pct[i]}% cobrado`}`, v: cob[i] })), fmtPesosCorto);
       document.getElementById('trat-cobrado').innerHTML = hbarsHtml(r.cobradoPorGrupo.map((g) => ({ l: g.nombre + (g.USD ? ` (+US$ ${g.USD.toLocaleString('es-AR')})` : ''), v: g.ARS })), fmtPesosCorto);
-      document.getElementById('semana-bars').innerHTML = hbarsHtml(r.semana.filter((d) => d.visitas).map((d) => ({ l: `${d.dia} · ${fmtPesosCorto(d.cobrado)} cobrados`, v: d.visitas })), (v) => `${v} visitas`);
+      document.getElementById('semana-bars').innerHTML = hbarsHtml(r.semana.filter((d) => d.visitas).map((d) => ({ l: d.dia, v: d.visitas })), (v) => `${v} visitas`);
       document.getElementById('frec-tiles').innerHTML = [['Visitas por paciente', String(r.frecuencia.promedio).replace('.', ',')], ['No volvieron', r.frecuencia.noVolvieron]].map(([l, v]) => `<div class="stat-tile"><div class="num">${e(String(v))}</div><div class="label">${e(l)}</div></div>`).join('');
       document.getElementById('frec-bars').innerHTML = hbarsHtml(r.frecuencia.grupos.map((g) => ({ l: g.nombre, v: g.pacientes })), (v) => `${v} pacientes`);
       setMsg('trat-msg', '', '');
     } catch (err) {
       if (err.message !== 'unauthorized') {
-        ['kpi-tiles', 'trat-tipos', 'trat-piezas', 'orto-tiles', 'orto-bars', 'cobranza-tiles', 'cobranza-meses', 'trat-cobrado', 'semana-bars', 'frec-tiles', 'frec-bars', 'tabs-hacer'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
-        ['#tabla-hacer tbody', '#tabla-precios tbody', '#trat-meses tbody'].forEach((q) => { const el = document.querySelector(q); if (el) el.innerHTML = ''; });
+        ['kpi-tiles', 'trat-tipos', 'orto-tiles', 'orto-bars', 'cobranza-meses', 'trat-cobrado', 'semana-bars', 'frec-tiles', 'frec-bars'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+        ['#tabla-precios tbody', '#trat-meses tbody'].forEach((q) => { const el = document.querySelector(q); if (el) el.innerHTML = ''; });
+        datosHacer = null; renderHacer();
         setMsg('trat-msg', err.message || 'No se pudieron calcular.', 'error');
       }
     }
   }
-  document.getElementById('trat-refrescar').addEventListener('click', () => cargarTratamientos(true));
+  document.getElementById('trat-refrescar').addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Actualizando…';
+    try { await Promise.all([cargarTratamientos(true), cargarDashboard(true), cargarDashboardAvanzado(true), cargarPacientesTotales(), cargarSeguimiento()]); } finally { b.disabled = false; b.textContent = 'Actualizar todo'; }
+  });
   document.getElementById('ver-todos-hacer').addEventListener('click', () => { hacerTodos = !hacerTodos; renderHacer(); });
 
   async function cargarPacientesTotales() {
@@ -1346,17 +1317,11 @@
   async function cargarPublico(forzar, datosCompartidos) {
     document.getElementById('pub-persona').innerHTML = '<p class="hint">Cargando público objetivo…</p>';
     document.getElementById('pub-segmentos').innerHTML = '';
-    document.getElementById('pub-resumen').innerHTML = '';
     document.getElementById('pub-secciones').innerHTML = '';
     setMsg('pub-msg', '', '');
     try {
       const m = datosCompartidos || await apiGet('publico-objetivo', forzar ? { forzar: 1 } : {});
       if (m.success === false) throw new Error(m.error || 'sin datos');
-      const el = document.getElementById('pub-generado');
-      if (m.generadoEn) {
-        const cuando = new Date(m.generadoEn).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        el.textContent = m.desdeCache ? `Datos del ${cuando} (se actualizan solos a las 2:00).` : `Actualizado en vivo: ${cuando}.`;
-      }
       renderPublico(m.filas || []);
       const fallidas = (m.filas || []).find((f) => f[0] === 'Resumen' && f[1] === 'Fichas que no se pudieron leer');
       setMsg('pub-msg', Number(fallidas?.[3]) > 0 ? `Se analizaron parcialmente las fichas: ${fallidas[3]} no se pudieron leer.` : '', Number(fallidas?.[3]) > 0 ? 'error' : '');
@@ -1367,11 +1332,6 @@
       }
     }
   }
-  document.getElementById('pub-refrescar').addEventListener('click', () => {
-    setMsg('pub-msg', 'Recalculando en vivo: recorre todas las fichas, puede tardar 1–3 minutos.', '');
-    cargarPublico(true);
-  });
-
   function renderPublico(filas) {
     const sec = (nombre) => filas.filter((f) => f[0] === nombre && f[1] !== '(nota)');
     const esc = escapeHtmlAdmin;
@@ -1379,35 +1339,25 @@
       sec(nombre).filter((f) => !excluir.includes(f[1])).sort((x, y) => y[3] - x[3])[0];
     const resumen = (etiq) => (sec('Resumen').find((f) => f[1] === etiq) || [])[3];
 
-    // Resumen numérico
-    const edadProm = resumen('Edad promedio (años)');
     const edadMed = resumen('Edad mediana (años)');
-    document.getElementById('pub-resumen').innerHTML = [
-      ['Fichas analizadas', resumen('Fichas de pacientes analizadas') ?? '—'],
-      ['Pacientes en total (con solo turno)', resumen('Pacientes en planilla consolidada') ?? '—'],
-      ['Edad promedio', edadProm != null ? `${String(edadProm).replace('.', ',')} años` : 'N/D'],
-      ['Edad mediana', edadMed != null ? `${String(edadMed).replace('.', ',')} años` : 'N/D'],
-    ].map(([l, n]) => `<div class="stat-tile"><div class="num">${esc(String(n))}</div><div class="label">${esc(l)}</div></div>`).join('');
 
     // Mostrar tendencias independientes: los máximos de cada categoría no representan necesariamente a la misma persona.
     const franja = tope('Edad (franja)');
     const fin = tope('Financiación');
     const loc = tope('Localidad');
     const trat = tope('Tratamientos — pacientes que lo hicieron al menos una vez');
-    const dia = tope('Turnos por día de la semana');
     const horario = tope('Turnos por franja horaria');
-    const canal = tope('Turnos: canal de reserva');
     const pct = (f) => (f ? `${String(f[4]).replace('.', ',')}%` : '');
     const hallazgos = [
       ['Edad más frecuente', franja], ['Localidad más frecuente', loc],
       ['Tipo de cobertura más común', fin], ['Tratamiento más frecuente', trat],
-      ['Día con más turnos', dia], ['Horario con más turnos', horario], ['Canal de reserva más usado', canal],
+      ['Horario con más turnos', horario],
     ].filter(([, f]) => f);
     document.getElementById('pub-persona').innerHTML = hallazgos.length ? `
       <div style="background:var(--cream);border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;">
-        <div style="font-weight:700;font-size:17px;color:var(--navy);margin-bottom:6px;">Tendencias principales</div>
-        <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;">${hallazgos.map(([label, f]) => `<li><strong>${esc(label)}:</strong> ${esc(f[1])} (${pct(f)})</li>`).join('')}</ul>
-        <div class="hint" style="margin:8px 0 0;">Cada tendencia se calcula por separado; no significa que todas describan a la misma persona.</div>
+        <div style="font-weight:700;font-size:17px;color:var(--navy);margin-bottom:6px;">Lo más común</div>
+        <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;">${hallazgos.map(([label, f]) => `<li><strong>${esc(label)}:</strong> ${esc(f[1])} (${pct(f)})</li>`).join('')}${edadMed != null ? `<li><strong>Edad:</strong> la mitad tiene menos de ${String(edadMed).replace('.', ',')} años</li>` : ''}</ul>
+        <div class="hint" style="margin:8px 0 0;">Cada dato se cuenta por separado: no describe a una misma persona.</div>
       </div>` : '<p class="hint">Todavía no hay datos suficientes para armar el perfil.</p>';
 
     // Segmentos: cada franja etaria con su financiación y tratamientos dominantes
@@ -1418,7 +1368,7 @@
       const finTop = cruceFin.filter((c) => c[1] === f[1] && c[2] !== 'Sin dato').sort((x, y) => y[3] - x[3])[0];
       const tratTop = cruceTrat.filter((c) => c[1] === f[1]).sort((x, y) => y[3] - x[3]).slice(0, 2);
       return `<div class="stat-tile">
-        <div class="label">Segmento ${i + 1}</div>
+        <div class="label">Grupo ${i + 1}</div>
         <div class="num" style="font-size:20px;">${esc(f[1])}</div>
         <div class="label"><strong>${String(f[4]).replace('.', ',')}%</strong> de los pacientes (${f[3]})</div>
         ${finTop ? `<div class="label">Mayormente: ${esc(finTop[2].toLowerCase())} (${String(finTop[4]).replace('.', ',')}%)</div>` : ''}
@@ -1432,14 +1382,7 @@
       ['Financiación', 'Particular vs. obra social'],
       ['Obra social / prepaga (nombre)', 'Obras sociales y prepagas'],
       ['Localidad', 'Dónde viven'],
-      ['Tratamientos — pacientes que lo hicieron al menos una vez', 'Tratamientos (pacientes)'],
-      ['Turnos por día de la semana', 'Día de la semana'],
       ['Turnos por franja horaria', 'Horario de los turnos'],
-      ['Turnos: canal de reserva', 'Cómo sacan el turno'],
-      ['Turnos: paciente nuevo vs. que ya venía', 'Nuevos vs. recurrentes'],
-      ['Visitas por paciente', 'Fidelidad (visitas por paciente)'],
-      ['Forma de pago (cobros)', 'Forma de pago'],
-      ['Año de la primera visita registrada', 'Año de la primera visita (captación)'],
     ];
     document.getElementById('pub-secciones').innerHTML = SECCIONES.map(([clave, titulo]) => {
       const lista = sec(clave);
@@ -1456,9 +1399,7 @@
 
   async function cargarDashboardAvanzado(forzar) {
     document.getElementById('dash-ocupacion').innerHTML = '<p class="hint">Cargando…</p>';
-    document.getElementById('dash-inasistencia-bars').innerHTML = '';
     document.getElementById('dash-ingresos-stats').innerHTML = '<p class="hint">Cargando…</p>';
-    document.getElementById('dash-ingresos-bars').innerHTML = '';
     setMsg('dash2-msg', '', '');
     try {
       const m = await apiGet('metricas-avanzadas', forzar ? { forzar: 1 } : {});
@@ -1477,78 +1418,55 @@
         </div>` : '<div class="stat-tile"><div class="num">N/D</div><div class="label">No se pudo calcular</div></div>'
       ).join('');
 
-      // (b) Inasistencia mensual (evolución, con tooltip al pasar el mouse)
-      const inas = m.inasistenciaMensual || [];
-      const maxInas = Math.max(1, ...inas.map((d) => d.porcentaje));
-      document.getElementById('dash-inasistencia-bars').innerHTML = inas.map((d) =>
-        `<div class="bar" style="height:${Math.max(2, Math.round((d.porcentaje / maxInas) * 116))}px" data-tooltip="${d.porcentaje}% sin confirmar (${d.inasistencias} de ${d.total}) — ${fmtMesCorto(d.mes)}"></div>`
-      ).join('') || '<p class="hint">Sin turnos pasados en el período.</p>';
+      // (b) Turnos pasados sin confirmar
+      document.getElementById('dash-sin-confirmar').innerHTML = hbarsHtml((m.inasistenciaMensual || []).slice(-12).reverse().map((d) => ({ l: `${fmtMesCorto(d.mes)} · ${d.inasistencias} de ${d.total}`, v: d.porcentaje })), (v) => `${v}%`);
 
-      // (c) Ingresos: stats (mes actual / año actual) + serie diaria del mes actual + tablas mensual/anual
-      const hoyArg = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit' }).format(new Date());
-      const mesActualKey = hoyArg.slice(0, 7);
-      const anioActualKey = hoyArg.slice(0, 4);
-      const ingresos = m.ingresosDiarios || [];
-      const ingresosMesActual = ingresos.filter((d) => d.fecha.startsWith(mesActualKey));
-      const totalMesActual = ingresosMesActual.reduce((acc, d) => acc + d.monto, 0);
-      const totalAnioActual = ingresos.filter((d) => d.fecha.startsWith(anioActualKey)).reduce((acc, d) => acc + d.monto, 0);
-      document.getElementById('dash-ingresos-stats').innerHTML = [
-        ['Ingresos este mes', fmtArs(totalMesActual)],
-        ['Ingresos este año', fmtArs(totalAnioActual)],
-      ].map(([label, num]) => `<div class="stat-tile"><div class="num">${num}</div><div class="label">${label}</div></div>`).join('');
-
-      const maxIngreso = Math.max(1, ...ingresosMesActual.map((d) => d.monto));
-      document.getElementById('dash-ingresos-bars').innerHTML = ingresosMesActual.map((d) =>
-        `<div class="bar" style="height:${Math.max(2, Math.round((d.monto / maxIngreso) * 116))}px" data-tooltip="${fmtArs(d.monto)} — ${new Date(`${d.fecha}T00:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}"></div>`
-      ).join('') || '<p class="hint">Sin ingresos cargados este mes.</p>';
-
-      const porMesIngresos = {};
-      ingresos.forEach((d) => { const k = d.fecha.slice(0, 7); porMesIngresos[k] = (porMesIngresos[k] || 0) + d.monto; });
-      const ultimos12Meses = Object.entries(porMesIngresos).sort(([a], [b]) => b.localeCompare(a)).slice(0, 12);
-      document.querySelector('#dash-ingresos-mensual tbody').innerHTML = ultimos12Meses.map(([mes, monto]) =>
-        `<tr><td>${fmtMesCorto(mes)}</td><td>${fmtArs(monto)}</td></tr>`
-      ).join('') || '<tr><td colspan="2">Sin datos.</td></tr>';
-
-      const porAnioIngresos = {};
-      ingresos.forEach((d) => { const k = d.fecha.slice(0, 4); porAnioIngresos[k] = (porAnioIngresos[k] || 0) + d.monto; });
-      document.querySelector('#dash-ingresos-anual tbody').innerHTML = Object.entries(porAnioIngresos).sort(([a], [b]) => b.localeCompare(a)).map(([anio, monto]) =>
-        `<tr><td>${anio}</td><td>${fmtArs(monto)}</td></tr>`
-      ).join('') || '<tr><td colspan="2">Sin datos.</td></tr>';
+      // (c) Lo que entró
+      datosIngresos = m; renderIngresos();
+      const mesActualKey = hoyArYmd().slice(0, 7);
 
       // Cobros por forma de pago
       const cobros = (m.cobrosPorFormaPago || []).slice(-12).reverse();
       document.querySelector('#dash-cobros-forma tbody').innerHTML = cobros.map((c) =>
-        `<tr><td>${fmtMesCorto(c.mes)}</td><td>${fmtArs(c.efectivo)}</td><td>${fmtArs(c.transferencia)}</td><td>${fmtArs(c.otras)}</td><td>${fmtArs(c.sinDato)}</td><td><b>${fmtArs(c.total)}</b></td></tr>`
-      ).join('') || '<tr><td colspan="6">Sin cobros registrados.</td></tr>';
+        `<tr><td class="sin-corte">${fmtMesCorto(c.mes)}</td>${[c.efectivo, c.transferencia, c.otras, c.sinDato].map((x) => `<td class="num sin-corte">${x ? fmtPesosCorto(x) : '—'}</td>`).join('')}</tr>`
+      ).join('') || '<tr><td colspan="5">Sin cobros registrados.</td></tr>';
       const cobroActual = (m.cobrosPorFormaPago || []).find((c) => c.mes === mesActualKey);
       document.getElementById('dash-cobros-cuentas').innerHTML = cobroActual && Object.keys(cobroActual.cuentas).length
         ? Object.entries(cobroActual.cuentas).sort(([, a], [, b]) => b - a).map(([k, v]) => `${escapeHtmlAdmin(k)}: <b>${fmtArs(v)}</b>`).join(' · ')
         : 'Sin transferencias este mes.';
-      const usdMes = (m.cobrosUsdPorMes || []).find((c) => c.mes === mesActualKey);
-      if (usdMes) document.getElementById('dash-cobros-cuentas').innerHTML += ` · Cobrado en dólares (aparte, no suma a los pesos): <b>${fmtUsd(usdMes.total)}</b>`;
-
-      // (e) Ticket promedio
-      document.querySelector('#dash-ticket-mensual tbody').innerHTML = (m.ticketPorMes || []).slice(-12).reverse().map((t) =>
-        `<tr><td>${fmtMesCorto(t.mes)}</td><td>${t.cantidad}</td><td>${fmtArs(t.promedioArs)}</td><td>${fmtUsd(t.promedioUsd)}</td></tr>`
-      ).join('') || '<tr><td colspan="4">Sin pagos registrados.</td></tr>';
-      document.querySelector('#dash-ticket-anual tbody').innerHTML = (m.ticketPorAnio || []).slice().reverse().map((t) =>
-        `<tr><td>${t.anio}</td><td>${t.cantidad}</td><td>${fmtArs(t.promedioArs)}</td><td>${fmtUsd(t.promedioUsd)}</td></tr>`
-      ).join('') || '<tr><td colspan="4">Sin pagos registrados.</td></tr>';
-
       // (d) Pacientes totales
       const pt = m.pacientesTotales || {};
       renderPacientesTotales(pt);
 
       const mensajes = [];
       if (m.errores?.length) mensajes.push(...m.errores);
-      if (m.dolarError) mensajes.push(`dólar blue (ticket USD): ${m.dolarError}`);
       if (m.fichasFallidas) mensajes.push(`${m.fichasFallidas} ficha(s) no se pudieron leer para este cálculo.`);
       setMsg('dash2-msg', mensajes.join(' · '), mensajes.length ? 'error' : '');
     } catch (e) {
-      if (e.message !== 'unauthorized') setMsg('dash2-msg', 'No se pudieron cargar las métricas avanzadas.', 'error');
+      if (e.message !== 'unauthorized') setMsg('dash2-msg', 'No se pudieron cargar los datos de plata y ocupación. Tocá "Actualizar todo".', 'error');
     }
   }
-  document.getElementById('dash2-refrescar').addEventListener('click', () => cargarDashboardAvanzado(true));
+  // El "pagan el mismo día" sale de las fichas y el resto de las métricas guardadas: se pinta con lo que haya llegado.
+  let datosIngresos = null, mismoDia = null;
+  function renderIngresos() {
+    const m = datosIngresos; if (!m) return;
+    const poner = (id, html) => { document.getElementById(id).innerHTML = html; };
+    const mes = hoyArYmd().slice(0, 7), anio = mes.slice(0, 4), ingresos = m.ingresosDiarios || [], usd = m.cobrosUsdPorMes || [];
+    const suma = (l) => l.reduce((a, x) => a + (x.monto ?? x.total), 0);
+    const usdAnio = suma(usd.filter((u) => u.mes.startsWith(anio))), usdMes = suma(usd.filter((u) => u.mes === mes));
+    poner('dash-ingresos-stats', [
+      ['Este mes', fmtPesosCorto(suma(ingresos.filter((d) => d.fecha.startsWith(mes)))), usdMes ? `+ ${fmtUsdCorto(usdMes)}` : ''],
+      ['Este año', fmtPesosCorto(suma(ingresos.filter((d) => d.fecha.startsWith(anio)))), usdAnio ? `+ ${fmtUsdCorto(usdAnio)}` : ''],
+      ...(mismoDia == null ? [] : [['Pagan todo el mismo día', `${mismoDia}%`, 'de las visitas con costo']]),
+    ].map(tile).join(''));
+    const dias = ingresos.filter((d) => d.fecha.startsWith(mes)), semanas = {};
+    dias.forEach((d) => { const k = lunesDe(d.fecha); semanas[k] = (semanas[k] || 0) + d.monto; });
+    poner('dash-ingresos-semanas', hbarsHtml(Object.entries(semanas).sort().map(([k, v]) => ({ l: `Semana del ${diaMes(k)}`, v })), fmtPesosCorto));
+    poner('dash-ingresos-dias', hbarsHtml(dias.map((d) => ({ l: new Date(`${d.fecha}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }), v: d.monto })), fmtArs));
+    const anios = {}; ingresos.forEach((d) => { const k = d.fecha.slice(0, 4); anios[k] = (anios[k] || 0) + d.monto; });
+    poner('dash-ingresos-anual', hbarsHtml(Object.entries(anios).sort().reverse().map(([k, v]) => { const u = suma(usd.filter((x) => x.mes.startsWith(k))); return { l: `${k}${u ? ` (+ ${fmtUsdCorto(u)})` : ''}`, v }; }), fmtPesosCorto));
+    poner('dash-ticket-mensual', hbarsHtml((m.ticketPorMes || []).slice(-12).reverse().map((t) => ({ l: `${fmtMesCorto(t.mes)} · ${t.cantidad} pago${t.cantidad === 1 ? '' : 's'}`, v: t.promedioArs })), fmtArs));
+  }
 
   // El listado completo arranca oculto (puede ser largo) — se pinta ya cargado desde
   // cuando se abre; la pantalla inicial solo pide los conteos.
@@ -1650,29 +1568,18 @@
     if (!d.startsWith('54')) d = '549' + d.replace(/^15/, '');
     const primero = String(nombre || '').trim().split(/\s+/)[0] || '';
     const txt = (tipo === 'deuda' ? plantillasSeg.deuda : plantillasSeg.react).replaceAll('{{nombre}}', primero);
-    return `<a class="btn btn-outline" style="padding:4px 10px;font-size:12px;" target="_blank" rel="noopener" href="https://wa.me/${d}?text=${encodeURIComponent(txt)}">WhatsApp</a>`;
+    return `<a class="btn btn-outline" style="padding:6px 12px;font-size:12px;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://wa.me/${d}?text=${encodeURIComponent(txt)}">Escribirle</a>`;
   }
   async function cargarSeguimiento() {
-    const tDeuda = document.querySelector('#seg-deuda tbody');
-    const tReact = document.querySelector('#seg-react tbody');
-    tDeuda.innerHTML = tReact.innerHTML = '<tr><td colspan="6">Cargando…</td></tr>';
     try {
       try {
         const t = await apiGet('textos');
         plantillasSeg = { deuda: t.mensajeDeuda || MSG_DEUDA_DEFAULT, react: t.mensajeReactivar || MSG_REACTIVAR_DEFAULT };
       } catch { /* queda el texto de siempre */ }
       const r = await apiGet('seguimiento', { dias: document.getElementById('seg-dias').value, meses: document.getElementById('seg-meses').value });
-      if (!r.success) throw new Error(r.error || 'Sin datos.');
-      const fecha = (iso) => iso ? iso.split('-').reverse().join('/') : '—';
-      tDeuda.innerHTML = r.deudaSinTurno.map((p) =>
-        `<tr><td>${escapeHtmlAdmin(p.nombre)}</td><td>${p.saldo > 0 ? '$' + Number(p.saldo).toLocaleString('es-AR') : '—'}</td><td>${p.saldoUsd > 0 ? 'US$ ' + Number(p.saldoUsd).toLocaleString('es-AR') : '—'}</td><td>${p.diasSinPago ?? '—'} días</td><td>${fecha(p.ultimaVisita)}</td><td>${linkWhatsapp(p.telefono, p.nombre, 'deuda')}</td></tr>`
-      ).join('') || '<tr><td colspan="6">Nadie para contactar con esos filtros.</td></tr>';
-      tReact.innerHTML = r.paraReactivar.map((p) =>
-        `<tr><td>${escapeHtmlAdmin(p.nombre)}</td><td>${fecha(p.ultimaVisita)}</td><td>${linkWhatsapp(p.telefono, p.nombre, 'react')}</td></tr>`
-      ).join('') || '<tr><td colspan="3">Nadie para reactivar con ese filtro.</td></tr>';
-    } catch (e) {
-      if (e.message !== 'unauthorized') tDeuda.innerHTML = tReact.innerHTML = `<tr><td colspan="5">No se pudo cargar: ${escapeHtmlAdmin(e.message || 'Error de conexión.')}</td></tr>`;
-    }
+      datosSeg = r.success ? r : null;
+    } catch { datosSeg = null; }
+    renderHacer();
   }
   document.getElementById('seg-dias').addEventListener('change', cargarSeguimiento);
   document.getElementById('seg-meses').addEventListener('change', cargarSeguimiento);
@@ -2181,16 +2088,6 @@
     }
   });
 
-  document.getElementById('a-sellar').addEventListener('click', async () => {
-    setMsg('a-sellar-msg', 'Pasando...', '');
-    try {
-      const res = await apiPost('sellar-config');
-      if (!res.success) { setMsg('a-sellar-msg', res.error || 'No se pudo.', 'error'); return; }
-      setMsg('a-sellar-msg', Object.entries(res.informe).map(([k, v]) => `${k}: ${v}`).join(' · '), 'ok');
-    } catch (e) {
-      if (e.message !== 'unauthorized') setMsg('a-sellar-msg', 'Error de red.', 'error');
-    }
-  });
 
   // ---------- Actividad ----------
   // Etiquetas legibles para el `tipo` interno de cada evento (ver logActividad() en

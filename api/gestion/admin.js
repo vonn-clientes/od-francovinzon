@@ -23,7 +23,8 @@ import { avisarFallo } from '../../lib/alertas.js';
 import { espejarTurnosBestEffort } from '../../lib/espejoTurnos.js';
 import { conReintentos } from '../../lib/retry.js';
 import { debeUsarSupabaseAdmin, escanearFichasDesdeSupabase, rpcAdmin } from '../../lib/adminSupabase.js';
-import { calcularCuentas } from '../../lib/cuentaSaldo.js';
+import { calcularCuentas, diasSinPagar } from '../../lib/cuentaSaldo.js';
+import { lugaresDelMes } from '../../lib/ocupacion.js';
 import {
   getConfig, setConfig, obtenerHorariosConfig, obtenerReservaOnlinePausada, logActividad,
   leerActividadReciente, leerAlertasRecientes, leerConfigVariasRapido,
@@ -40,7 +41,7 @@ import { analizarPeriodo, metricasCampana, metricasConResumenFinal, hoyAR, parse
 import { randomBytes } from 'node:crypto';
 import { listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { resumenUso } from '../../lib/usoApp.js';
-import { tocaVolver } from '../../lib/tocaVolver.js';
+import { tocaVolver, fichasConTurno } from '../../lib/tocaVolver.js';
 import { sugerirTurnoCompartido, claveCompartido } from '../../lib/turnoCompartido.js';
 
 // Config de solo-lectura que también necesita /pacientes y /gestion (listas
@@ -216,7 +217,11 @@ async function cargarBaseCampanas() {
   const noDeterminable = [...(agenda.noDeterminable || [])];
   let padron = [];
   if (Array.isArray(cons)) {
-    padron = cons.map((p) => ({ dni: p.dni, telefono: p.telefono, nombre: `${p.nombre || ''} ${p.apellido || ''}`.trim(), ficha: !!p.fichaId, ultimaVisita: parseFechaFlexible(p.ultimaVisita) }));
+    // La primera visita cargada en la ficha: con la última sola, un paciente viejo que volvió durante la campaña quedaba en duda.
+    const primera = new Map();
+    const escaneo = debeUsarSupabaseAdmin() ? await escanearFichasAdmin().catch(() => null) : null;
+    for (const f of escaneo?.fichas || []) for (const m of f.movimientos) { const t = parseFechaFlexible(m.fecha); if (t && !m.anulado && !/^\[ANULADO\]/.test(m.tratamiento) && !(primera.get(f.id) <= t)) primera.set(f.id, t); }
+    padron = cons.map((p) => ({ primeraVisita: primera.get(p.fichaId) ?? null, dni: p.dni, telefono: p.telefono, nombre: `${p.nombre || ''} ${p.apellido || ''}`.trim(), ficha: !!p.fichaId, ultimaVisita: parseFechaFlexible(p.ultimaVisita) }));
   } else {
     noDeterminable.push({ motivo: 'No se pudo leer el padrón de pacientes: no se puede distinguir quién ya tenía ficha.' });
   }
@@ -852,6 +857,9 @@ async function leerSnapshot(nombre) {
 }
 
 function snapshotCompleto(nombre, data) {
+  // Lo guardado antes de corregir estos cálculos no se muestra: se recalcula en el momento.
+  if (nombre === 'basicas' && data?.turnosPasados == null) return false;
+  if (nombre === 'avanzadas' && !Array.isArray(data?.cobrosUsdPorMes)) return false;
   if (nombre === 'avanzadas') {
     if (data?.fichasFallidas == null) return false;
     if (!Number.isFinite(Number(data?.fichasFallidas))) return false;
@@ -991,15 +999,15 @@ async function calcularTurnos(desde, hasta) {
   const sb = await turnosDesdeSupabase(desde, hasta);
   if (sb) {
     const porDia = {};
-    let online = 0, cargadoAyelen = 0, confirmados = 0, nuevos = 0, recurrentes = 0;
+    let online = 0, cargadoAyelen = 0, confirmados = 0, pasados = 0, nuevos = 0, recurrentes = 0;
     sb.turnos.forEach((t) => {
       const dia = formatArgDay(new Date(t.inicio));
       porDia[dia] = (porDia[dia] || 0) + 1;
       if (t.manual) cargadoAyelen++; else online++;
-      if (t.confirmado) confirmados++;
+      if (new Date(t.inicio) < new Date()) { pasados++; if (t.confirmado) confirmados++; } // los que faltan casi nunca están confirmados todavía
       if (t.nuevo) nuevos++; else recurrentes++;
     });
-    return { eventos: sb.turnos, porDia, online, cargadoAyelen, confirmados, nuevos, recurrentes, total: sb.turnos.length || 1 };
+    return { eventos: sb.turnos, porDia, online, cargadoAyelen, confirmados, pasados, nuevos, recurrentes, total: sb.turnos.length || 1 };
   }
   const calendar = getCalendarClient();
   const [principal, sobreturnos] = await Promise.all([
@@ -1013,7 +1021,7 @@ async function calcularTurnos(desde, hasta) {
   ].filter(({ ev }) => !(ev.description || '').includes(BLOCK_MARKER));
 
   const porDia = {};
-  let online = 0, cargadoAyelen = 0, confirmados = 0, nuevos = 0, recurrentes = 0;
+  let online = 0, cargadoAyelen = 0, confirmados = 0, pasados = 0, nuevos = 0, recurrentes = 0;
 
   eventos.forEach(({ ev }) => {
     const { start } = eventBounds(ev);
@@ -1024,12 +1032,12 @@ async function calcularTurnos(desde, hasta) {
     if (desc.includes('Cargado manualmente desde el panel de gestión')) cargadoAyelen++;
     else online++;
 
-    if (extraerConfirmado(desc)) confirmados++;
+    if (start < new Date()) { pasados++; if (extraerConfirmado(desc)) confirmados++; }
     if (extraerEsNuevoPaciente(desc)) nuevos++; else recurrentes++;
   });
 
   const total = eventos.length || 1;
-  return { eventos, porDia, online, cargadoAyelen, confirmados, nuevos, recurrentes, total };
+  return { eventos, porDia, online, cargadoAyelen, confirmados, pasados, nuevos, recurrentes, total };
 }
 
 // Un solo escaneo compartido por las métricas, deuda y buyer persona. Antes cada tarjeta
@@ -1134,13 +1142,15 @@ async function calcularDeuda(forzar) {
   // Saldos separados: pesos y dólares (cada movimiento tiene su moneda). Si la fuente no trae
   // monedas (camino viejo de Google), todo el saldo cuenta como pesos.
   const fichas = escaneo.fichas.map((f) => {
-    let saldoArs = f.saldo, saldoUsd = 0;
+    let saldoArs = f.saldo, saldoUsd = 0, dias = f.diasSinPago;
     if (escaneo.origen === 'supabase') {
       const c = calcularCuentas(f.movimientos);
       saldoArs = Math.round(c.ARS.saldo * 100) / 100;
       saldoUsd = Math.round(c.USD.saldo * 100) / 100;
+      // El texto guardado en la ficha queda fijo desde la última vez que se editó: se cuenta al leer.
+      dias = diasSinPagar(f.movimientos, formatArgDay(new Date())) ?? 0;
     }
-    return { nombre: `${parsearNombreArchivo(f.archivo).nombre} ${parsearNombreArchivo(f.archivo).apellido}`.trim(), saldo: saldoArs, saldoUsd, dias: f.diasSinPago };
+    return { nombre: `${parsearNombreArchivo(f.archivo).nombre} ${parsearNombreArchivo(f.archivo).apellido}`.trim(), saldo: saldoArs, saldoUsd, dias };
   });
   const debe = (f) => f.saldo > 0 || f.saldoUsd > 0;
   const conDeuda = fichas.filter(debe).length;
@@ -1169,7 +1179,7 @@ async function calcularDeuda(forzar) {
 async function calcularCancelacionesYReprogramaciones(desde, hasta) {
   let cancelados = 0, reprogramados = 0;
   try {
-    const actividad = await leerActividadReciente(500);
+    const actividad = await leerActividadReciente(5000); // con 500, un mes de mucho movimiento quedaba cortado
     actividad.forEach((ev) => {
       const fechaEv = new Date(ev.fecha);
       if (fechaEv < desde || fechaEv > hasta) return;
@@ -1182,7 +1192,7 @@ async function calcularCancelacionesYReprogramaciones(desde, hasta) {
   return { cancelados, reprogramados };
 }
 
-const TURNOS_VACIO = { eventos: [], porDia: {}, online: 0, cargadoAyelen: 0, confirmados: 0, nuevos: 0, recurrentes: 0, total: 1 };
+const TURNOS_VACIO = { eventos: [], porDia: {}, online: 0, cargadoAyelen: 0, confirmados: 0, pasados: 0, nuevos: 0, recurrentes: 0, total: 1 };
 
 async function getMetricas(req, res) {
   const dias = Math.min(Number(req.query.dias) || 30, 90);
@@ -1196,7 +1206,7 @@ async function getMetricas(req, res) {
   // "No se pudieron cargar las métricas" sin ninguna pista de la causa real).
   const errores = [];
   const [
-    { eventos, porDia, online, cargadoAyelen, confirmados, nuevos, recurrentes, total },
+    { eventos, porDia, online, cargadoAyelen, confirmados, pasados, nuevos, recurrentes, total },
     { cancelados, reprogramados },
   ] = await Promise.all([
     calcularTurnos(desde, hasta).catch((err) => {
@@ -1213,7 +1223,8 @@ async function getMetricas(req, res) {
     volumenPorDia: Object.entries(porDia).sort(([a], [b]) => a.localeCompare(b)).map(([fecha, cantidad]) => ({ fecha, cantidad })),
     porcentajeOnline: Math.round((online / total) * 100),
     porcentajeCargadoAyelen: Math.round((cargadoAyelen / total) * 100),
-    porcentajeConfirmados: Math.round((confirmados / total) * 100),
+    turnosPasados: pasados,
+    porcentajeConfirmados: pasados ? Math.round((confirmados / pasados) * 100) : null,
     porcentajeNuevos: Math.round((nuevos / total) * 100),
     porcentajeRecurrentes: Math.round((recurrentes / total) * 100),
     totalTurnos: eventos.length,
@@ -1243,8 +1254,7 @@ async function getMetricasDeuda(req, res) {
 
 // ---- (a) Ocupación mensual ----
 // Capacidad nominal = slots de slotMinutes según el horario configurado (WEEKLY_SCHEDULE
-// o lo guardado en /admin), menos los minutos bloqueados ese mes (día completo o
-// parcial). Los sobreturnos NO restan de la capacidad nominal (son turnos extra fuera de
+// o lo guardado en /admin), menos los que pisa un bloqueo dentro de ese horario (lib/ocupacion.js). Los sobreturnos NO restan de la capacidad nominal (son turnos extra fuera de
 // la grilla habitual) — por eso la ocupación puede superar el 100%, a propósito.
 async function calcularOcupacionMes(calendar, year, month, schedule, slotMinutes) {
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -1252,38 +1262,24 @@ async function calcularOcupacionMes(calendar, year, month, schedule, slotMinutes
   const lastDayStr = `${year}-${pad2(month)}-${pad2(daysInMonth)}`;
   const monthEnd = new Date(toArgDate(lastDayStr, '00:00').getTime() + 24 * 60 * 60000);
 
-  let turnosReservados, sobreturnosReservados, minutosBloqueados;
+  let turnosReservados, sobreturnosReservados, bloqueos;
   const sb = await turnosDesdeSupabase(monthStart, monthEnd);
   if (sb) {
     turnosReservados = sb.turnos.filter((t) => t.tipo !== 'sobreturno').length;
     sobreturnosReservados = sb.turnos.filter((t) => t.tipo === 'sobreturno').length;
-    minutosBloqueados = sb.bloqueos.reduce((acc, b) => acc + (new Date(b.fin) - new Date(b.inicio)) / 60000, 0);
+    bloqueos = sb.bloqueos;
   } else {
     const [principal, sobreturnos] = await Promise.all([
       conReintentos(() => calendar.events.list({ calendarId: CALENDAR_ID, timeMin: monthStart.toISOString(), timeMax: monthEnd.toISOString(), singleEvents: true, maxResults: 2500 })),
       conReintentos(() => calendar.events.list({ calendarId: SOBRETURNOS_CALENDAR_ID, timeMin: monthStart.toISOString(), timeMax: monthEnd.toISOString(), singleEvents: true, maxResults: 2500 })),
     ]);
     const eventosPrincipal = principal.data.items || [];
-    const bloqueos = eventosPrincipal.filter((ev) => (ev.description || '').includes(BLOCK_MARKER));
+    bloqueos = eventosPrincipal.filter((ev) => (ev.description || '').includes(BLOCK_MARKER)).map((ev) => { const { start, end } = eventBounds(ev); return { inicio: start, fin: end }; });
     turnosReservados = eventosPrincipal.length - bloqueos.length;
     sobreturnosReservados = (sobreturnos.data.items || []).length;
-    minutosBloqueados = bloqueos.reduce((acc, ev) => {
-      const { start, end } = eventBounds(ev);
-      return acc + (end - start) / 60000;
-    }, 0);
   }
 
-  let capacidad = 0;
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dayOfWeek = new Date(year, month - 1, d).getDay();
-    const ranges = schedule[dayOfWeek] || [];
-    ranges.forEach(([ini, fin]) => {
-      const dateStr = `${year}-${pad2(month)}-${pad2(d)}`;
-      const mins = (toArgDate(dateStr, fin) - toArgDate(dateStr, ini)) / 60000;
-      capacidad += Math.floor(mins / slotMinutes);
-    });
-  }
-  capacidad = Math.max(0, capacidad - Math.round(minutosBloqueados / slotMinutes));
+  const capacidad = lugaresDelMes({ anio: year, mes: month, schedule, slotMinutes, bloqueos });
 
   return {
     anio: year,
@@ -1546,7 +1542,12 @@ async function calcularPacientesTotales() {
 async function getEstadisticasTratamientos(req, res) {
   const escaneo = await escanearFichasAdmin(!!req.query.forzar);
   const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
-  res.status(200).json({ success: true, ...estadisticasTratamientos(escaneo.fichas || [], hoy), fichasFallidas: escaneo.fallidos || 0 });
+  // Quien ya tiene un turno por venir no va en las listas de "a quién llamar".
+  const ahora = Date.now();
+  const agenda = await leerAgendaRpc('consultorio_agenda_listar', { p_desde: new Date(ahora - 86400000).toISOString(), p_hasta: new Date(ahora + 365 * 86400000).toISOString() }, { timeoutMs: 8000 }).catch(() => null);
+  let conTurno = null;
+  if (agenda) { const turnos = turnosDeLectura(agenda); conTurno = fichasConTurno(escaneo.fichas || [], turnos, await buscarVinculos(turnos.map((t) => ({ id: t.id, dni: t.dni, nombre: t.paciente_nombre, telefono: t.telefono }))), ahora); }
+  res.status(200).json({ success: true, sinAgenda: !conTurno, ...estadisticasTratamientos(escaneo.fichas || [], hoy, conTurno || undefined), fichasFallidas: escaneo.fallidos || 0 });
 }
 
 async function getTocaVolver(_req, res) {
@@ -1862,6 +1863,7 @@ async function getMetricasAvanzadas(req, res) {
     ticketPorMes: finanzas.ticketPorMes,
     ticketPorAnio: finanzas.ticketPorAnio,
     cobrosPorFormaPago: finanzas.cobrosPorFormaPago || [],
+    cobrosUsdPorMes: finanzas.cobrosUsdPorMes || [],
     dolarError: finanzas.dolarError || null,
     pacientesTotales,
     deuda,
@@ -1980,6 +1982,9 @@ async function exportTurnos(req, res) {
   res.status(200).send('﻿' + csv);
 }
 
+// La moneda viaja al PDF: sin esto, pesos y dólares se sumaban como si fueran lo mismo.
+const monedaDeMov = (m) => ({ anulado: !!m.anulado, monedaDebe: m.monedaDebe || '', monedaHaber: m.monedaHaber || '', aplicaA: m.aplicaA || '', cotizacion: m.cotizacion || '' });
+
 // Ficha completa (datos + movimientos + prestaciones) en PDF.
 async function exportFichaPdf(req, res) {
   const id = req.query.id;
@@ -1988,7 +1993,7 @@ async function exportFichaPdf(req, res) {
   const ficha = await leerFichaSupabase(id);
   if (ficha) {
     const movimientosDb = await leerMovimientosSupabase(id);
-    const movimientos = (movimientosDb || ficha.movimientos || []).map((m) => ({ fecha: m.fecha || '', tratamiento: m.tratamiento || '', debe: m.debe || '', haber: m.haber || '', saldo: m.saldo || '', formaPago: m.formaPago || m.forma_pago || '' })).filter((m) => m.fecha || m.tratamiento);
+    const movimientos = (movimientosDb || ficha.movimientos || []).map((m) => ({ fecha: m.fecha || '', tratamiento: m.tratamiento || '', debe: m.debe || '', haber: m.haber || '', saldo: m.saldo || '', formaPago: m.formaPago || m.forma_pago || '', ...monedaDeMov(m) })).filter((m) => m.fecha || m.tratamiento);
     const campos = Object.fromEntries(['nombre','apellido','dni','fechaNacimiento','domicilio','localidad','obraSocial','nAfiliado','plan','telefono','planTratamiento'].map((k) => [k, ficha.campos?.[k] || '']));
     const { generarPdfFicha } = await import('../../lib/pdfExport.js');
     const buffer = await generarPdfFicha({ campos, financiero: ficha.financiero || {}, movimientos, mostrarFormaPago: true });
@@ -2031,7 +2036,7 @@ async function exportFinancieroPdf(req, res) {
   const ficha = await leerFichaSupabase(id);
   if (ficha) {
     const movimientosDb = await leerMovimientosSupabase(id);
-    const movimientos = (movimientosDb || ficha.movimientos || []).map((m) => ({ fecha: m.fecha || '', tratamiento: m.tratamiento || '', debe: m.debe || '', haber: m.haber || '', saldo: m.saldo || '' })).filter((m) => m.fecha || m.tratamiento);
+    const movimientos = (movimientosDb || ficha.movimientos || []).map((m) => ({ fecha: m.fecha || '', tratamiento: m.tratamiento || '', debe: m.debe || '', haber: m.haber || '', saldo: m.saldo || '', ...monedaDeMov(m) })).filter((m) => m.fecha || m.tratamiento);
     const { generarPdfFicha } = await import('../../lib/pdfExport.js');
     const buffer = await generarPdfFicha({ campos: { nombre: ficha.campos?.nombre || '', apellido: ficha.campos?.apellido || '' }, movimientos, mostrarFormaPago: false, soloFinanciero: true });
     res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivoSeguro(ficha.campos?.nombre)}_${nombreArchivoSeguro(ficha.campos?.apellido)}_estado_cuenta.pdf"`);

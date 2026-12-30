@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/paciente.css">
 <style>
   body { overflow-wrap: break-word; } h1:focus { outline: none; }
@@ -74,10 +74,10 @@
   .doble { display: grid; gap: 24px; } .doble > * { min-width: 0; }
 
   /* Barra como isla de vidrio (Liquid Glass): flota sobre el contenido y una pastilla corre hasta la sección elegida. */
-  .barra { --aire: 4px; position: fixed; z-index: 20; left: 50%; bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px)); translate: -50% 0; display: grid; grid-template-columns: repeat(3, 1fr); width: min(100% - 36px, 392px); padding: var(--aire); border-radius: 99px; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.52)); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8);
+  .barra { --aire: 4px; position: fixed; z-index: 20; left: 50%; bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px)); translate: -50% 0; display: grid; grid-template-columns: repeat(4, 1fr); width: min(100% - 28px, 410px); padding: var(--aire); border-radius: 99px; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.52)); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8);
     box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), inset 1px 1.5px 1px -.5px #fff, inset -1px -1.5px 1px -.5px rgba(255,255,255,.75), 0 0 0 .5px rgba(20,36,58,.1), 0 8px 28px rgba(20,36,58,.16), 0 2px 6px rgba(20,36,58,.07); }
   .barra:empty { display: none; }
-  .barra::before { content: ''; position: absolute; top: var(--aire); bottom: var(--aire); left: var(--aire); width: calc((100% - var(--aire) * 2) / 3); border-radius: 99px; background: rgba(30,58,95,.1); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.55); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3,1.25,.5,1); }
+  .barra::before { content: ''; position: absolute; top: var(--aire); bottom: var(--aire); left: var(--aire); width: calc((100% - var(--aire) * 2) / 4); border-radius: 99px; background: rgba(30,58,95,.1); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.55); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3,1.25,.5,1); }
   .barra button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; height: 52px; border-radius: 99px; font-size: 11px; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: #46546A; transition: color .2s, scale .2s var(--curva); } .barra button:active { scale: .92; } .barra button svg { width: 24px; height: 24px; } .barra button[aria-current] { color: var(--marca); font-weight: 600; } .barra button[aria-current] svg { fill: rgba(30,58,95,.18); }
   @media (prefers-reduced-transparency: reduce) { .barra { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } } @media (prefers-reduced-motion: reduce) { .barra::before { transition: none; } }
   .barra .logo, .barra .ayuda { display: none; }
@@ -129,6 +129,7 @@
     .toast { bottom: 28px; left: calc(50% + 108px); }
   }
 </style>
+<link rel="stylesheet" href="/cuenta/cuidarme.css">
 </head>
 <body class="afuera">
 <div class="franja-app" aria-hidden="true"></div>
@@ -142,6 +143,9 @@
 <script src="/assets/guardar-turno.js"></script>
 <script src="/assets/correo.js"></script>
 <script src="/cuenta/instalar.js"></script>
+<script src="/cuenta/esmalte.js"></script>
+<script src="/cuenta/juegos.js"></script>
+<script src="/cuenta/cuidarme.js"></script>
 <script src="/cuenta/cuenta.js"></script>
 </body>
 </html>

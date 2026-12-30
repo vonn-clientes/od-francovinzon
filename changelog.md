@@ -5,6 +5,17 @@
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
 
+## 2026-12-30 — Mi Consultorio: la app que acompaña
+- **Estética nueva** (`cuenta/cuidarme.css`, `cuenta/esmalte.js`): Inicio con un cielo que cambia con la hora, una muela 3D que se gira con el dedo (WebGL sin librerías; si el celular no puede, queda el logo) y el alambre del logo que avanza de la última visita a la próxima.
+- **Cuidarme** (pestaña nueva, `cuenta/cuidarme.js`): plan con seis preguntas, consejo del día según la persona (sin IA), cepillado guiado (4 lados × afuera, adentro y donde se mastica, y la lengua), racha con muelas para coleccionar, cepillo nuevo cada tres meses, preguntas para Franco, lecturas y dos juegos (`cuenta/juegos.js`).
+- **Las respuestas y los cepillados quedan solo en el teléfono.** No van al servidor, ni a la ficha, ni a Lucía. Al cerrar sesión se borran.
+- `cuenta/consejos.json` trae solo lo publicable: 24 textos quedaron afuera hasta que Franco los apruebe (lista en `tests/cuidarme.test.js`). Las pastas van con nombre exacto y botón para guardar la imagen; la foto de cada una va en `cuenta/productos/<id>.png` y se activa con `"foto":true`.
+- **Voz del cepillado:** cuando estén los audios, van en `cuenta/voz/01.mp3` a `18.mp3` y se activa con `VOZ = 1` en `cuenta/esmalte.js`.
+- **Lucía:** invita según el momento de cada persona, dice que es IA desde el saludo y contesta dudas generales sin decir "no lo veo".
+- **Confirmar que voy** aparece desde dos días antes (app y `/turno`; si Ayelén pidió la confirmación, sigue apareciendo).
+- **Avisos:** el del mismo día pasa de dos horas a media hora antes, con un recordatorio amable de cepillarse. Al otro día de una visita anotada, "¿Cómo estuvo tu visita?" con el link a Google: si opinó, 6 meses sin pedirlo; si no, 60 días.
+- **SQL a aplicar:** `supabase/opiniones.sql` y el horario nuevo de `supabase/avisos_reloj.sql` (cada 10 minutos). El reloj va antes que el código.
+
 ## 2026-12-30 — Revisión general (interno y externo)
 
 - App del paciente: se va "Mi boca". Queda un resumen corto con frases fijas (`lib/resumenPaciente.js`); la API ya no manda piezas ni historia. Turnos de la familia en Inicio, datos frescos al volver y "Probar de nuevo" en los cortes.

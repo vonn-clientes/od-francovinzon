@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const app = $('app'), dlg = $('dlg'), nav = $('nav'), I = window.Icono;
-  const WA = 'https://wa.me/5403442457764', MAPA = 'https://maps.app.goo.gl/JcMe2oVg2H4TuPKJ9';
+  const RESENA = 'https://g.page/r/CWW9lPq0PlprEBM/review', WA = 'https://wa.me/5403442457764', MAPA = 'https://maps.app.goo.gl/JcMe2oVg2H4TuPKJ9';
   const ancha = matchMedia('(min-width: 900px)'), tactil = matchMedia('(pointer: coarse)').matches;
   const afuera = { target: '_blank', rel: 'noopener' };
   // Desde /admin se mira la app de cualquier paciente (?ver=ficha). Es solo lectura: lo controla el servidor.
@@ -228,9 +228,10 @@
   // ---------- Bienvenida: una vez, al crear la cuenta ----------
   function bienvenida(nombre, seguir) {
     const P = [
-      [null, `¡Listo, ${nombre}! Te damos la bienvenida a Mi Consultorio`, 'Desde ahora tenés tus turnos y el consultorio en un solo lugar.'],
+      [null, `¡Listo, ${nombre}! Este es tu consultorio`, 'Girá la muela con el dedo. Es tuya, y va a brillar cada vez que te cepilles.'],
       ['calendario', 'Tus turnos, sin llamar', 'Sacá, cambiá o confirmá tu turno a la hora que quieras.'],
-      ['diente', 'Cuándo volver, sin acordarte', 'Te decimos cómo venís, cuándo te toca volver y cómo cuidarte mientras tanto.'],
+      ['corazon', 'Un plan hecho para vos', 'Qué cepillo y qué pasta te convienen, un consejo por día, racha de cepillados y juegos.'],
+      ['mensaje', 'Lucía te contesta a cualquier hora', '¿Una duda o una molestia? Escribile. Es una inteligencia artificial del consultorio y conoce cuándo te toca volver.'],
       ['familia', 'También para tu familia', 'Sumá a tus hijos o a quien tengas a cargo, y llevá los turnos de todos juntos.'],
     ];
     let i = 0;
@@ -239,9 +240,10 @@
       const [ic, t, d] = P[i], ultimo = i === P.length - 1, titulo = h('h1', { cls: 't-grande', tabindex: '-1' }, t);
       document.body.classList.add('afuera'); nav.replaceChildren(); $('avisos').replaceChildren(); document.title = 'Bienvenida | Od. Franco Vinzón';
       app.replaceChildren(h('div', { cls: 'puerta bienvenida entra' },
-        h('div', { cls: 'bv-cuerpo' }, ic ? h('span', { cls: 'bv-ico' }, I(ic)) : h('img', { cls: 'bv-ico', src: '/assets/app/icono-192.png', alt: '', width: 88, height: 88 }), titulo, h('p', { cls: 'bajada' }, d)),
+        h('div', { cls: 'bv-cuerpo' }, ic ? h('span', { cls: 'bv-ico' }, I(ic)) : h('div', { cls: 'pieza-b', 'aria-hidden': 'true' }), titulo, h('p', { cls: 'bajada' }, d)),
         h('div', { cls: 'bv-puntos', 'aria-hidden': 'true' }, P.map((_, n) => h('i', { cls: n === i ? 'ahora' : '' }))), h('span', { cls: 'oculto' }, `${i + 1} de ${P.length}`),
         boton('btn ancho', ultimo ? 'Empezar' : 'Seguir', (e) => { if (ultimo) fin(e.currentTarget); else { i += 1; ver(); } }), !ultimo && boton('enlace gris', 'Saltar', (e) => fin(e.currentTarget))));
+      if (!ic) window.Esmalte.mostrar(app.querySelector('.pieza-b'), true);
       scrollTo(0, 0); titulo.focus({ preventScroll: true });
     };
     ver();
@@ -249,7 +251,7 @@
 
   // ---------- Adentro ----------
   let yo = null, sel = 'yo', datos = null, vista = 'inicio', familia = null, leido = 0, creada = false; const guardados = new Map(); // creada: ya hay sesión, aunque todavía se vea la bienvenida
-  const VISTAS = [['inicio', 'Inicio', 'inicio'], ['turnos', 'Turnos', 'calendario'], ['cuenta', 'Cuenta', 'persona']];
+  const VISTAS = [['inicio', 'Inicio', 'inicio'], ['cuidarme', 'Cuidarme', 'corazon'], ['turnos', 'Turnos', 'calendario'], ['cuenta', 'Cuenta', 'persona']];
   const vistaDeUrl = () => VISTAS.find(([v]) => `#${v}` === location.hash)?.[0] || 'inicio';
   const fecha = (iso, op) => new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', ...op }).format(new Date(`${iso}T12:00:00Z`)).replace(',', '');
   const mes = (iso) => fecha(iso, { month: 'short' }).replace('.', '').slice(0, 3);
@@ -272,10 +274,10 @@
     if (!VER && window.Instalar.hace_falta()) { yo = null; puerta({ titulo: `Hola, ${r.nombre}` }); $('app').inert = true; window.Instalar.abrir(async () => { const x = await pedir('salir'); if (!x.ok) return x.message; window.Instalar.cerrar(); $('app').inert = false; limpiar(); entrar(); }, r.email); return; }
     yo = r; recordar(true); document.body.classList.remove('afuera'); if (history.state?.puerta) history.replaceState(null, '', RUTA);
     renovarAvisos(); vista = vistaDeUrl(); armarNav(); if (!yo.personas.some((p) => p.id === sel)) sel = 'yo';
-    const quiereTurno = location.hash === '#sacar'; if (quiereTurno) history.replaceState(null, '', RUTA);
+    const quiereTurno = location.hash === '#sacar'; if (quiereTurno) history.replaceState(null, '', RUTA); const quiereOpinar = location.hash === '#opinar'; if (quiereOpinar) history.replaceState(null, '', RUTA);
     if (pideAvisos()) cartelAvisos(); else await cargar();
     if (sumado) { if (!sumado.ok) toast(sumado.message); else if (yo?.personas.length > 1 && sumado.nombre !== yo.nombre) toast(`${sumado.nombre} está en tu cuenta`); }
-    if (quiereTurno && yo && datos?.ok && datos.online) sacar();
+    if (quiereTurno && yo && datos?.ok && datos.online) sacar(); else if (quiereOpinar && yo) hojaOpinar();
   }
   function armarNav() {
     nav.replaceChildren(h('a', { cls: 'logo', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo' })),
@@ -285,7 +287,10 @@
     if (v === vista) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
     history.pushState(null, '', v === 'inicio' ? RUTA : `#${v}`); vista = v; dibujar(true);
   }
+  // Con la app abierta, el aviso de "¿Cómo estuvo tu visita?" solo cambia el final de la dirección.
+  addEventListener('hashchange', () => { if (yo && location.hash === '#opinar') { history.replaceState(null, '', vista === 'inicio' ? RUTA : `#${vista}`); hojaOpinar(); } });
   addEventListener('popstate', () => {
+    if (location.hash === '#opinar') return;
     if (dlg.open) cerrar();
     if (yo) { document.body.classList.remove('afuera'); vista = vistaDeUrl(); if (datos) dibujar(true); else cargar(); } else if (!history.state?.puerta) { if (creada) inicio(); else entrar(); }
   });
@@ -311,16 +316,25 @@
   function dibujar(nueva) {
     nav.querySelectorAll('button').forEach((b) => { if (b.dataset.v === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     nav.style.setProperty('--i', String(Math.max(0, VISTAS.findIndex(([v]) => v === vista))));
-    const n = persona().nombre, titulo = { inicio: `Hola, ${yo.nombre}`, turnos: esYo() ? 'Mis turnos' : `Turnos de ${n}`, cuenta: 'Cuenta' }[vista];
-    const t = h('h1', { cls: 't-grande', tabindex: '-1' }, titulo); document.title = `${vista === 'inicio' ? 'Mi cuenta' : titulo} | Od. Franco Vinzón`;
-    const cab = h('header', { cls: 'cabeza' }, vista === 'inicio' && h('div', { cls: 'marca-app' }, h('img', { src: '/assets/app/marca.webp', alt: '', width: 32, height: 21 }), h('span', {}, 'Mi Consultorio'), boton('yo', avatar(yo.personas[0], 32), () => irA('cuenta'), { 'aria-label': 'Ir a mi cuenta' })), t, vista !== 'cuenta' && yo.personas.length > 1 && gente());
-    const cuerpo = vista === 'cuenta' ? verCuenta() : !datos ? esqueleto(vista) : !datos.ok ? h('div', {}, aviso(datos), boton('btn suave', 'Probar de nuevo', () => cargar(true))) : { inicio: verInicio, turnos: verTurnos }[vista]();
+    cuidar.usar(yo.email, persona(), datos?.ok ? datos : {}); const cielo = window.Esmalte.luz(), n = persona().nombre, enInicio = vista === 'inicio', titulo = { inicio: `${window.Esmalte.saludo()}, ${yo.nombre}`, cuidarme: esYo() ? 'Cuidarme' : `Cuidar a ${n}`, turnos: esYo() ? 'Mis turnos' : `Turnos de ${n}`, cuenta: 'Cuenta' }[vista];
+    document.body.classList.toggle('en-inicio', enInicio); document.querySelector('meta[name=theme-color]').content = enInicio ? { amanecer: '#B9DAF4', dia: '#A9D2F3', atardecer: '#93B8DF', noche: '#0B1B31' }[cielo] : '#F6F9FC';
+    const t = h('h1', { cls: 't-grande', tabindex: '-1' }, titulo); document.title = `${enInicio ? 'Mi cuenta' : titulo} | Od. Franco Vinzón`;
+    const cab = enInicio ? verCielo(t, nueva) : h('header', { cls: 'cabeza' }, t, vista !== 'cuenta' && yo.personas.length > 1 && gente());
+    const cuerpo = vista === 'cuenta' ? verCuenta() : !datos ? esqueleto(vista) : !datos.ok ? h('div', {}, aviso(datos), boton('btn suave', 'Probar de nuevo', () => cargar(true))) : { inicio: verInicio, turnos: verTurnos, cuidarme: cuidar.vista }[vista]();
     const caja = h('div', { cls: 'entra' }, cuerpo), foco = document.activeElement?.dataset?.persona;
-    app.replaceChildren(cab, caja);
+    app.replaceChildren(cab, caja); if (enInicio) window.Esmalte.mostrar(cab.querySelector('.pieza'), nueva && ultimaMuela !== sel); ultimaMuela = sel;
     if (nueva) { scrollTo(0, 0); (foco ? app.querySelector(`[data-persona="${foco}"]`) : t)?.focus({ preventScroll: true }); }
     app.querySelector('.gente [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  let ultimaMuela = '';
+  // El cielo de Inicio: el saludo según la hora, la muela y el alambre que avanza de la última visita a la próxima.
+  function verCielo(t) {
+    const d = datos?.ok ? datos : null, prox = d?.proximos[0], ult = d?.anteriores[0]?.fecha || '', meta = prox?.fecha || d?.control?.desde || '', n = persona().nombre, dias = prox ? Math.round((Date.parse(prox.fecha) - Date.parse(hoy())) / 864e5) : 0;
+    const van = ult && meta && meta > ult ? (Date.parse(hoy()) - Date.parse(ult)) / (Date.parse(meta) - Date.parse(ult)) : meta ? .12 : .5;
+    const frase = !d ? '' : d.porVerificar ? 'Falta confirmar que sos vos.' : prox ? (dias <= 0 ? (esYo() ? 'Hoy nos vemos.' : `Hoy viene ${n}.`) : dias === 1 ? (esYo() ? 'Nos vemos mañana.' : `${n} viene mañana.`) : esYo() ? `Nos vemos en ${dias} días.` : `${n} viene en ${dias} días.`) : d.resumen?.vacio ? 'Acá tenés el consultorio en la mano.' : d.control?.vencido ? (esYo() ? 'Ya te toca volver. ¿Buscamos un día?' : `A ${n} ya le toca volver.`) : d.resumen?.momento === 'reciente' ? 'Estos días, a cuidarse.' : '¿Cómo venís hoy?';
+    return h('header', { cls: 'cielo' }, h('div', { cls: 'tope' }, h('span', { cls: 'logo-app', 'aria-hidden': 'true' }), h('span', {}, 'Mi Consultorio')), yo.personas.length > 1 && gente(), h('div', { cls: 'saludo' }, t, h('p', {}, frase)), h('div', { cls: 'pieza', 'aria-hidden': 'true' }), window.Esmalte.alambre(van, ancha.matches ? 896 : Math.min(innerWidth, 580)));
+  }
   // Avatar: la foto si hay; si no carga, quedan las iniciales.
   function cara(p) {
     const ini = p.completo.split(/\s+/).filter(Boolean); const l = [h('span', { 'aria-hidden': 'true' }, ((ini[0]?.[0] || '') + (ini.length > 1 ? ini[ini.length - 1][0] : '')).toUpperCase())];
@@ -357,11 +371,13 @@
   const botonSacar = () => (datos.online ? boton('btn ancho', 'Sacar un turno', sacar) : h('a', { cls: 'btn ancho', href: WA, ...afuera }, 'Pedir turno por WhatsApp'));
   const filaSacar = () => (datos.online ? boton('fila marca', 'Sacar otro turno', sacar) : h('a', { cls: 'fila marca', href: WA, ...afuera }, 'Pedir otro turno por WhatsApp'));
   const Larga = (iso) => larga(iso)[0].toUpperCase() + larga(iso).slice(1);
+  const faltan = (iso) => Math.round((Date.parse(iso) - Date.parse(hoy())) / 864e5), sePuedeConfirmar = (t) => !t.confirmado && faltan(t.fecha) <= 2;
   // Lo mismo en la tarjeta de Inicio y en la hoja de cualquier otro turno.
   const cuerpoTurno = (t, titulo) => [h('div', { cls: 'cuando' }, h('div', { cls: 'linea' }, titulo && h('h2', {}, titulo), h('strong', { cls: 'num' }, t.hora)),
     h('div', { cls: 'linea chica' }, h('p', { cls: 't-sec' }, `${t.motivo} · ${falta(t.fecha).toLowerCase()}`), t.confirmado && h('span', { cls: 'confirmado' }, I('listo'), 'Confirmado')), t.tipo === 'sobreturno' && h('p', { cls: 'nota-aviso' }, 'Es un sobreturno: puede que esperes un rato.')),
   h('div', { cls: 'lugar' }, h('span', {}, 'Ameghino 410'), h('a', { cls: 'enlace', href: MAPA, ...afuera }, 'Cómo llegar')),
-  !t.confirmado && h('div', { cls: 'voy' }, boton('btn ancho', 'Confirmar que voy', (e) => confirmar(t, e.currentTarget))),
+  // Se confirma desde dos días antes: con más anticipación no le sirve al consultorio.
+  sePuedeConfirmar(t) && h('div', { cls: 'voy' }, boton('btn ancho', 'Confirmar que voy', (e) => confirmar(t, e.currentTarget))),
   h('div', { cls: 'acciones' }, boton('btn', 'Guardar', () => { cerrar(); window.GuardarTurno.abrir(t); }), t.puedeCambiar ? h('a', { cls: 'btn plano', href: cambiar(t) }, 'Cambiar o cancelar') : h('a', { cls: 'btn plano', href: WA, ...afuera }, 'Avisar un cambio'))];
   // Avisa que va: en /gestion el turno pasa a "Confirmado".
   async function confirmar(t, b) {
@@ -369,10 +385,10 @@
     b.disabled = true; b.textContent = 'Un momento…'; let r = null;
     try { for (const id of t.ids || [t.id]) { r = await (await fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'confirmar', eventId: id }) })).json(); if (!r?.success) break; } } catch { /* sin conexión */ }
     if (!r?.success) { b.disabled = false; b.textContent = 'Confirmar que voy'; toast('No se pudo confirmar. Probá de nuevo.'); return; }
-    t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio');
+    t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio'); navigator.vibrate?.(12);
   }
   const pase = (t) => h('article', { cls: 'tarjeta pase', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
-  const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno', t.confirmado ? ' · Confirmado' : ' · Sin confirmar')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
+  const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno', t.confirmado ? ' · Confirmado' : sePuedeConfirmar(t) ? ' · Falta confirmar' : '')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
 
   function sinTurno() {
@@ -423,7 +439,7 @@
     try { await Promise.race([suscribir(), new Promise((_, no) => setTimeout(no, 10000))]); toast('Listo, te avisamos antes de cada turno'); } catch { toast('No se pudieron activar. Probá de nuevo desde Cuenta.'); } if (!cartelPropio) dibujar();
   }
   function hojaAvisos() {
-    hoja('Recordatorios activados', 'Te avisamos el día antes de cada turno. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.', boton('btn ancho', 'Mandarme una de prueba', async (e) => {
+    hoja('Recordatorios activados', 'Te avisamos el día antes de cada turno y media hora antes. Después de una visita te preguntamos cómo te fue. Para apagarlos, entrá a los ajustes de tu celular, Notificaciones, Mi Consultorio.', boton('btn ancho', 'Mandarme una de prueba', async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Enviando…'; let r = null;
       try { await Promise.race([suscribir(), new Promise((_, no) => setTimeout(no, 10000))]); const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); r = await pedirAdentro('avisos-probar', { suscripcion: s.toJSON() }); if (!r) return; } catch { /* sin suscripción */ }
       cerrar(); toast(r?.ok ? 'Enviada: te llega en unos segundos' : r?.message || 'No se pudo enviar. Probá de nuevo.');
@@ -455,14 +471,14 @@
 
   // ---------- Lucía ----------
   const charlas = new Map();
-  function abrirLucia() {
+  function abrirLucia(pregunta = '', soloEscrita = false) {
     const p = persona(), l = charlas.get(p.id) || []; charlas.set(p.id, l);
     const lista = h('div', { cls: 'lu-lista', 'aria-live': 'polite' }), inp = h('input', { type: 'text', name: 'pregunta', maxlength: '600', autocomplete: 'off', placeholder: 'Escribile a Lucía', 'aria-label': 'Tu pregunta', enterkeyhint: 'send' }), env = h('button', { type: 'submit', cls: 'lu-enviar', 'aria-label': 'Enviar', disabled: true }, I('enviar'));
     const abajo = () => { lista.scrollTop = lista.scrollHeight; };
     const BOTON = { turno: ['Sacar un turno', linkTurno(p.id)], urgencia: ['Escribir por la urgencia', 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'], consultorio: ['Escribirle a Ayelén', WA] };
     const globo = (m) => { const x = h('div', { cls: `lu-m ${m.role === 'user' ? 'mio' : ''}` }, h('p', {}, m.content)); const b = m.boton === 'turno' && m.fecha ? [`Ver turnos desde el ${fecha(m.fecha, { day: 'numeric', month: 'long' })}`, linkTurno(p.id, m.fecha, m.motivo, true)] : BOTON[m.boton]; if (b) x.append(h('a', { cls: `btn ${m.boton === 'urgencia' ? 'peligro' : 'suave'}`, href: b[1], ...(b[1].startsWith('/') ? {} : afuera) }, b[0])); return x; };
-    const ideas = () => { const n = esYo() ? '' : ` ${p.nombre}`; return h('div', { cls: 'lu-ideas' }, [esYo() ? '¿Cuándo me toca volver?' : `¿Cuándo le toca volver a${n}?`, '¿Cómo me cuido hasta el turno?', 'Me molesta una muela'].map((t) => boton('', t, () => mandar(t)))); };
-    const pintar = () => { lista.replaceChildren(h('div', { cls: 'lu-m' }, h('p', {}, `Hola ${yo.nombre}, soy Lucía. ${esYo() ? 'Sé cuándo te toca volver' : `Sé cuándo le toca volver a ${p.nombre}`} y te ayudo con dudas o molestias.`)), ...l.map(globo), ...(l.length ? [] : [ideas()])); abajo(); };
+    const L = momentoLucia(), ideas = () => h('div', { cls: 'lu-ideas' }, L.ideas.map((t) => boton('', t, () => mandar(t))));
+    const pintar = () => { lista.replaceChildren(h('div', { cls: 'lu-m' }, h('p', {}, `Hola ${yo.nombre}, soy Lucía, la inteligencia artificial del consultorio. ${L.saludo}`)), ...l.map(globo), ...(l.length ? [] : [ideas()])); abajo(); };
     let ocupada = false;
     async function mandar(t) {
       t = t.trim(); if (!t || ocupada) return; ocupada = true; env.disabled = true; inp.value = ''; l.push({ role: 'user', content: t }); pintar();
@@ -475,14 +491,51 @@
     hoja('Lucía', null, h('div', { cls: 'lu' }, lista, h('form', { cls: 'lu-pie', on: { submit: (e) => { e.preventDefault(); mandar(inp.value); } } }, inp, env), h('p', { cls: 't-nota lu-nota' }, 'Es una inteligencia artificial y puede equivocarse. No reemplaza una consulta.')));
     dlg.classList.add('con-lucia'); dlg.addEventListener('close', () => dlg.classList.remove('con-lucia'), { once: true }); pintar();
     new ResizeObserver(abajo).observe(lista);
+    if (pregunta && soloEscrita) { inp.value = pregunta; env.disabled = false; } else if (pregunta) mandar(pregunta);
   }
-  const filaLucia = () => boton('fila lucia', [h('img', { src: '/assets/lucia.jpg', alt: '', width: 40, height: 40 }), h('span', { cls: 'cuerpo-fila' }, h('b', {}, 'Preguntale a Lucía'), h('span', { cls: 't-sec' }, 'Dudas, dolores o tu próximo turno')), I('chevron', 'chev')], abrirLucia);
+  // Qué ofrece Lucía según en qué está la persona. Gana el primer caso que coincide. Solo usa lo que la app ya muestra.
+  function momentoLucia() {
+    const d = datos?.ok ? datos : {}, m = d.resumen?.momento, prox = d.proximos?.[0], n = persona().nombre, otro = !esYo(), abierto = d.consultorio?.abierto, hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit' }).format(new Date()));
+    if (m === 'reciente') return { invita: otro ? `¿Dudas con los cuidados de ${n} estos días?` : '¿Dudas con los cuidados de estos días? Contame y lo vemos.', saludo: 'Te ayudo con las comidas, el cepillado y qué mirar. Lo que indicó Franco va primero.', ideas: otro ? [`¿Qué puede comer ${n} estos días?`, '¿Qué es normal y qué no?'] : ['¿Qué puedo comer estos días?', '¿Qué es normal y qué no?', '¿Cuándo vuelvo a hacer deporte?'] };
+    if (prox && faltan(prox.fecha) === 1) return { invita: otro ? `Mañana viene ${n}. ¿Te cuento cómo prepararlo?` : 'Mañana nos vemos. ¿Te cuento cómo prepararte?', saludo: `Mañana ${otro ? `${n} tiene` : 'tenés'} turno a las ${prox.hora}. ¿Qué querés saber antes de venir?`, ideas: otro ? [`¿Cómo preparo a ${n} para mañana?`, '¿Puede comer antes de ir?', '¿Qué tengo que llevar?'] : ['¿Cómo me preparo para mañana?', '¿Puedo comer antes de ir?', '¿Qué tengo que llevar?'] };
+    if (abierto === false && (hora >= 20 || hora < 7)) return { invita: '¿Te molesta algo a esta hora? El consultorio está cerrado, pero yo te oriento.', saludo: 'El consultorio está cerrado, pero te puedo orientar ahora.', ideas: otro ? [`A ${n} le molesta un diente`, '¿Puede esperar a mañana?'] : ['Me molesta una muela', '¿Puedo esperar a mañana?', 'Se me salió un arreglo'] };
+    if (otro) return { invita: `¿Alguna duda con ${n}? Contame qué le pasa y te ayudo.`, saludo: `Preguntame lo que quieras sobre los cuidados de ${n}.`, ideas: [`¿Cuándo le toca volver a ${n}?`, '¿Cómo le cuido mejor los dientes?', 'Le molesta un diente'] };
+    if (m === 'ortodoncia' || m === 'alineadores') return m === 'ortodoncia' ? { invita: '¿Algo te pincha o no sabés qué comer? Contame y lo vemos.', saludo: 'Te ayudo con las comidas, la limpieza y qué hacer si algo se suelta.', ideas: ['Me pincha un alambre', '¿Qué conviene no comer?', '¿Cómo limpio mejor?'] } : { invita: '¿Dudas con los alineadores? Contame y lo vemos.', saludo: 'Te ayudo con el uso, la limpieza y qué hacer si perdés uno.', ideas: ['¿Cuántas horas los tengo que usar?', '¿Con qué los lavo?', 'Perdí un alineador'] };
+    if (m === 'volver') return { invita: '¿Vale la pena venir si no te duele nada? Te lo cuento en dos líneas.', saludo: 'Ya es momento de volver. Te cuento para qué sirve y te busco una fecha.', ideas: ['¿Para qué voy si no me duele nada?', '¿Qué me hacen en un control?', '¿Cuándo me toca volver?'] };
+    if (m === 'nuevo') return { invita: '¿Qué te gustaría saber antes de venir? Preguntame sin vergüenza.', saludo: 'Todavía no veo visitas tuyas acá, pero te ayudo con cualquier duda.', ideas: ['¿Cómo es la primera visita?', '¿Qué cepillo me conviene?', 'Me sangran las encías'] };
+    return { invita: 'Preguntame eso que siempre te olvidás de preguntar.', saludo: 'Preguntame como si le escribieras a alguien del consultorio.', ideas: ['¿Cuándo me toca volver?', '¿Qué cepillo me conviene?', '¿Cómo saco el gusto a mate de los dientes?'] };
+  }
+  // En Inicio Lucía ya te está hablando: tocar una idea abre la charla con esa pregunta.
+  function bloqueLucia() {
+    const L = momentoLucia();
+    return h('section', { cls: 'lucia', 'aria-label': 'Lucía' }, h('div', { cls: 'dice' }, h('img', { src: '/assets/lucia.jpg', alt: '', width: 56, height: 56 }), h('p', {}, L.invita)), h('div', { cls: 'ideas' }, L.ideas.slice(0, 2).map((t) => boton('', t, () => abrirLucia(t)))),
+      boton('escribile', [h('span', {}, 'Escribile a Lucía'), h('i', {}, I('enviar'))], () => abrirLucia()), h('p', { cls: 't-nota' }, 'Lucía es una inteligencia artificial y puede equivocarse. No reemplaza una consulta.'));
+  }
+
+  // ---------- Opinar en Google ----------
+  // Se le ofrece a todos por igual, unos días después de la visita. Google no avisa quién opinó: al volver a la app se le pregunta.
+  // Si pudo, no aparece por 6 meses; si no, o si elige "En otro momento", se espera 60 días.
+  const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } return ''; };
+  const callar = (dias) => { guarda('opino-despues', String(Date.now() + dias * 864e5)); guarda('opino-fui', ''); };
+  const linkOpinar = (cls) => h('a', { cls, href: RESENA, ...afuera, on: { click: () => { if (VER) return; callar(180); guarda('opino-fui', '1'); pedir('opino'); setTimeout(() => { cerrar(); if (datos) dibujar(); }, 0); } } }, 'Opinar en Google');
+  const despues = () => { callar(60); cerrar(); if (datos) dibujar(); };
+  const TEXTO_OPINAR = 'Lleva un minuto y nos ayuda mucho.';
+  function hojaOpinar() { hoja('¿Cómo estuvo tu visita?', `Dejanos tu opinión en Google. ${TEXTO_OPINAR}`, linkOpinar('btn ancho'), boton('btn plano ancho', 'En otro momento', despues)); }
+  function preguntarSiPudo() {
+    if (VER || guarda('opino-fui') !== '1' || dlg.open || document.hidden || !yo) return; guarda('opino-fui', '');
+    hoja('¿Pudiste dejar tu opinión?', null, boton('btn ancho', 'Sí, ya está', () => { cerrar(); toast('¡Gracias! Nos ayuda un montón'); }), boton('btn plano ancho', 'Todavía no', () => { pedir('opino', { si: false }); despues(); }));
+  }
+  document.addEventListener('visibilitychange', () => setTimeout(preguntarSiPudo, 600));
+  function tarjetaOpinar() {
+    if (VER || !datos.hace || datos.hace > 7 || Number(guarda('opino-despues') || 0) > Date.now()) return null;
+    return h('section', { cls: 'tarjeta pendiente' }, h('h2', { cls: 't-titulo' }, datos.hace === 1 ? (esYo() ? '¿Cómo estuvo tu visita de ayer?' : `¿Cómo estuvo la visita de ${persona().nombre} ayer?`) : '¿Cómo estuvo la última visita?'), h('p', { cls: 't-sec' }, `Dejanos tu opinión en Google. ${TEXTO_OPINAR}`), h('div', { cls: 'dos-b' }, linkOpinar('btn suave'), boton('btn plano', 'En otro momento', despues)));
+  }
   // Lo único que se cuenta de la ficha: cómo viene y cuándo volver (lib/resumenPaciente.js). Sin turno, trae el botón para sacarlo.
   function tarjetaResumen() {
     const r = datos.resumen, sinTurnos = !datos.proximos.length; if (!r) return null;
-    return h('section', { cls: 'tarjeta resumen' }, h('h2', { cls: 't-sec' }, esYo() ? 'Cómo venís' : `Cómo viene ${persona().nombre}`),
+    return h('section', { cls: 'vas' }, h('h2', { cls: 't-sec' }, esYo() ? 'Cómo venís' : `Cómo viene ${persona().nombre}`),
       h('p', { cls: 't-titulo' }, r.titulo), r.texto && h('p', { cls: sinTurnos && datos.control?.vencido ? 'nota-aviso' : 't-sec' }, r.texto), sinTurnos && botonSacar(),
-      h('p', { cls: 'consejo' }, I('diente'), h('span', {}, r.consejo)));
+      r.propio && h('p', { cls: 'consejo' }, I('diente'), h('span', {}, r.consejo)));
   }
   // Los próximos turnos del resto de la cuenta: tocar uno lleva a esa persona.
   function turnosFamilia() {
@@ -491,8 +544,8 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && turnosFamilia(), !datos.porVerificar && tarjetaPendiente(), t && h('div', { cls: 'grupo' }, resto.map(filaTurno), filaSacar())),
-      h('div', { cls: 'pila' }, t && tarjetaResumen(), h('div', { cls: 'grupo' }, filaLucia()), tarjetaAvisos(), datos.consultorio && h('div', { cls: 'grupo' }, filaConsultorio()), sola && h('div', { cls: 'grupo' }, boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
+      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
   function verTurnos() {
@@ -530,6 +583,10 @@
   const cartel = (t, x) => hoja(t, x, boton('btn ancho', 'Entendido', cerrar));
   const refrescar = async () => { const x = await pedirAdentro('yo'); if (x?.ok) { yo = x; familia = null; } return x?.ok; };
 
+  // dibujar() sin mover la pantalla.
+  const quieto = (arriba) => { if (!yo || !datos) return; const y = scrollY; dibujar(); scrollTo(0, arriba ? 0 : y); };
+  const cuidar = window.Cuidarme({ h, boton, I, hoja, cerrar, toast, redibujar: quieto, lucia: abrirLucia, sacar: () => (datos?.online ? sacar() : open(WA)), soloMira: !!VER });
+
   function agregar(nombre) {
     const sigue = async (r) => {
       if (!r) return null;
@@ -556,13 +613,13 @@
     hoja('Cambiar correo', `Ahora es ${yo.email}`, formulario([cCorreo(), cClave('Contraseña', 'clave')], 'Guardar', async (d) => { const duda = correoDudoso(d.email); if (duda) return duda; const r = await pedirAdentro('cambiar-correo', d); if (!r?.ok) return r; yo.email = r.email; cerrar(); dibujar(); toast('Correo cambiado'); return null; }));
   }
   function borrar() {
-    hoja('¿Eliminar tu cuenta?', 'Se borran tu acceso y tu foto. Tus turnos y tu historia siguen en el consultorio.', formulario([cClave('Contraseña', 'clave')], 'Eliminar mi cuenta', async (d) => { const r = await pedirAdentro('eliminar', d); if (!r?.ok) return r; cerrar(); limpiar(); entrar(aviso({ message: 'Tu cuenta se eliminó.' }, true)); return null; }, 'peligro'), boton('btn plano ancho', 'Cancelar', cerrar));
+    hoja('¿Eliminar tu cuenta?', 'Se borran tu acceso y tu foto. Tus turnos y tu historia siguen en el consultorio.', formulario([cClave('Contraseña', 'clave')], 'Eliminar mi cuenta', async (d) => { const r = await pedirAdentro('eliminar', d); if (!r?.ok) return r; cerrar(); cuidar.borrarTodo(); limpiar(); entrar(aviso({ message: 'Tu cuenta se eliminó.' }, true)); return null; }, 'peligro'), boton('btn plano ancho', 'Cancelar', cerrar));
   }
   async function salir() {
     if (VER) { toast(soloMira); return; }
     // Al cerrar sesión, este celular deja de recibir los avisos de la cuenta.
     try { const s = await (await navigator.serviceWorker?.getRegistration('/cuenta/'))?.pushManager?.getSubscription(); if (s) { await pedir('avisos-sacar', { endpoint: s.endpoint }); await s.unsubscribe(); } } catch { /* sin avisos */ }
-    const r = await pedir('salir', { todo: true }); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } limpiar(); entrar(); }
+    const r = await pedir('salir', { todo: true }); if (!r.ok) { cartel('No se pudo cerrar la sesión', r.message); return; } cuidar.borrarTodo(); limpiar(); entrar(); }
 
   // ---------- Foto de perfil ----------
   function hojaFoto(p, error) {

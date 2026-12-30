@@ -7,11 +7,11 @@ const { generateRequestDetails, generateVAPIDKeys } = await import('web-push');
 const a = (h) => Date.parse(`2026-12-28T${h}:00-03:00`);
 const celular = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: e.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') } }; };
 
-test('recordatorios: nunca de noche; víspera desde las 10 y el mismo día dos horas antes', () => {
-  assert.deepEqual(queAvisar(a('07:30')), []); assert.deepEqual(queAvisar(a('22:05')), []);
-  assert.deepEqual(queAvisar(a('09:05')).map((x) => x.tipo), ['hoy']);
+test('recordatorios: nunca de noche; víspera desde las 10 y media hora antes', () => {
+  assert.deepEqual(queAvisar(a('06:30')), []); assert.deepEqual(queAvisar(a('22:05')), []);
+  assert.deepEqual(queAvisar(a('07:30')).map((x) => x.tipo), ['hoy']);
   const [v, h] = queAvisar(a('10:05')); assert.equal(v.tipo, 'vispera'); assert.equal(new Date(v.desde).toISOString(), '2026-12-29T03:00:00.000Z'); assert.equal(v.hasta - v.desde, 864e5);
-  assert.ok(h.desde > a('11:00') && h.hasta <= a('12:40'));
+  assert.equal(h.desde, a('10:30')); assert.equal(h.hasta, a('10:50'));
 });
 test('texto del aviso: pide confirmar o cambiar y no dice el tratamiento', () => {
   const t = { inicio: '2026-12-29T13:00:00Z', titular: true, nombre: 'Juana', confirmado: false, motivo: 'Conducto' };
@@ -43,4 +43,12 @@ test('aviso de prueba y turnos pegados: una sola notificación', async () => {
   assert.equal((await avisoDePrueba(rpc, s, async () => { throw Object.assign(new Error('x'), { statusCode: 410 }); })).ok, false);
   const horas = []; await mandarAvisos(rpc, a('10:05'), async (sub, d) => { horas.push(JSON.parse(d).titulo); });
   assert.ok(horas.filter((h) => /12:00/.test(h)).length <= 1); assert.ok(!horas.some((h) => /12:30/.test(h)));
+});
+test('media hora antes: amable, con la hora y sin el tratamiento; la opinión, solo de 11 a 14 y nunca repetida', async () => {
+  const t = { inicio: '2026-12-29T13:00:00Z', titular: true, nombre: 'Juana', motivo: 'Conducto' }, x = textoAviso(t, 'hoy'); assert.match(x.titulo, /media hora/); assert.match(x.texto, /10:00.*cepillada.*esperamos/); assert.ok(!/conducto|sucio|olvid/i.test(JSON.stringify(x)));
+  assert.match(textoAviso({ ...t, titular: false, nombre: 'Tomas Perez' }, 'hoy').titulo, /turno de Tomas$/);
+  const { mandarOpiniones } = await import('../lib/avisos.js'), k = generateVAPIDKeys(), pedidos = [], salen = [];
+  const rpc = async (n, { p }) => { pedidos.push([n, p]); return n === 'consultorio_avisos' ? { publica: k.publicKey, privada: k.privateKey, reloj: 'x' } : [{ nombre: 'Juana', titular: true, celulares: [celular()] }]; };
+  assert.equal(await mandarOpiniones(rpc, a('10:05'), async () => {}), 0); assert.equal(pedidos.length, 0);
+  assert.equal(await mandarOpiniones(rpc, a('11:05'), async (s, d) => { salen.push(JSON.parse(d)); }), 1); assert.equal(pedidos[0][1].desde, '2026-12-27T03:00:00.000Z'); assert.equal(salen[0].abrir, 'opinar'); assert.match(salen[0].texto, /Google/);
 });

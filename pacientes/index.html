@@ -329,6 +329,9 @@
   .visita-resumen dt { color: var(--muted); font-size: 14px; }
   .visita-resumen dd { color: var(--navy); font-weight: 600; overflow-wrap: anywhere; }
   .visita-resumen input { max-width: 100%; box-sizing: border-box; font-size: 16px; padding: 6px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--cream); color: var(--navy); }
+  .visita-formas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+  .visita-formas button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--white); color: var(--navy); font-size: 16px; font-weight: 700; }
+  .visita-formas button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--white); }
   .visita-guardar { width: 100%; margin-top: 15px; padding: 15px; border: none; border-radius: 13px; background: var(--confirmado); color: var(--white); font-size: 17px; font-weight: 700; }
   .visita-nota { color: var(--muted); font-size: 13.5px; text-align: center; margin-top: 9px; }
   .visita-manual { align-self: flex-start; }
@@ -2894,7 +2897,8 @@
     const piezasDe = (t) => new Set(String(t || '').match(/\b[1-8][1-8]\b/g) || []);
     const autorizadas = new Set((fichaActual.prestacionesObraSocial || []).filter((p) => p.autorizado).flatMap((p) => [...piezasDe(p.tratamiento)]));
     const coberturaHtml = (m) => {
-      if (m.anulado || numeroImporte(m.debe) || numeroImporte(m.haber)) return '';
+      if (m.anulado || numeroImporte(m.debe)) return '';
+      if (numeroImporte(m.haber)) return m.cobertura === 'a_completar' ? `<div class="mov-cobertura falta">Falta cargar el valor: <button type="button" data-cargar="${escapeHtml(m.idRegistro || '')}">Cargarlo</button></div>` : '';
       if (m.cobertura === 'a_completar') return `<div class="mov-cobertura falta">Falta cargar el valor: <button type="button" data-cargar="${escapeHtml(m.idRegistro || '')}">Cargarlo</button><button type="button" data-cubre="${escapeHtml(m.idRegistro || '')}">Lo cubre la obra social</button></div>`;
       return m.cobertura === 'obra_social' || [...piezasDe(m.tratamiento)].some((p) => autorizadas.has(p)) ? '<div class="mov-cobertura">Cubierto por obra social</div>' : '';
     };
@@ -4035,8 +4039,8 @@
       visita = { fichaId: fichaActual.id, mensajes: [], resultado: null, ocupada: false, fecha: '', preguntas: 0, id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') };
       const os = String(fichaActual.campos.obraSocial || '').trim();
       agregarBurbuja(conObraSocial(os)
-        ? `Contame qué se hizo hoy. Tiene ${os}: si pagó algo decímelo, y si no, no hace falta que sepas el valor.`
-        : 'Contame qué se hizo hoy, cuánto sale y si pagó algo. Si solo dejó plata, decilo así. Escribilo como quieras.', 'el');
+        ? `Contame qué se hizo. Tiene ${os}: el valor no hace falta.\nPor ejemplo: "arreglo en la 36".`
+        : 'Contame qué se hizo y cuánto pagó.\nPor ejemplo: "arreglo en la 36, 80 mil, pagó todo" o "pagó 50 mil que debía de antes".', 'el');
     }
     document.getElementById('visita-paciente').textContent = `${fichaActual.campos.nombre} ${fichaActual.campos.apellido}`.trim();
     visitaEl.classList.remove('hidden');
@@ -4182,46 +4186,99 @@
       agregarBurbuja(r.visita.pregunta, 'el');
       if (r.visita.sobrePlata) ofrecerPlata(v, r.visita);
       v.preguntas += 1;
-      if (v.preguntas >= 4) ofrecerManual(); // que nunca quede atrapado en preguntas
+      if (v.preguntas >= 3) ofrecerManual(); // que nunca quede atrapado en preguntas
     }
     if (!visitaEl.classList.contains('hidden')) visitaTexto.focus();
   });
 
-  // Contestar la plata de un toque, sin tener que saber el valor. No vuelve a llamar a la IA.
-  function ofrecerPlata(v, parcial) {
+  // Botones grandes para contestar de un toque, sin escribir ni volver a llamar a la IA.
+  function botonesVisita(v, opciones) {
     const caja = document.createElement('div');
     caja.className = 'visita-rapidas';
-    const boton = (texto, alTocar) => {
+    opciones.forEach(([texto, alTocar]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = texto;
-      b.addEventListener('click', () => { if (visita === v && !v.ocupada) alTocar(texto); });
+      b.addEventListener('click', () => {
+        if (visita !== v || v.ocupada) return;
+        pararDictado();
+        caja.remove();
+        visitaMensajes.querySelectorAll('.visita-manual').forEach((el) => el.remove());
+        agregarBurbuja(texto, 'yo');
+        v.mensajes.push({ rol: 'usuario', texto });
+        alTocar();
+      });
       caja.appendChild(b);
-    };
-    const contestar = (cobertura) => (texto) => {
-      pararDictado();
-      caja.remove();
-      visitaMensajes.querySelectorAll('.visita-manual').forEach((el) => el.remove());
-      agregarBurbuja(texto, 'yo');
-      v.mensajes.push({ rol: 'usuario', texto });
-      visitaLista(v, { ...parcial, costo: parcial.costo || 0, pagos: [], cobertura, listo: true, pregunta: '' });
-    };
-    if (conObraSocial(fichaActual.campos.obraSocial) && !parcial.costo) boton('Lo cubre la obra social', contestar('obra_social'));
-    boton('Pagó algo', () => { caja.remove(); agregarBurbuja('¿Cuánto y cómo? Por ejemplo: 20 mil en efectivo.', 'el'); v.mensajes[v.mensajes.length - 1].texto += ' ¿Cuánto y cómo pagó?'; visitaTexto.focus(); });
-    boton('No sé, lo completa Ayelén', contestar('a_completar'));
+    });
     visitaMensajes.appendChild(caja);
     visitaMensajes.scrollTop = visitaMensajes.scrollHeight;
   }
+  function ofrecerPlata(v, parcial) {
+    const lista = (cambios) => () => visitaLista(v, { ...parcial, costo: parcial.costo || 0, ...cambios, listo: true, pregunta: '' });
+    const aCompletar = ['No sé, lo completa Ayelén', lista({ cobertura: 'a_completar' })];
+    const preguntar = (texto) => () => { agregarBurbuja(texto, 'el'); v.mensajes.push({ rol: 'asistente', texto }); visitaTexto.focus(); };
+    if (parcial.costo > 0) {
+      botonesVisita(v, [
+        ['Pagó todo', lista({ pagos: [{ monto: parcial.costo, moneda: parcial.monedaCosto, forma: 'Sin dato' }] })],
+        ['No pagó nada', lista({ pagos: [] })],
+        ['Pagó una parte', preguntar('¿Cuánto pagó?')],
+      ]);
+    } else if (parcial.pagos.length) {
+      const m = parcial.pagos[0].moneda, juntos = parcial.pagos.every((p) => p.moneda === m);
+      botonesVisita(v, [...(juntos ? [['Salía eso, pagó todo', lista({ costo: parcial.pagos.reduce((t, p) => t + p.monto, 0), monedaCosto: m })]] : []), aCompletar]);
+    } else {
+      const os = conObraSocial(fichaActual.campos.obraSocial);
+      botonesVisita(v, [
+        ...(os ? [['Lo cubre la obra social', lista({ pagos: [], cobertura: 'obra_social' })], ['Pagó algo', preguntar('¿Cuánto pagó?')]] : [['No se cobra', lista({ pagos: [] })]]),
+        aCompletar,
+      ]);
+    }
+  }
 
-  function visitaLista(v, r0) {
-      const r = { visita: r0 };
-      v.resultado = r.visita;
-      const pagos = r.visita.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
-      v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.visita.motivo}. Costo ${r.visita.costo} ${r.visita.monedaCosto}${r.visita.cobertura === 'obra_social' ? ' (lo cubre la obra social)' : r.visita.cobertura ? ' (no sabe el valor)' : ''}. Pagó ${pagos}. Próximo turno: ${r.visita.proximoTurno || 'nada'}. ¿Está bien?${!r.visita.proximoTurno && !v.ofrecioProximo ? ' ¿Querés anotar algo para el próximo turno?' : ''}` });
-      // Opcional y una sola vez: se puede contestar acá, escribirlo en el resumen o guardar sin poner nada.
-      if (!r.visita.proximoTurno && !v.ofrecioProximo) agregarBurbuja('¿Querés anotar algo para el próximo turno? Es opcional: si no, guardá directamente.', 'el');
-      v.ofrecioProximo = true;
-      mostrarResumenVisita(v);
+  // Compara lo que pagó con lo que figura en la ficha. Si pagó más, esa deuda puede venir de una ficha
+  // de papel: "cargo" es lo que falta anotar como saldo anterior y "sobra" lo que nadie explicó todavía.
+  function cuentaVisita(r) {
+    const mon = r.pagos.length ? r.pagos[0].moneda : r.costo > 0 ? r.monedaCosto : 'ARS';
+    if ((r.costo > 0 && r.monedaCosto !== mon) || r.pagos.some((p) => p.moneda !== mon || deudaDelPago(r, p) !== mon)) return { mon, cargo: 0, sobra: 0, queda: null };
+    const saldo = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy)[mon].saldo;
+    const pago = r.pagos.reduce((t, p) => t + p.monto, 0);
+    let cargo = r.deudaAnterior ? Math.max(0, r.deudaAnterior - Math.max(0, saldo)) : 0;
+    let sobra = Math.max(0, pago - Math.max(0, saldo + r.costo + cargo));
+    if (r.saldoAnterior) { cargo += sobra; sobra = 0; }
+    if (sobra < 0.005) sobra = 0;
+    return { mon, cargo, sobra, queda: r.cobertura === 'a_completar' ? null : saldo + r.costo + cargo - pago };
+  }
+
+  function visitaLista(v, r) {
+    const preguntar = (texto, opciones) => {
+      agregarBurbuja(texto, 'el');
+      v.mensajes.push({ rol: 'asistente', texto });
+      botonesVisita(v, opciones);
+    };
+    const soloPlata = r.pagos.length && !r.costo && !r.trabajos.length;
+    // El mismo pago cargado dos veces el mismo día deja un "a favor" que no existe.
+    const repetido = soloPlata && !v.otroPago && fichaActual.movimientos.some((m) => !m.anulado && m.fecha === fechaInputASheet(v.fecha || todayStr())
+      && r.pagos.some((p) => numeroImporte(m.haber) === p.monto && (m.monedaHaber || 'ARS') === p.moneda));
+    if (repetido) {
+      preguntar(`Hoy ya hay un pago de ${plata(r.pagos[0].monto, r.pagos[0].moneda)} cargado. ¿Es otro?`, [
+        ['No, es el mismo', () => { reiniciarVisita(); mostrarBotonVisita(); toast('Ya estaba cargado. No se guardó de nuevo.'); }],
+        ['Sí, pagó otra vez', () => { v.otroPago = true; visitaLista(v, r); }],
+      ]);
+      return;
+    }
+    const c = cuentaVisita(r);
+    if (c.sobra && r.cobertura !== 'a_completar' && !v.adelanto) {
+      preguntar(`${plata(c.sobra, c.mon)} no figura como deuda en la ficha. ¿Qué es?`, [
+        ['Lo debía de antes', () => visitaLista(v, { ...r, saldoAnterior: true })],
+        ['Es un adelanto', () => { v.adelanto = true; visitaLista(v, r); }],
+      ]);
+      return;
+    }
+    if (c.cargo && soloPlata) r.motivo = 'Pago de saldo anterior';
+    v.resultado = r;
+    const pagos = r.pagos.map((p) => `${p.monto} ${p.moneda} ${p.forma}`).join(' y ') || 'nada';
+    v.mensajes.push({ rol: 'asistente', texto: `Quedó así: ${r.motivo}. Costo ${r.costo} ${r.monedaCosto}${r.cobertura === 'obra_social' ? ' (lo cubre la obra social)' : r.cobertura ? ' (no sabe el valor)' : ''}. Pagó ${pagos}.${r.saldoAnterior ? ` Es deuda de antes${r.deudaAnterior ? ` (debía ${r.deudaAnterior})` : ''}.` : ''} Próximo turno: ${r.proximoTurno || 'nada'}. ¿Está bien?` });
+    mostrarResumenVisita(v);
   }
 
   function ofrecerManual() {
@@ -4238,6 +4295,7 @@
   // deuda está en la otra moneda, esa. Se muestra y se puede cambiar cuando hay dólares de por medio.
   function deudaDelPago(r, pago) {
     if (r.costo > 0) return r.monedaCosto;
+    if (r.deudaAnterior) return pago.moneda; // dijo cuánto debía de antes: es esa deuda, no otra
     const c = calcularCuentas(fichaActual.movimientos, cotizacionBlueHoy), otra = pago.moneda === 'USD' ? 'ARS' : 'USD';
     return c[pago.moneda].saldo <= 0.005 && c[otra].saldo > 0.005 ? otra : pago.moneda;
   }
@@ -4248,14 +4306,20 @@
     const hayDolares = r.monedaCosto === 'USD' || r.pagos.some((p) => p.moneda === 'USD') || cuentaEnDolares(fichaActual.movimientos);
     r.pagos.forEach((p) => { p.aplica = deudaDelPago(r, p); });
     const piezas = [...new Set(r.trabajos.flatMap((t) => t.piezas))];
+    const cuenta = cuentaVisita(r), dePapel = cuenta.cargo > 0 && !r.costo && !r.trabajos.length;
+    r.cargo = cuenta.cargo; r.monedaCargo = cuenta.mon;
+    const formaPago = (p, i) => p.forma !== 'Sin dato' ? ` · ${escapeHtml(p.forma)}`
+      : `<span class="visita-formas" role="group" aria-label="Cómo pagó">${['Efectivo', 'Transferencia', 'Otra'].map((f) => `<button type="button" data-forma="${i}" aria-pressed="false">${f}</button>`).join('')}</span>`;
     const caja = document.createElement('div');
     caja.className = 'visita-resumen';
     caja.innerHTML = `<dl>
       ${fila('Motivo', escapeHtml(r.motivo))}
       ${piezas.length ? fila(piezas.length > 1 ? 'Piezas' : 'Pieza', piezas.join(', ')) : ''}
-      ${fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : r.cobertura === 'obra_social' ? 'Lo cubre la obra social' : r.cobertura ? 'Lo completa Ayelén' : 'Sin costo')}
-      ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)} · ${escapeHtml(p.forma)}`)
+      ${cuenta.cargo ? fila('Debía de antes', plata(cuenta.cargo, cuenta.mon)) : ''}
+      ${dePapel || (r.pagos.length && !r.costo && !r.trabajos.length) ? '' : fila('Costo', r.costo > 0 ? plata(r.costo, r.monedaCosto) : r.cobertura === 'obra_social' ? 'Lo cubre la obra social' : r.cobertura ? 'Lo completa Ayelén' : 'Sin costo')}
+      ${r.pagos.length ? r.pagos.map((p, i) => fila(i ? 'Y pagó' : 'Pagó hoy', `${plata(p.monto, p.moneda)}${formaPago(p, i)}`)
         + (hayDolares ? fila('Descuenta de', `<select data-pago="${i}" aria-label="De qué deuda se descuenta"><option value="ARS">Deuda en pesos</option><option value="USD">Deuda en dólares</option></select> <span data-dolar="${i}"></span>`) : '')).join('') : fila('Pagó hoy', r.cobertura === 'a_completar' ? 'Lo completa Ayelén' : 'Nada')}
+      ${cuenta.queda === null ? '' : fila('Queda', Math.abs(cuenta.queda) < 0.005 ? (hayDolares ? `Al día en ${cuenta.mon === 'USD' ? 'dólares' : 'pesos'}` : 'Al día, no debe nada') : cuenta.queda > 0 ? `Debe ${plata(cuenta.queda, cuenta.mon)}` : `${plata(-cuenta.queda, cuenta.mon)} a favor`)}
       ${fila('Próximo turno', `<input type="text" class="visita-proximo" maxlength="300" autocomplete="off" aria-label="Qué hacer el próximo turno, opcional" placeholder="Opcional" value="${escapeHtml(r.proximoTurno || '').replace(/"/g, '&quot;')}">`)}
       ${fila('Fecha', `<input type="date" aria-label="Fecha de la visita" value="${v.fecha || todayStr()}" max="${todayStr()}">`)}
     </dl>
@@ -4283,6 +4347,11 @@
       sel.value = p.aplica;
       sel.addEventListener('change', () => { p.aplica = sel.value; actualizarDolar(); });
     });
+    caja.querySelectorAll('[data-forma]').forEach((b) => b.addEventListener('click', () => {
+      r.pagos[Number(b.dataset.forma)].forma = b.textContent;
+      caja.querySelectorAll(`[data-forma="${b.dataset.forma}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      nota.textContent = '¿Algo está mal? Escribilo abajo y lo corrijo.';
+    }));
     btn.addEventListener('click', () => guardarVisita(v, caja, btn));
     caja.querySelector('.visita-cancelar').addEventListener('click', () => { if (!v.ocupada) cancelarVisita(); });
     visitaMensajes.appendChild(caja);
@@ -4294,18 +4363,22 @@
     if (v.ocupada || visita !== v) return;
     const r = v.resultado, fecha = caja.querySelector('input[type=date]').value, nota = caja.querySelector('.visita-nota');
     if (!fecha || fecha > todayStr()) { nota.textContent = 'Revisá la fecha.'; return; }
+    if (r.pagos.some((p) => p.forma === 'Sin dato')) { nota.textContent = 'Falta un toque: ¿cómo pagó?'; caja.querySelector('[data-forma]').focus(); return; }
     ocuparVisita(true);
     caja.querySelectorAll('select, input').forEach((el) => { el.disabled = true; });
     setBtnLoading(btn, 'Guardando…');
-    // Un movimiento por cada forma de pago; el primero lleva el costo.
+    // Un movimiento por cada forma de pago; el primero lleva el costo. La deuda de antes va en el mismo
+    // renglón si solo vino a pagar, o en uno aparte si además se hizo algo.
+    const soloDeuda = r.cargo > 0 && !r.costo && !r.trabajos.length;
     const movimientos = (r.pagos.length ? r.pagos : [null]).map((p, i) => {
-      const costo = i ? 0 : r.costo;
-      const usd = (costo > 0 && r.monedaCosto === 'USD') || (p && (p.moneda === 'USD' || p.aplica === 'USD'));
+      const costo = i ? 0 : soloDeuda ? r.cargo : r.costo, monedaCosto = soloDeuda ? r.monedaCargo : r.monedaCosto;
+      const usd = (costo > 0 && monedaCosto === 'USD') || (p && (p.moneda === 'USD' || p.aplica === 'USD'));
       return {
-        tratamiento: i ? 'Entrega de dinero' : r.motivo, debe: costo, haber: p ? p.monto : 0, formaPago: p ? p.forma : '', ...(!i && r.cobertura ? { cobertura: r.cobertura } : {}),
-        ...(usd ? { monedaDebe: costo > 0 ? r.monedaCosto : 'ARS', monedaHaber: p ? p.moneda : r.monedaCosto, aplicaA: p && p.cotizacion ? p.aplica : '', cotizacion: (p && p.cotizacion) || '' } : {}),
+        tratamiento: i ? 'Entrega de dinero' : r.motivo, debe: costo, haber: p ? p.monto : 0, formaPago: p ? p.forma : '', ...(!i && r.cobertura ? { cobertura: r.cobertura } : {}), ...(!i && soloDeuda ? { saldoAnterior: true } : {}),
+        ...(usd ? { monedaDebe: costo > 0 ? monedaCosto : 'ARS', monedaHaber: p ? p.moneda : monedaCosto, aplicaA: p && p.cotizacion ? p.aplica : '', cotizacion: (p && p.cotizacion) || '' } : {}),
       };
     });
+    if (r.cargo > 0 && !soloDeuda) movimientos.push({ tratamiento: 'Saldo anterior', debe: r.cargo, haber: 0, formaPago: '', saldoAnterior: true, ...(r.monedaCargo === 'USD' ? { monedaDebe: 'USD', monedaHaber: 'USD' } : {}) });
     let res = null;
     try {
       res = await apiPost({ accion: 'visita-guardar', id: v.fichaId, visitaId: v.id, fecha: fechaInputASheet(fecha), movimientos, trabajos: r.trabajos, proximoTurno: r.proximoTurno });

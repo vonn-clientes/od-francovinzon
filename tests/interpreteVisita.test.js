@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aplicarAccion, trabajosVigentes } from '../lib/fichaMotor.js';
-import { interpretarVisita, piezaValida, sinIdentidad, tieneObraSocial, validar } from '../lib/interpreteVisita.js';
+import { contarPreguntas, interpretarVisita, piezaValida, sinIdentidad, tieneObraSocial, validar } from '../lib/interpreteVisita.js';
 
 const completa = { listo: true, pregunta: '', motivo: 'Restauración estética en pieza 36', trabajos: [{ tipo: 'restauracion', piezas: [36], caras: ['oclusal'], detalle: '' }], costo: 80000, monedaCosto: 'ARS', pagoRespondido: true, pagos: [{ monto: 50000, moneda: 'ARS', forma: 'Efectivo' }], proximoTurno: '' };
 const responde = (obj, extra = {}) => ({ ok: true, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(obj) }], ...extra }) });
@@ -30,7 +30,9 @@ test('una visita completa queda lista', () => {
 test('si falta un dato o el modelo duda, se vuelve a preguntar', () => {
   assert.match(validar({ ...completa, costo: null }).pregunta, /Cuánto/);
   assert.match(validar({ ...completa, pagos: [], pagoRespondido: false }).pregunta, /Pagó/);
-  assert.match(validar({ ...completa, pagos: [{ monto: 5, moneda: 'ARS', forma: 'Sin dato' }] }).pregunta, /Cómo pagó/);
+  // La forma de pago no se pregunta: se toca en el resumen.
+  assert.equal(validar({ ...completa, pagos: [{ monto: 5, moneda: 'ARS', forma: 'Sin dato' }], pregunta: '¿Cómo pagó?' }).listo, true);
+  assert.equal(validar({ ...completa, pregunta: '¿En qué cara?' }).listo, true);
   assert.match(validar({ ...completa, trabajos: [{ ...completa.trabajos[0], piezas: [59] }] }).pregunta, /59 no existe/);
   assert.equal(validar({ ...completa, pregunta: '¿36 o 46?' }).listo, false);
   assert.equal(validar({ ...completa, pagos: [] }).listo, true);
@@ -124,4 +126,35 @@ test('la cobertura se guarda y se va cuando se carga el valor', () => {
   const editar = (x) => aplicarAccion(f, 'movimiento-editar', { idRegistro: m.id, fecha: m.fecha, tratamiento: m.tratamiento, debe: 0, haber: 0, ...x }, { ahora }).ficha.movimientos[0].cobertura;
   assert.equal(editar({}), 'a_completar'); assert.equal(editar({ cobertura: 'obra_social' }), 'obra_social');
   assert.equal(editar({ debe: 30000 }), undefined); assert.equal(editar({ cobertura: 'x' }), 'a_completar');
+});
+
+const pago = (monto) => [{ monto, moneda: 'ARS', forma: 'Transferencia' }];
+test('solo vino a pagar: nunca pregunta cuánto salió', () => {
+  const r = validar({ ...completa, motivo: '', trabajos: [], costo: null, pagos: pago(110000), pregunta: '¿Cuánto sale lo de hoy?' });
+  assert.equal(r.listo, true); assert.equal(r.costo, 0); assert.equal(r.motivo, 'Entrega de dinero'); assert.equal(r.saldoAnterior, undefined);
+});
+test('deuda de la ficha de papel: se entiende sola y no es un trabajo de hoy', () => {
+  const base = { ...completa, motivo: 'Entrega', trabajos: [], saldoAnterior: true, deudaAnterior: null };
+  const r = validar({ ...base, costo: null, pagos: pago(110000), pregunta: '¿Qué trabajo era?', listo: false });
+  assert.equal(r.listo, true); assert.equal(r.saldoAnterior, true); assert.equal(r.costo, 0); assert.equal(r.motivo, 'Pago de saldo anterior');
+  // Si el modelo puso lo de antes como costo, no se cobra dos veces.
+  const mal = validar({ ...base, costo: 110000, pagos: pago(110000) });
+  assert.equal(mal.costo, 0); assert.equal(mal.deudaAnterior, 110000); assert.equal(mal.listo, true);
+  const parte = validar({ ...base, costo: 0, deudaAnterior: 200000, pagos: pago(110000) });
+  assert.equal(parte.deudaAnterior, 200000); assert.equal(parte.listo, true);
+  assert.equal(validar({ ...base, costo: 0, pagos: [] }).pregunta, '¿Cuánto pagó?');
+});
+test('después de dos preguntas no insiste: la plata la completa la secretaria', () => {
+  const falta = { ...completa, costo: null, pagos: [], pagoRespondido: false, plata: 'sin_decir', pregunta: '¿Y cuánto?' };
+  assert.equal(validar(falta, { preguntas: 1 }).listo, false);
+  const r = validar(falta, { preguntas: 2 });
+  assert.equal(r.listo, true); assert.equal(r.cobertura, 'a_completar');
+  assert.equal(contarPreguntas([{ rol: 'asistente', texto: '¿Qué pieza?' }, { rol: 'asistente', texto: 'Quedó así: x' }, { rol: 'asistente', texto: '¿Cuánto?' }]), 1);
+});
+test('el saldo anterior suma a la deuda y queda marcado; cambiarle el motivo le saca la marca', () => {
+  const f = guardar(vacia(), visita({ trabajos: [], movimientos: [{ tratamiento: 'Pago de saldo anterior', debe: 110000, haber: 110000, formaPago: 'Transferencia', saldoAnterior: true }] }));
+  const m = f.movimientos[0];
+  assert.equal(f.financiero.saldo, '$0,00'); assert.equal(m.saldoAnterior, true);
+  const editar = (tratamiento) => aplicarAccion(f, 'movimiento-editar', { idRegistro: m.id, fecha: m.fecha, tratamiento, debe: 110000, haber: 110000 }, { ahora }).ficha.movimientos[0].saldoAnterior;
+  assert.equal(editar(m.tratamiento), true); assert.equal(editar('Restauración en 36'), undefined);
 });

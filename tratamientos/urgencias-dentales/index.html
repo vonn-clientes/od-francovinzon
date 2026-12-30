@@ -47,13 +47,13 @@
 <nav class="crumbs" aria-label="Ruta de navegación"><div class="container"><ol><li><a href="/">Inicio</a></li><li><a href="/#tratamientos">Tratamientos</a></li><li aria-current="page">Urgencias dentales</li></ol></div></nav>
 <main>
 <section class="page-hero"><div class="container"><h1>Urgencias dentales en Concepción del Uruguay</h1><p class="lead">Si tenés dolor, un golpe o un diente roto, no esperes. Atendemos urgencias dentales y, fuera del horario habitual, podés escribir al WhatsApp de urgencias.</p>
-<a class="btn btn-whatsapp btn-lg" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20consultar%20por%20Urgencias%20dentales" target="_blank" rel="noopener">Consultar por WhatsApp</a></div></section>
+<div class="cta-par"><a class="btn btn-lg btn-turno" href="/turnos/?m=dolor">Sacar turno online</a><a class="btn btn-whatsapp btn-lg" id="wa-urgencia" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20consultar%20por%20Urgencias%20dentales" target="_blank" rel="noopener">Consultar por WhatsApp</a></div></div></section>
 <section class="prose"><div class="container narrow"><h2>Qué se considera urgencia</h2><p>Dolor fuerte que no se calma, inflamación en la cara o encía, diente roto o movido por un golpe, o sangrado que no cede.</p><h2>Mientras esperás</h2><p>Enjuagá con agua tibia y evitá poner calor en la zona o tomar medicación por tu cuenta sin indicación. Escribinos y te orientamos.</p>
 <p class="note">Esta información es general y no reemplaza la consulta. Cada caso se evalúa en el consultorio.</p></div></section>
 <section class="faq"><div class="container"><h2>Preguntas frecuentes</h2><div class="faq-list"><details class="faq-item"><summary>¿Atienden urgencias fuera de horario?</summary><p>Sí. Escribí por el botón de WhatsApp de urgencias y te respondemos a la brevedad.</p></details><details class="faq-item"><summary>¿Qué hago si se me cae un diente por un golpe?</summary><p>Conservalo (sin tocar la raíz) en leche o suero y consultá de inmediato.</p></details></div></div></section>
 <section class="prose"><div class="container narrow related"><h2>Para leer</h2><ul><li><a href="/blog/dolor-de-muela-que-hacer-y-cuando-ir-al-odontologo/">Dolor de muela: qué hacer y cuándo ir al odontólogo</a></li></ul><h2>Otros tratamientos</h2><ul class="cols"><li><a href="/tratamientos/implantes-dentales/">Implantes dentales</a></li><li><a href="/tratamientos/ortodoncia/">Ortodoncia</a></li><li><a href="/tratamientos/blanqueamiento-dental/">Blanqueamiento dental</a></li><li><a href="/tratamientos/endodoncia/">Endodoncia</a></li><li><a href="/tratamientos/odontopediatria/">Odontopediatría</a></li><li><a href="/tratamientos/carillas-dentales/">Carillas dentales</a></li><li><a href="/tratamientos/reconstrucciones-esteticas/">Reconstrucciones estéticas</a></li><li><a href="/tratamientos/limpieza-dental/">Limpieza dental</a></li><li><a href="/tratamientos/escaneo-3d/">Escaneo 3D</a></li><li><a href="/tratamientos/periodoncia/">Periodoncia</a></li><li><a href="/tratamientos/protesis-dentales/">Prótesis dentales</a></li></ul></div></section>
-<section class="cta-band"><div class="container"><h2>¿Querés sacar un turno?</h2><p>Escribinos por WhatsApp y coordinamos día y horario.</p>
-<a class="btn btn-whatsapp btn-lg" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20consultar%20por%20Urgencias%20dentales" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+<section class="cta-band"><div class="container"><h2>¿Querés sacar un turno?</h2><p>Elegí el día y el horario online o escribinos por WhatsApp.</p>
+<div class="cta-par"><a class="btn btn-lg btn-turno" href="/turnos/?m=dolor">Sacar turno online</a><a class="btn btn-whatsapp btn-lg" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20consultar%20por%20Urgencias%20dentales" target="_blank" rel="noopener">Escribinos por WhatsApp</a></div>
 <p class="cta-urg">¿Urgencia dental? <a href="https://wa.me/543442403556" target="_blank" rel="noopener">Escribí al WhatsApp de urgencias</a></p></div></section>
 </main>
 <footer id="contacto" class="site-footer">
@@ -86,6 +86,16 @@
 <a class="whatsapp-float" href="https://wa.me/5403442457764?text=Hola!%20Quiero%20sacar%20un%20turno" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
   <svg viewBox="0 0 32 32" fill="currentColor" width="28" height="28"><path d="M16 2C8.3 2 2 8.3 2 16c0 2.6.7 5.1 2 7.3L2 30l6.9-1.8c2.1 1.2 4.6 1.8 7.1 1.8 7.7 0 14-6.3 14-14S23.7 2 16 2zm0 25.5c-2.3 0-4.5-.6-6.4-1.8l-.5-.3-4.1 1.1 1.1-4-.3-.5C4.6 20.2 4 18.1 4 16 4 9.4 9.4 4 16 4s12 5.4 12 12-5.4 11.5-12 11.5z"/></svg>
 </a>
+<script>
+// Fuera de horario (y en fiestas y feriados), el botón de arriba va al WhatsApp de urgencias. Mismos días y horas que la portada.
+(() => {
+  const a = document.getElementById('wa-urgencia'), H = { 1: [[8, 15]], 2: [[8, 12], [15, 19]], 3: [[8, 15]], 4: [[8, 15]], 5: [[8, 12]] };
+  const d = new Date(Date.now() - 3 * 3600 * 1000), hoy = d.toISOString().slice(0, 10), h = d.getUTCHours();
+  const urgencias = () => { a.href = 'https://wa.me/543442403556?text=Hola!%20Tengo%20una%20urgencia%20dental'; a.textContent = 'WhatsApp de urgencias'; };
+  if (['12-24', '12-25', '12-31', '01-01'].includes(hoy.slice(5)) || !(H[d.getUTCDay()] || []).some(([x, y]) => h >= x && h < y)) { urgencias(); return; }
+  addEventListener('load', () => fetch('/api/disponibilidad?modo=feriados').then((r) => r.json()).then((l) => { if (l.includes(hoy)) urgencias(); }).catch(() => {}));
+})();
+</script>
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 <link rel="stylesheet" href="/asistente.css">
 <script defer src="/asistente.js"></script>

@@ -73,7 +73,8 @@ h1, h2, h3 {
 .btn-lg { padding: 16px 32px; font-size: 1rem; }
 .btn-outline { background: transparent; border: 1.5px solid var(--navy); color: var(--navy); }
 .btn-outline-white { background: transparent; border: 1.5px solid rgba(255,255,255,.35); color: var(--white); }
-.btn-whatsapp { background: #25D366; color: var(--white); box-shadow: 0 4px 16px rgba(37,211,102,.25); }
+/* El verde de WhatsApp, más oscuro para que el texto blanco se lea (4,5 a 1). */
+.btn-whatsapp { background: #0F8043; color: var(--white); box-shadow: 0 4px 16px rgba(15,128,67,.22); }
 .btn-gold { background: var(--gold); color: var(--white); box-shadow: 0 6px 22px rgba(212,162,76,.5); }
 
 .urgencia-caption { font-size: .78rem; color: var(--navy-light); margin-top: 20px; margin-bottom: -12px; }
@@ -319,7 +320,7 @@ h1, h2, h3 {
 .ig-handle { font-size: .85rem; font-weight: 700; color: #0b0b0c; }
 .ig-follow-btn {
   margin-left: auto;
-  background: #3897F0;
+  background: #1B72C6;
   color: var(--white);
   font-size: .75rem;
   font-weight: 600;
@@ -401,7 +402,7 @@ h1, h2, h3 {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: #25D366;
+  background: #0F8043;
   color: white;
   width: 56px;
   height: 56px;
@@ -507,8 +508,9 @@ h1, h2, h3 {
 .review figcaption span { font-weight: 400; opacity: .7; }
 .review-cta { align-items: flex-start; }
 .review-cta .btn { align-self: flex-start; }
-.reviews-dots { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
-.reviews-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 0; background: rgba(255,255,255,.3); cursor: pointer; }
+/* Se ven de 10 y se tocan de 24. */
+.reviews-dots { display: flex; justify-content: center; margin-top: 11px; }
+.reviews-dots button { width: 24px; height: 24px; padding: 7px; background-clip: content-box !important; border-radius: 50%; border: 0; background: rgba(255,255,255,.3); cursor: pointer; }
 .reviews-dots button.on { background: var(--gold); }
 .reviews-dots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .resenas-link { display: inline-block; margin-top: 26px; color: rgba(255,255,255,.85); text-decoration: underline; text-underline-offset: 3px; }

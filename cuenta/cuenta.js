@@ -388,6 +388,16 @@
     t.confirmado = true; cerrar(); const y = scrollY; dibujar(); scrollTo(0, y); toast('Listo, le avisamos al consultorio'); navigator.vibrate?.(12);
   }
   const pase = (t) => h('article', { cls: 'tarjeta pase', 'aria-label': 'Próximo turno' }, cuerpoTurno(t, Larga(t.fecha)));
+  // Solo para el primer turno de un paciente nuevo: cómo va a ser la visita. Después de venir, no aparece más.
+  const primeraVez = (t) => {
+    const min = Math.round((t.fin - t.ini) / 6e4), li = (icono, b, x) => h('li', {}, h('i', {}, I(icono)), h('div', {}, h('b', {}, b), h('span', {}, x))), n = persona().nombre;
+    return h('section', { cls: 'primera' }, h('img', { src: '/assets/consultorio-frente.jpg', alt: 'El frente del consultorio, en Ameghino 410', width: 1000, height: 666, loading: 'lazy' }),
+      h('div', {}, h('h2', {}, esYo() ? 'Tu primera vez con nosotros' : `La primera vez de ${n}`), h('p', {}, 'Este es el frente, para que lo reconozcas al llegar.'),
+        h('ul', {}, li('persona', 'Te recibe Ayelén', esYo() ? 'Decile tu nombre y ella te avisa cuando te toca.' : `Decile que vienen por ${n} y ella les avisa.`),
+          li('diente', 'Después te ve Franco', `Revisa ${esYo() ? 'tu boca' : `la boca de ${n}`} y te cuenta qué conviene hacer.`),
+          li('tarjeta', 'Traé el carnet de la obra social', 'Si no tenés, no hace falta nada.'),
+          min >= 15 && min <= 180 && li('reloj', `Unos ${min} minutos`, 'Es lo que dura el turno.'))));
+  };
   const filaTurno = (t) => boton('fila', [h('span', { cls: 'cuerpo-fila' }, h('b', {}, Larga(t.fecha)), h('span', { cls: 't-sec' }, t.motivo, t.tipo === 'sobreturno' && ' · Sobreturno', t.confirmado ? ' · Confirmado' : sePuedeConfirmar(t) ? ' · Falta confirmar' : '')), h('span', { cls: 'der num' }, t.hora), I('chevron', 'chev')], () => hoja(Larga(t.fecha), null, h('div', { cls: 'en-hoja' }, cuerpoTurno(t))));
   const filaLink = (t, s, href) => h('a', { cls: 'fila', href, ...afuera }, h('span', { cls: 'cuerpo-fila' }, t), s && h('span', { cls: 'der' }, s), I('chevron', 'chev'));
 
@@ -544,8 +554,8 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
-      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && datos.primera && primeraVez(t), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
+      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && !datos.primera && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
   function verTurnos() {

@@ -6,6 +6,7 @@
     calendario: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     persona: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-3.900 3.600-6 7.500-6s6.900 2.100 7.500 6"/>',
     mas: '<path d="M12 5v14M5 12h14"/>', cerrar: '<path d="m6 6 12 12M18 6 6 18"/>', atras: '<path d="m14.500 5-7 7 7 7"/>', chevron: '<path d="m9 5 7 7-7 7"/>', listo: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+    tarjeta: '<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="M3.500 10h17M7 14.500h4"/>',
     jugar: '<path d="M8 5.500v13l11-6.500z"/>',
     camara: '<path d="M4 8h3l1.700-2.500h6.600L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.600"/>',
     receta: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8.500h5M9 13h7M9 16.500h5"/>',

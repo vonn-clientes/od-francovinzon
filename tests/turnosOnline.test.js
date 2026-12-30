@@ -189,7 +189,7 @@ test('si se ocupa justo, ofrece otros; si falla la agenda, manda a WhatsApp', as
 test('Lucía ofrece el horario directo y pide el DNI recién cuando aceptan', async () => {
   const c = mesa(); const L = (t) => c.di(t, 'lucia');
   let r = await L('hola quiero un turno para un arreglo'); assert.equal(r.opciones.length, 3); assert.match(r.mensajes.join(), /sobreturno/);
-  r = await L('el lunes 4 a las 14'); assert.equal(r.pide, 'dni');
+  r = await L('el lunes 4 a las 14'); assert.match(r.mensajes[0], /^Te agendo el lunes 4 de enero a las 14:00\?$/); r = await L('dale'); assert.equal(r.pide, 'dni');
   await L('30111222'); r = await L('3442 111222'); assert.match(r.mensajes[0], /Sos Juana Perez\?/);
   r = await L('si soy yo'); assert.equal(r.turno.hora, '14:00'); assert.equal(c.creados[0].voz, 'lucia');
 });
@@ -204,7 +204,9 @@ test('Lucía: pide otro horario con sus palabras', async () => {
 
 test('elección por texto: solo si no hay dudas', () => {
   const o = [{ ini: M.aMs('2026-12-28', '09:15'), tipo: 'sobreturno' }, { ini: M.aMs('2027-01-04', '14:00'), tipo: 'turno' }, { ini: M.aMs('2027-01-05', '10:00'), tipo: 'turno' }];
-  for (const [t, i] of [['la 2', 1], ['el segundo', 1], ['a las 10', 2], ['el martes', 2], ['el sobreturno', 0], ['el lunes', -1], ['hay algo el martes?', -1], ['no', -1], ['2 de la tarde me sirve', 1], ['el ultimo', 2]]) assert.equal(eleccionDeTexto(t, o), i, t);
+  for (const [t, i] of [['la 2', 1], ['el segundo', 1], ['a las 10', 2], ['el martes', 2], ['el sobreturno', 0], ['el lunes', -1], ['hay algo el martes?', -1], ['no', -1], ['2 de la tarde me sirve', 1], ['el ultimo', 2], ['el lunes 4 a las 14:00, por favor', 1], ['dale el martes', 2], ['el martes a la mañana', 2],
+    // Nombrar un día u hora para decir que no, o para preguntar, nunca elige.
+    ['a las 10 no llego', -1], ['el martes trabajo', -1], ['el martes no', -1], ['el martes estoy ocupado', -1], ['cuanto sale el martes', -1], ['a las 10 es muy temprano', -1], ['el martes a la tarde', -1], ['el martes imposible', -1], ['el martes viajo', -1]]) assert.equal(eleccionDeTexto(t, o), i, t);
 });
 
 test('teléfonos: compara aunque estén escritos distinto', () => {
@@ -257,7 +259,7 @@ test('nombre y apellido por separado: dos casilleros en la web, dos mensajes con
   const a = mesa(); await a.di({}); await a.di(v('mi')); await a.di('45222333'); await a.di('3442123456');
   await a.di({ nombre: 'ana maría', apellido: 'de la ruiz' }); await a.di(v('si')); let r = await a.di(v('consulta')); await a.di(v(String(r.opciones[0].ini)));
   assert.equal(a.creados[0].nombre, 'Ana María De La Ruiz'); assert.equal(a.creados[0].pila, 'Ana María'); assert.equal(a.creados[0].apellido, 'De La Ruiz');
-  const b = mesa(); await b.di('quiero una consulta', 'lucia'); r = await b.di('el 4', 'lucia'); await b.di('45222333', 'lucia'); r = await b.di('3442123456', 'lucia'); assert.equal(r.pide, 'nombre');
+  const b = mesa(); await b.di('quiero una consulta', 'lucia'); await b.di('el 4', 'lucia'); await b.di('si', 'lucia'); await b.di('45222333', 'lucia'); r = await b.di('3442123456', 'lucia'); assert.equal(r.pide, 'nombre');
   r = await b.di('soy Ana Ruiz', 'lucia'); assert.equal(r.pide, 'apellido'); r = await b.di('Ruiz', 'lucia');
   assert.match(r.mensajes[0], /DNI 45\.222\.333\nCelular 3442 12-3456/); r = await b.di('si, esta todo bien', 'lucia'); assert.ok(r.turno); assert.equal(b.creados[0].nombre, 'Ana Ruiz'); assert.equal(b.creados[0].pila, 'Ana');
 });
@@ -289,7 +291,7 @@ test('datos releídos: corrige uno sin perder los otros; Lucía entiende con pal
   const c = mesa(); await c.di({}); await c.di(v('mi')); await c.di('45222333'); await c.di('3442123456'); await c.di({ nombre: 'Ana', apellido: 'Ruiz' });
   let r = await c.di(v('no')); assert.deepEqual(r.botones.map((b) => b.v), ['dni', 'tel', 'nombre']); r = await c.di(v('dni')); assert.equal(r.pide, 'dni');
   r = await c.di('45222334'); assert.deepEqual(r.datos.map((d) => [d.k, d.v]).slice(0, 3), [['Nombre', 'Ana'], ['Apellido', 'Ruiz'], ['DNI', '45.222.334']]); r = await c.di(v('si')); assert.equal(r.pide, 'motivo'); assert.equal(c.estado.nuevo, true);
-  const l = mesa(); await l.di('quiero una consulta', 'lucia'); await l.di('el 4', 'lucia'); await l.di('45222333', 'lucia'); await l.di('3442123456', 'lucia'); await l.di('Ana', 'lucia'); await l.di('Ruiz', 'lucia');
+  const l = mesa(); await l.di('quiero una consulta', 'lucia'); await l.di('el 4', 'lucia'); await l.di('si', 'lucia'); await l.di('45222333', 'lucia'); await l.di('3442123456', 'lucia'); await l.di('Ana', 'lucia'); await l.di('Ruiz', 'lucia');
   r = await l.di('no, el celular es 3442123457', 'lucia'); assert.match(r.mensajes[0], /3442 12-3457/); r = await l.di('no el dni esta mal', 'lucia'); assert.equal(r.pide, 'dni');
   r = await l.di('45222339', 'lucia'); r = await l.di('esta todo bien', 'lucia'); assert.ok(r.turno); assert.equal(l.creados[0].tel, '3442123457'); assert.equal(l.creados[0].dni, '45222339');
 });
@@ -298,4 +300,44 @@ test('correo mal escrito: se sugiere el bueno y no se toca uno que está bien', 
   const { readFile } = await import('node:fs/promises'); const w = {}; new Function('window', 'document', 'HTMLInputElement', await readFile(new URL('../assets/correo.js', import.meta.url), 'utf8'))(w, { addEventListener() {} }, class {});
   for (const [mal, bien] of [['ana@gmial.com', 'ana@gmail.com'], ['ana@gmail.con', 'ana@gmail.com'], ['ana@gmail', 'ana@gmail.com'], ['ana@hotmal.com', 'ana@hotmail.com'], ['ana@yahoo.com.a', 'ana@yahoo.com.ar'], ['ana ruiz@gmail.com', 'anaruiz@gmail.com'], ['ana,r@gmail,com', 'ana.r@gmail.com'], ['anagmail.com', 'ana@gmail.com'], ['ana@estudio.con', 'ana@estudio.com']]) assert.equal(w.Correo.sugerir(mal), bien, mal);
   for (const ok of ['ana@gmail.com', 'ana@yahoo.com.ar', 'ana@uade.edu.ar', 'ana@vonn.com.ar', 'ana@estudiovinzon.com', 'ana@mail.com', 'ana@hotmail.es', 'ana@live.com.ar', 'ana@inta.gob.ar', '']) assert.equal(w.Correo.sugerir(ok), '', ok);
+});
+
+const conocida = async (c) => { await c.di({}); await c.di(v('mi')); await c.di('30111222'); await c.di('3442111222'); await c.di(v('si')); return c.di(v('arreglo')); };
+test('elegir escribiendo se confirma antes; tocar el horario agenda directo', async () => {
+  const c = mesa(); await conocida(c);
+  let r = await c.di('el lunes 4'); assert.equal(c.creados.length, 0); assert.match(r.mensajes[0], /¿Te agendo el lunes 4 de enero a las 14:00\?/); assert.deepEqual(r.botones.map((b) => b.v), ['si', 'no']);
+  r = await c.di(v('no')); assert.equal(r.opciones.length, 3); assert.equal(c.creados.length, 0);
+  await c.di('el lunes 4'); r = await c.di('el lunes no, trabajo'); assert.ok(!r.turno); assert.ok(r.opciones.every((o) => new Date(o.ini - 3 * 3600e3).getUTCDay() !== 1));
+  const d = mesa(); await conocida(d); await d.di('el lunes 4'); r = await d.di('si, dale'); assert.equal(r.turno.hora, '14:00');
+  const e = mesa(); r = await conocida(e); r = await e.di(v(String(r.opciones[1].ini))); assert.ok(r.turno);
+  const l = mesa(); await l.di('necesito una limpieza', 'lucia'); r = await l.di('El segundo', 'lucia'); assert.equal(r.pide, 'dni'); // el botón de Lucía
+});
+test('después de "¿Te agendo...?", solo un sí claro agenda', async () => {
+  for (const t of ['si pero mejor a la tarde', 'ya no puedo', 'si, otro dia', 'dale, el martes', 'bueno a ver que otros hay', 'no', 'cuanto sale?']) { const c = mesa(); await conocida(c); await c.di('el lunes 4'); assert.ok(!(await c.di(t)).turno, t); assert.equal(c.creados.length, 0, t); }
+  for (const t of ['si', 'dale', 'si por favor', '👍', 'si, el lunes 4']) { const c = mesa(); await conocida(c); await c.di('el lunes 4'); assert.ok((await c.di(t)).turno, t); }
+});
+test('31/12, 1/1 y sábados: dice que ese día no se atiende', async () => {
+  for (const t of ['el 31 de diciembre', 'el 1 de enero', 'el 2/1', 'un sábado']) { const c = mesa(); await conocida(c); const r = await c.di(t); assert.match(r.mensajes[0], /^Ese día no se atiende/, t); assert.ok(r.opciones.length, t); }
+});
+test('tope de 3 pendientes: no se saltea reusando un estado viejo', async () => {
+  const hist = { 30111222: [] }, c = mesa({ hist }); let r = await conocida(c); const viejo = c.estado;
+  hist[30111222] = [4, 5, 6].map((n) => ({ ini: AHORA + n * M.DIA, motivo: 'Arreglo', nombre: 'Juana Perez' }));
+  r = await charlar({ estado: viejo, ...v(String(r.opciones[1].ini)), voz: 'guia', deps: c.deps }); assert.ok(!r.turno); assert.equal(c.creados.length, 0); assert.match(r.mensajes[0], /varios turnos pendientes/);
+});
+test('preferencias: lo que no puede no se ofrece, y los rangos de fechas', () => {
+  const ahora = M.aMs('2026-12-30', '10:00'), f = (d) => M.aMs(d);
+  for (const [t, p] of [
+    ['no puedo a la mañana', { franja: 'tarde' }], ['a la mañana no puedo', { franja: 'tarde' }], ['trabajo a la tarde', { franja: 'mañana' }], ['salgo de trabajar a la tarde', { franja: 'tarde' }], ['a la mañana trabajo y a la tarde puedo', { franja: 'tarde' }],
+    ['el martes no puedo', { diasNo: [2] }], ['no puedo los lunes', { diasNo: [1] }], ['lunes y martes no puedo', { diasNo: [1, 2] }], ['el martes no', { diasNo: [2] }], ['no puedo, ¿tenés un martes?', { dias: [2] }], ['no me sirve ninguno tenes algo el martes', { dias: [2] }], ['el lunes no puedo, el martes si', { dias: [2], diasNo: [1] }],
+    ['hoy no puedo', { fechasNo: ['2026-12-30'] }], ['mañana no puedo', { fechasNo: ['2026-12-31'] }], ['no puedo antes de las 10', { minDesde: 600 }], ['no puedo esta semana', { desde: f('2027-01-04') }], ['no puedo la semana que viene', { desde: f('2027-01-11') }],
+    ['antes del 15', { hasta: f('2027-01-15') }], ['hasta el 10', { hasta: f('2027-01-11') }], ['la semana del 13', { desde: f('2027-01-11'), hasta: f('2027-01-18') }], ['entre el 5 y el 8', { desde: f('2027-01-05'), hasta: f('2027-01-09') }], ['después del 10', { desde: f('2027-01-10') }], ['el 5', { desde: f('2027-01-05'), hasta: f('2027-01-06') }], ['15/12', { desde: f('2027-12-15'), hasta: f('2027-12-16') }],
+    ['mañana a la mañana', { franja: 'mañana', desde: f('2026-12-31'), hasta: f('2027-01-01') }], ['me duele y no puedo dormir', {}],
+  ]) assert.deepEqual(M.preferenciasDeTexto(t, ahora), p, t);
+});
+test('feriados de respaldo: trasladables y Pascua de cualquier año', async () => {
+  const { feriadosDeRespaldo, obtenerFeriadosAnio } = await import('../lib/feriados.js'), md = (y) => feriadosDeRespaldo(y).map((x) => x.fecha.slice(5));
+  for (const d of ['02-16', '02-17', '04-03', '06-15', '08-17', '10-12', '11-23']) assert.ok(md(2026).includes(d), `2026 ${d}`);
+  for (const d of ['02-08', '02-09', '03-26', '06-21', '08-16', '10-11', '11-20']) assert.ok(md(2027).includes(d), `2027 ${d}`);
+  const antes = globalThis.fetch; globalThis.fetch = async () => new Response('[]');
+  try { assert.ok((await obtenerFeriadosAnio(2031)).length > 10); } finally { globalThis.fetch = antes; }
 });

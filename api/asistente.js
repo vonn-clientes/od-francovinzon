@@ -106,6 +106,7 @@ const DATOS = ['dni', 'tel', 'nombre', 'apellido', 'sos', 'dniOk', 'telOk', 'dat
 const SI_NO = ['sos', 'dniOk', 'telOk', 'datosOk', 'previa', 'yaTiene'];
 const FALTA = { dni: 'el DNI', tel: 'el celular', nombre: 'el nombre', apellido: 'el apellido', sos: 'confirmar si es esa persona', dniOk: 'confirmar el DNI', telOk: 'confirmar el celular', datosOk: 'confirmar que sus datos estén bien', corregir: 'saber qué dato hay que corregir', previa: 'saber si ya tuvo la consulta', yaTiene: 'saber si quiere otro turno además del que ya tiene', motivo: 'saber para qué es el turno', opciones: 'que elija uno de los horarios' };
 const REPITE = { dni: 'Y para el turno, pasame tu DNI', tel: 'Y para el turno, pasame un celular', nombre: 'Y para el turno, me decís el nombre?', apellido: 'Y para el turno, me decís el apellido?', sos: 'Entonces, sos esa persona?', dniOk: 'Entonces, el DNI está bien?', telOk: 'Entonces, el celular está bien?', datosOk: 'Entonces, los datos están bien?', corregir: 'Qué corrijo, el DNI, el celular o el nombre?', previa: 'Y la consulta, ya la tuviste?', yaTiene: 'Te agendo otro turno?', motivo: 'Y el turno, para qué sería?', opciones: 'Te sirve alguno de los horarios?' };
+FALTA.confirmar = 'que confirme el horario que eligió'; REPITE.confirmar = 'Entonces, te agendo ese horario?';
 
 // ¿La persona contestó lo que se le preguntó, o cambió de tema?
 function contesta(paso, texto) {

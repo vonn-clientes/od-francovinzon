@@ -10,6 +10,7 @@ import { listarPacientesConsolidados } from '../../lib/pacientesConsolidados.js'
 import { buscarVinculos, armarResolver } from '../../lib/vinculosFicha.js';
 import { eventosAgenda } from '../../lib/agendaSupabase.js';
 import { marcarCumples } from '../../lib/cumples.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 // Ficha confirmada (para el botón QR "Mis datos" y para no mostrar "Crear ficha"): SOLO si el
 // DNI coincide EXACTO con una persona del registro consolidado que ya tiene ficha (o, sin DNI, nombre
@@ -26,7 +27,8 @@ async function asignarFichaId(items) {
   } catch { /* sin fichaId: no se muestra el botón QR */ }
 }
 
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (!isValidGestionKey(req.query.key)) {
     return res.status(401).json({ error: 'unauthorized' });
   }

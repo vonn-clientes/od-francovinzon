@@ -1632,7 +1632,7 @@
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str == null ? '' : str;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;'); // también va dentro de atributos
   }
 
   // ---------- "Pacientes de hoy" + resumen del sidebar + autocompletado cruzado de
@@ -3633,7 +3633,7 @@
       const r = await fetchMovil('/api/gestion/pacientes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: 'eliminar-foto', fotoId }),
+        body: JSON.stringify({ accion: 'eliminar-foto', fotoId, pacienteId: fichaActual?.id }),
       });
       const res = await r.json();
       if (res.success) {

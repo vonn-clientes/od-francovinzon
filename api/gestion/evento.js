@@ -13,10 +13,12 @@ import { upsertPacienteConsolidado } from '../../lib/pacientesConsolidados.js';
 // que ya tiene movimiento en la ficha de ese paciente, queda confirmado (Q13). Best-effort.
 import { confirmarTurnoPuntualSiMovimiento } from '../../lib/confirmarTurnosPorMovimiento.js';
 import { agendaPrimariaActiva, escribirAgendaRpc, leerAgendaRpc } from '../../lib/agendaSupabase.js';
+import { conFreno } from '../../lib/frenoClaves.js';
 
 // Mover y cancelar un turno/sobreturno comparten ruta (distinguidos por "accion")
 // para no pasarnos del límite de funciones serverless del plan gratuito de Vercel.
-export default async function handler(req, res) {
+export default conFreno(handler);
+async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Método no permitido.' });
   }

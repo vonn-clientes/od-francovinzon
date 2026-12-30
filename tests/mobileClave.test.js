@@ -29,7 +29,7 @@ test('interruptor mobile: matriz completa sin red', async (t) => {
       if (q.includes('name contains')) return { data: { files: [{ id: 'archivo-test', name: 'paciente-test__foto.jpg', createdTime: '2026-11-26T10:00:00Z' }] } };
       return { data: { files: [paciente] } };
     },
-    get: async ({ fileId }) => { calls.push('drive.get'); return { data: fileId === 'temporal-test' ? temporal : Buffer.from('archivo simulado') }; },
+    get: async ({ fileId, fields }) => { calls.push('drive.get'); if (fields === 'id,name,parents') return { data: { id: fileId, name: 'paciente-test__foto.jpg', parents: [fileId === 'archivo-test' ? 'folder-test' : 'otra-carpeta'] } }; return { data: fileId === 'temporal-test' ? temporal : Buffer.from('archivo simulado') }; },
     create: registrar('drive.create', { id: 'archivo-nuevo' }),
     delete: registrar('drive.delete', {}),
     export: registrar('drive.export', 'Paciente: EJEMPLO ANA\nDNI: 12345678'),
@@ -100,6 +100,14 @@ test('interruptor mobile: matriz completa sin red', async (t) => {
       const r = await llamar(ruta, { headers: { 'x-gestion-key': key }, query: { key: 'gestion-prueba' }, body: { key: 'admin-prueba' } });
       assert.equal(r.statusCode, 401, 'no evade header inválido mediante fallback');
     }
+  });
+  await t.test('eliminar-foto solo borra fotos de esa ficha', async () => {
+    process.env.MOBILE_REQUIERE_CLAVE = '1';
+    const borrar = async (body) => { calls.length = 0; const r = await llamar({ method: 'POST', body: { accion: 'eliminar-foto', key: 'gestion-prueba', ...body } }); return [r.data.success, calls.includes('drive.delete')]; };
+    assert.deepEqual(await borrar({ fotoId: 'archivo-test', pacienteId: 'paciente-test' }), [true, true]);
+    assert.deepEqual(await borrar({ fotoId: 'archivo-test', pacienteId: 'otra-ficha' }), [false, false]);
+    assert.deepEqual(await borrar({ fotoId: 'ajeno', pacienteId: 'paciente-test' }), [false, false]);
+    assert.deepEqual(await borrar({ fotoId: 'ajeno' }), [false, false]);
   });
   await t.test('Atajo excluido y modos ajenos conservan su autenticación', async () => {
     process.env.MOBILE_REQUIERE_CLAVE = '1';

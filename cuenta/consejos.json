@@ -153,14 +153,14 @@
 "s":[
 {"i":"parodontax-fluor","c":"p10","n":"Parodontax Flúor Extra Fresh","t":"90 g","d":"Encías que sangran","foto":true},
 {"i":"colgate-total-encias","c":"p10","n":"Colgate Total Encías Saludables","t":"90 g","d":"Cuidado de encías","foto":true},
-{"i":"sensodyne-encias","c":"p10","n":"Sensodyne Sensibilidad & Encías","t":"100 g","d":"Encías y dientes sensibles"},
+{"i":"sensodyne-encias","c":"p10","n":"Sensodyne Sensibilidad & Encías","t":"100 g","d":"Encías y dientes sensibles","foto":true},
 {"i":"sensodyne-rapido","c":"p09","n":"Sensodyne Rápido Alivio","t":"100 g","d":"Dientes sensibles","foto":true},
 {"i":"colgate-proalivio","c":"p09","n":"Colgate Sensitive Pro Alivio","t":"110 g","d":"Dientes sensibles","foto":true},
-{"i":"bucaltac-hypersensitive","c":"p09","n":"Bucal Tac Hypersensitive","t":"100 g","d":"Dientes sensibles, en gel"},
-{"i":"colgate-anticaries","c":"p07","n":"Colgate Máxima Protección Anticaries","t":"90 g","d":"Todos los días"},
-{"i":"oralb-4en1","c":"p07","n":"Oral-B 4 en 1","t":"180 g","d":"Todos los días"},
-{"i":"odol-doble","c":"p07","n":"Odol Doble Protección","t":"90 g","d":"Todos los días"},
+{"i":"bucaltac-hypersensitive","c":"p09","n":"Bucal Tac Hypersensitive","t":"100 g","d":"Dientes sensibles, en gel","foto":true},
+{"i":"colgate-anticaries","c":"p07","n":"Colgate Máxima Protección Anticaries","t":"90 g","d":"Todos los días","foto":true},
+{"i":"oralb-4en1","c":"p07","n":"Oral-B 4 en 1","t":"180 g","d":"Todos los días","foto":true},
+{"i":"odol-doble","c":"p07","n":"Odol Doble Protección","t":"90 g","d":"Todos los días","foto":true},
 {"i":"sensodyne-completa","c":"p16","n":"Sensodyne Protección Completa+","t":"90 g","d":"Manchas y dientes sensibles","foto":true},
-{"i":"oralb-3dwhite","c":"p16","n":"Oral-B 3D White","t":"140 g","d":"Manchas superficiales"},
-{"i":"colgate-sensitive-blanqueadora","c":"p16","n":"Colgate Sensitive Blanqueadora","t":"100 g","d":"Manchas y dientes sensibles"}
+{"i":"oralb-3dwhite","c":"p16","n":"Oral-B 3D White","t":"140 g","d":"Manchas superficiales","foto":true},
+{"i":"colgate-sensitive-blanqueadora","c":"p16","n":"Colgate Sensitive Blanqueadora","t":"100 g","d":"Manchas y dientes sensibles","foto":true}
 ]}

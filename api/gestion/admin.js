@@ -42,6 +42,8 @@ import { randomBytes } from 'node:crypto';
 import { listarPacientesSupabase } from '../../lib/busquedaSupabase.js';
 import { resumenUso } from '../../lib/usoApp.js';
 import { tocaVolver, fichasConTurno } from '../../lib/tocaVolver.js';
+import { tocaVolver } from '../../lib/tocaVolver.js';
+import { metricasDecision } from '../../lib/metricasDecision.js';
 import { sugerirTurnoCompartido, claveCompartido } from '../../lib/turnoCompartido.js';
 import { conFreno } from '../../lib/frenoClaves.js';
 
@@ -104,6 +106,7 @@ async function handler(req, res) {
       if (recurso === 'pacientes-totales') return await conError(getPacientesTotales, req, res);
       if (recurso === 'app-pacientes') return await conError(async (_q, r) => { const l = await listarPacientesSupabase(); return r.status(200).json({ ok: Array.isArray(l), pacientes: (l || []).map((p) => ({ id: p.id, nombre: `${p.apellido || ''}, ${p.nombre || ''}`.replace(/^, |, $/g, '').trim() || 'Sin nombre', sinDni: !normalizarDni(p.dni) })) }); }, req, res);
       if (recurso === 'toca-volver') return await conError(getTocaVolver, req, res);
+      if (recurso === 'decisiones') return await conError(getDecisiones, req, res);
       if (recurso === 'uso-cuentas') return await conError(async (_q, r) => r.status(200).json(await resumenUso(Number(_q.query.dias) || 30)), req, res);
       if (recurso === 'tratamientos') return await conError(getEstadisticasTratamientos, req, res);
       // Los export-* devuelven un archivo (PDF/CSV), no JSON — si algo dentro tira,
@@ -1559,6 +1562,21 @@ async function getTocaVolver(_req, res) {
   if (!agenda || !escaneo.fichas?.length) return res.status(200).json({ ok: false });
   const turnos = turnosDeLectura(agenda), vinculo = await buscarVinculos(turnos.map((t) => ({ id: t.id, dni: t.dni, nombre: t.paciente_nombre, telefono: t.telefono })));
   return res.status(200).json({ ok: true, lista: tocaVolver(escaneo.fichas, turnos, vinculo, ahora) });
+}
+
+// Métricas para decidir (lib/metricasDecision.js). METRICAS_EXCLUIR_DNI (opcional, separados por coma) saca las
+// pruebas del dueño. Sin supabase/metricas_decision.sql aplicado, `activa` es false y salen solo las de las fichas.
+async function getDecisiones(req, res) {
+  const ahora = Date.now(), dia = 86400000;
+  const [escaneo, datos, cfg] = await Promise.all([
+    escanearFichasAdmin(!!req.query.forzar),
+    rpcAdmin('consultorio_metricas_decision', { p: { desde: new Date(ahora - 200 * dia).toISOString(), hasta: new Date(ahora + 365 * dia).toISOString() } }, { timeoutMs: 8000 }),
+    obtenerHorariosConfig(),
+  ]);
+  const listo = datos?.ok ? datos : null;
+  const vinculo = listo ? await buscarVinculos(listo.turnos.map((t) => ({ id: t.id, dni: t.dni, nombre: t.paciente_nombre, telefono: t.telefono }))) : undefined;
+  const excluir = String(process.env.METRICAS_EXCLUIR_DNI || '').split(',');
+  return res.status(200).json({ ok: true, activa: Boolean(listo), ...metricasDecision({ fichas: escaneo.fichas || [], datos: listo, vinculo, schedule: cfg.schedule, slotMinutes: cfg.slotMinutes, ahora, excluir }) });
 }
 
 async function getPacientesTotales(_req, res) {

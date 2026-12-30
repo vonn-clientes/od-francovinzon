@@ -65,7 +65,7 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     const c = E.cep || {}; let n = 0, falto = -9; for (let i = c[hoy()] ? 0 : 1; i < 400; i += 1) { if (c[mas(hoy(), -i)]) n += 1; else { if (i - falto < 7 || !n) break; falto = i; } } return n;
   }
   const PREMIOS = [['perla', 'Perla', 0], ['menta', 'Menta', 3], ['rosa', 'Rosa', 7], ['oro', 'Oro', 14], ['galaxia', 'Galaxia', 30]], mejor = () => Math.max(E.mejor || 0, racha());
-  const vestir = () => window.Esmalte.vestir(PREMIOS.some(([k, , d]) => k === E.piel && d <= mejor()) ? E.piel : 'perla');
+  const vestir = () => window.Esmalte.vestir((E.piel === 'rubi' && E.inv) || PREMIOS.some(([k, , d]) => k === E.piel && d <= mejor()) ? E.piel : 'perla');
   let premio = null;
   function anotar(noche) {
     const c = E.cep || {}, f = hoy(), b = noche ? 2 : 1, antes = mejor(); c[f] = (c[f] || 0) | b; const desde = mas(f, -400); E.cep = Object.fromEntries(Object.entries(c).filter(([k]) => k >= desde)); recien = b;
@@ -76,10 +76,28 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     if (premio) { const [, t, d] = premio; premio = null; const x = h('div', { cls: 'pr-pieza' }); hoja(`¡Ganaste la muela ${t}!`, `Por ${d} días de racha. Ya es la tuya: la ves en Inicio y cuando te cepillás.`, x, boton('btn ancho', [I('compartir'), 'Compartirla'], () => compartirMuela(t, d)), boton('btn plano ancho', 'Ver la colección', coleccion)); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true }); }
   } });
   function coleccion() {
-    const m = mejor(), x = h('div', { cls: 'pr-pieza' }), l = h('div', { cls: 'pieles' });
-    const pintar = () => l.replaceChildren(...PREMIOS.map(([k, t, d]) => { const ok = d <= m, b = boton(`piel p-${k}`, [h('i', {}, !ok && I('candado')), h('b', {}, t), h('span', {}, ok ? (E.piel || 'perla') === k ? 'En uso' : 'Tuya' : `${d} días`)], () => { E.piel = k; guardar(); vestir(); pintar(); }, { 'aria-pressed': String(ok && (E.piel || 'perla') === k) }); b.disabled = !ok; return b; }));
+    const m = mejor(), x = h('div', { cls: 'pr-pieza' }), l = h('div', { cls: `pieles${E.inv || puedeInvitar() ? ' seis' : ''}` });
+    // La Rubí no es por racha: es el agradecimiento por recomendar el consultorio. Se muestra a los adultos, o si ya la tiene.
+    const pintar = () => l.replaceChildren(...[...PREMIOS, ...(E.inv || puedeInvitar() ? [['rubi', 'Rubí', E.inv ? 0 : 1e9]] : [])].map(([k, t, d]) => { const ok = d <= m, b = boton(`piel p-${k}`, [h('i', {}, !ok && I('candado')), h('b', {}, t), h('span', {}, ok ? (E.piel || 'perla') === k ? 'En uso' : 'Tuya' : k === 'rubi' ? 'Por invitar' : `${d} días`)], () => { E.piel = k; guardar(); vestir(); pintar(); }, { 'aria-pressed': String(ok && (E.piel || 'perla') === k) }); b.disabled = !ok; return b; }));
     hoja('Tu colección', 'Cada racha de cepillados te da una muela nueva. Si un día no podés, no pasa nada: perdona uno por semana, y lo que ganaste es tuyo.', x, l); pintar(); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true });
   }
+  // ---------- Gracias por recomendarnos: un link propio. Se sabe cuántos vinieron, nunca quiénes. ----------
+  const puedeInvitar = () => yo() && !chico() && !soloMira;
+  function invitados(n) { if (!puedeInvitar() || !(n > (E.inv || 0))) return false; E.inv = n; guardar(); return true; }
+  function tarjetaGracias() {
+    if (!puedeInvitar() || !(E.inv > (E.invV || 0))) return null;
+    return h('section', { cls: 'gracias' }, h('h2', {}, 'Gracias por recomendarnos'), h('p', {}, `Alguien vino al consultorio por tu invitación. ${E.invV ? 'Nos pone muy contentos.' : 'Te ganaste la muela Rubí.'}`), boton('btn ancho', E.invV ? 'Qué bueno' : 'Ver mi muela', () => { const primera = !E.invV; E.invV = E.inv; if (primera) E.piel = 'rubi'; guardar(); vestir(); if (primera) coleccion(); else redibujar(); }));
+  }
+  function invitar() {
+    const x = h('div', { cls: 'pr-pieza' }), b = boton('btn ancho', 'Un momento…', async () => {
+      const texto = 'Te recomiendo a mi odontólogo, Franco Vinzón. Podés sacar el turno online acá:';
+      if (navigator.share) { try { await navigator.share({ text: texto, url }); } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo. Probá de nuevo.'); } } else { try { await navigator.clipboard.writeText(`${texto} ${url}`); toast('Invitación copiada'); } catch { toast(url); } }
+    }); let url = ''; b.disabled = true;
+    hoja('Recomendá el consultorio', E.inv ? 'Mandá tu link a quien quieras. ¡Gracias!' : 'Mandá tu link a alguien que no nos conozca. Cuando venga, la muela Rubí es tuya.', x, b, h('p', { cls: 't-nota' }, 'No te vamos a decir quién vino.'));
+    window.Esmalte.vestir('rubi'); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => { vestir(); redibujar(); }, { once: true });
+    pedir('invitar', {}).then((r) => { if (!r?.codigo) { b.textContent = 'Ahora no se puede. Probá más tarde'; return; } url = `${location.origin}/turnos/?i=${r.codigo}`; b.disabled = false; b.replaceChildren(I('compartir'), navigator.share ? 'Mandar la invitación' : 'Copiar la invitación'); });
+  }
+  const filaInvitar = () => (puedeInvitar() ? boton('fila marca', 'Recomendar el consultorio', invitar) : null);
   // ---------- Compartir en Instagram: la racha, la muela ganada, el nivel de un juego o una foto con marco ----------
   const marco = window.Marco({ h, boton, I, toast, chico });
   const album = window.Album({ h, boton, I, toast, chico, clave: () => clave, kit: marco.kit });
@@ -205,5 +223,5 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     return h('div', { cls: 'doble cuidar' }, h('div', { cls: 'pila' }, !E.r && plan(), tarjetaCepillo(), juegos()), h('div', { cls: 'pila' }, E.r && plan(), !soloMira && album.tarjeta(['ortodoncia', 'alineadores'].some((k) => perfil().has(k))), marco.tarjeta(), cosas, lecturas()));
   }
   const tarjetaAlineadores = () => (perfil().has('alineadores') ? alineadores.tarjeta() : null);
-  return { tarjetaAlineadores, usar, borrarTodo, borrarAlbum: album.borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
+  return { invitados, tarjetaGracias, filaInvitar, tarjetaAlineadores, usar, borrarTodo, borrarAlbum: album.borrarTodo, leer, tarjetaConsejo, tarjetaCepillo, avisoPreguntas, tarjetaFoto: marco.tarjeta, vista, conPlan: () => !!E.r, test };
 };

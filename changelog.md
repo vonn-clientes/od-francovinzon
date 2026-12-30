@@ -5,6 +5,11 @@
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
 
+## 2026-12-30 (2) — Gracias por recomendarnos
+- En Inicio, "Recomendar el consultorio": cada cuenta tiene su link (`/turnos/?i=`). Si alguien nuevo saca turno con él y viene, al día siguiente quien invitó ve el agradecimiento y gana la muela Rubí.
+- Nunca se dice quién vino. Quien abre el link ve quién lo invitó y puede elegir que no se cuente. Sin plata ni descuentos.
+- Necesita `supabase/invitaciones.sql`. Sin eso, la app avisa que por ahora no se puede y los turnos salen igual.
+
 ## 2026-12-30 — Mi Consultorio: la app que acompaña
 - **Para compartir en Instagram** (`cuenta/marco.js`): foto con cuatro marcos del consultorio, y la racha, la muela ganada o el nivel de un juego como imagen de historia (1080 × 1920), siempre con @od.francovinzon. Se arma en el teléfono; la foto no se sube. Una web no puede abrir la historia sola: usa el menú de compartir. Lo de un chico solo se guarda.
 - **Primera vez con nosotros** (Inicio): foto del frente, quién lo recibe, qué traer y cuánto dura. Solo si el turno se dio como paciente nuevo y no tiene ninguna visita anterior (`esPrimeraVisita` en `lib/cuentas.js`).

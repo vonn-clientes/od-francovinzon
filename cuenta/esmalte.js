@@ -51,7 +51,7 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0.,1.15,4.6),rd=norma
  float h=pow(max(dot(n,normalize(L-rd)),0.),mix(14.,190.,P));col+=S*h*mix(.08,.85,P);
  col=mix(col,C*1.05,f*.15);gl_FragColor=vec4(min(col,1.)*al,al);}`;
   // Terminaciones de la muela: se ganan con la racha de cepillados (cuenta/cuidarme.js).
-  const PIELES = { perla: { k: 0, t: [1, 1, 1] }, menta: { k: .9, t: [.68, 1, .88] }, rosa: { k: .95, t: [1, .74, .80] }, oro: { k: 1, t: [1, .80, .44] }, galaxia: { k: 2, t: [.80, .74, 1.05] } }; let piel = PIELES.perla;
+  const PIELES = { perla: { k: 0, t: [1, 1, 1] }, menta: { k: .9, t: [.68, 1, .88] }, rosa: { k: .95, t: [1, .74, .80] }, oro: { k: 1, t: [1, .80, .44] }, galaxia: { k: 2, t: [.80, .74, 1.05] }, rubi: { k: 1, t: [1, .42, .46] } }; let piel = PIELES.perla;
   const vestir = (n) => { piel = PIELES[n] || PIELES.perla; cuadro(); };
   let lienzo = null, gl = null, U = {}, giro = .42, cabeceo = 0, brillo = 1, manchas = 0, anim = 0, intento = false;
   const plena = () => Math.min(devicePixelRatio || 1, 2); let densidad = plena();

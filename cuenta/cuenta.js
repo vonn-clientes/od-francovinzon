@@ -281,7 +281,9 @@
   }
   function armarNav() {
     nav.replaceChildren(h('a', { cls: 'logo', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo' })),
-      ...VISTAS.map(([v, t, i]) => boton('', [I(i), h('span', {}, t)], () => irA(v), { 'data-v': v })), h('a', { cls: 'ayuda', href: WA, ...afuera }, I('mensaje'), 'Escribir al consultorio'));
+      ...VISTAS.map(([v, t, i]) => boton('', [I(i), h('span', {}, t)], () => irA(v), { 'data-v': v })),
+      // Lucía va aparte, en su círculo: está siempre a mano sin ocupar lugar en Inicio.
+      boton('con-lu', [h('img', { src: '/assets/lucia.jpg', alt: '', width: 34, height: 34 }), h('span', {}, 'Lucía')], () => abrirLucia(), { 'aria-label': 'Hablar con Lucía' }), h('a', { cls: 'ayuda', href: WA, ...afuera }, I('mensaje'), 'Escribir al consultorio'));
   }
   function irA(v) {
     if (v === vista) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -513,22 +515,16 @@
   // Qué ofrece Lucía según en qué está la persona. Gana el primer caso que coincide. Solo usa lo que la app ya muestra.
   function momentoLucia() {
     const d = datos?.ok ? datos : {}, m = d.resumen?.momento, prox = d.proximos?.[0], n = persona().nombre, otro = !esYo(), abierto = d.consultorio?.abierto, hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit' }).format(new Date()));
-    if (m === 'reciente') return { invita: otro ? `¿Dudas con los cuidados de ${n} estos días?` : '¿Dudas con los cuidados de estos días? Contame y lo vemos.', saludo: 'Te ayudo con las comidas, el cepillado y qué mirar. Lo que indicó Franco va primero.', ideas: otro ? [`¿Qué puede comer ${n} estos días?`, '¿Qué es normal y qué no?'] : ['¿Qué puedo comer estos días?', '¿Qué es normal y qué no?', '¿Cuándo vuelvo a hacer deporte?'] };
-    if (prox && faltan(prox.fecha) === 1) return { invita: otro ? `Mañana viene ${n}. ¿Te cuento cómo prepararlo?` : 'Mañana nos vemos. ¿Te cuento cómo prepararte?', saludo: `Mañana ${otro ? `${n} tiene` : 'tenés'} turno a las ${prox.hora}. ¿Qué querés saber antes de venir?`, ideas: otro ? [`¿Cómo preparo a ${n} para mañana?`, '¿Puede comer antes de ir?', '¿Qué tengo que llevar?'] : ['¿Cómo me preparo para mañana?', '¿Puedo comer antes de ir?', '¿Qué tengo que llevar?'] };
-    if (abierto === false && (hora >= 20 || hora < 7)) return { invita: '¿Te molesta algo a esta hora? El consultorio está cerrado, pero yo te oriento.', saludo: 'El consultorio está cerrado, pero te puedo orientar ahora.', ideas: otro ? [`A ${n} le molesta un diente`, '¿Puede esperar a mañana?'] : ['Me molesta una muela', '¿Puedo esperar a mañana?', 'Se me salió un arreglo'] };
-    if (otro) return { invita: `¿Alguna duda con ${n}? Contame qué le pasa y te ayudo.`, saludo: `Preguntame lo que quieras sobre los cuidados de ${n}.`, ideas: [`¿Cuándo le toca volver a ${n}?`, '¿Cómo le cuido mejor los dientes?', 'Le molesta un diente'] };
-    if (m === 'ortodoncia' || m === 'alineadores') return m === 'ortodoncia' ? { invita: '¿Algo te pincha o no sabés qué comer? Contame y lo vemos.', saludo: 'Te ayudo con las comidas, la limpieza y qué hacer si algo se suelta.', ideas: ['Me pincha un alambre', '¿Qué conviene no comer?', '¿Cómo limpio mejor?'] } : { invita: '¿Dudas con los alineadores? Contame y lo vemos.', saludo: 'Te ayudo con el uso, la limpieza y qué hacer si perdés uno.', ideas: ['¿Cuántas horas los tengo que usar?', '¿Con qué los lavo?', 'Perdí un alineador'] };
-    if (m === 'volver') return { invita: '¿Vale la pena venir si no te duele nada? Te lo cuento en dos líneas.', saludo: 'Ya es momento de volver. Te cuento para qué sirve y te busco una fecha.', ideas: ['¿Para qué voy si no me duele nada?', '¿Qué me hacen en un control?', '¿Cuándo me toca volver?'] };
-    if (m === 'nuevo') return { invita: '¿Qué te gustaría saber antes de venir? Preguntame sin vergüenza.', saludo: 'Todavía no veo visitas tuyas acá, pero te ayudo con cualquier duda.', ideas: ['¿Cómo es la primera visita?', '¿Qué cepillo me conviene?', 'Me sangran las encías'] };
-    return { invita: 'Preguntame eso que siempre te olvidás de preguntar.', saludo: 'Preguntame como si le escribieras a alguien del consultorio.', ideas: ['¿Cuándo me toca volver?', '¿Qué cepillo me conviene?', '¿Cómo saco el gusto a mate de los dientes?'] };
+    if (m === 'reciente') return { saludo: 'Te ayudo con las comidas, el cepillado y qué mirar. Lo que indicó Franco va primero.', ideas: otro ? [`¿Qué puede comer ${n} estos días?`, '¿Qué es normal y qué no?'] : ['¿Qué puedo comer estos días?', '¿Qué es normal y qué no?', '¿Cuándo vuelvo a hacer deporte?'] };
+    if (prox && faltan(prox.fecha) === 1) return { saludo: `Mañana ${otro ? `${n} tiene` : 'tenés'} turno a las ${prox.hora}. ¿Qué querés saber antes de venir?`, ideas: otro ? [`¿Cómo preparo a ${n} para mañana?`, '¿Puede comer antes de ir?', '¿Qué tengo que llevar?'] : ['¿Cómo me preparo para mañana?', '¿Puedo comer antes de ir?', '¿Qué tengo que llevar?'] };
+    if (abierto === false && (hora >= 20 || hora < 7)) return { saludo: 'El consultorio está cerrado, pero te puedo orientar ahora.', ideas: otro ? [`A ${n} le molesta un diente`, '¿Puede esperar a mañana?'] : ['Me molesta una muela', '¿Puedo esperar a mañana?', 'Se me salió un arreglo'] };
+    if (otro) return { saludo: `Preguntame lo que quieras sobre los cuidados de ${n}.`, ideas: [`¿Cuándo le toca volver a ${n}?`, '¿Cómo le cuido mejor los dientes?', 'Le molesta un diente'] };
+    if (m === 'ortodoncia' || m === 'alineadores') return m === 'ortodoncia' ? { saludo: 'Te ayudo con las comidas, la limpieza y qué hacer si algo se suelta.', ideas: ['Me pincha un alambre', '¿Qué conviene no comer?', '¿Cómo limpio mejor?'] } : { saludo: 'Te ayudo con el uso, la limpieza y qué hacer si perdés uno.', ideas: ['¿Cuántas horas los tengo que usar?', '¿Con qué los lavo?', 'Perdí un alineador'] };
+    if (m === 'volver') return { saludo: 'Ya es momento de volver. Te cuento para qué sirve y te busco una fecha.', ideas: ['¿Para qué voy si no me duele nada?', '¿Qué me hacen en un control?', '¿Cuándo me toca volver?'] };
+    if (m === 'nuevo') return { saludo: 'Todavía no veo visitas tuyas acá, pero te ayudo con cualquier duda.', ideas: ['¿Cómo es la primera visita?', '¿Qué cepillo me conviene?', 'Me sangran las encías'] };
+    return { saludo: 'Preguntame como si le escribieras a alguien del consultorio.', ideas: ['¿Cuándo me toca volver?', '¿Qué cepillo me conviene?', '¿Cómo saco el gusto a mate de los dientes?'] };
   }
   // En Inicio Lucía ya te está hablando: tocar una idea abre la charla con esa pregunta.
-  function bloqueLucia() {
-    const L = momentoLucia();
-    return h('section', { cls: 'lucia', 'aria-label': 'Lucía' }, h('div', { cls: 'dice' }, h('img', { src: '/assets/lucia.jpg', alt: '', width: 56, height: 56 }), h('p', {}, L.invita)), h('div', { cls: 'ideas' }, L.ideas.slice(0, 2).map((t) => boton('', t, () => abrirLucia(t)))),
-      boton('escribile', [h('span', {}, 'Escribile a Lucía'), h('i', {}, I('enviar'))], () => abrirLucia()), h('p', { cls: 't-nota' }, 'Lucía es una inteligencia artificial y puede equivocarse. No reemplaza una consulta.'));
-  }
-
   // ---------- Opinar en Google ----------
   // Se le ofrece a todos por igual, unos días después de la visita. Google no avisa quién opinó: al volver a la app se le pregunta.
   // Si pudo, no aparece por 6 meses; si no, o si elige "En otro momento", se espera 60 días.
@@ -562,7 +558,7 @@
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
     return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && datos.primera && primeraVez(t), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), cuidar.tarjetaGracias(), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
-      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && !datos.primera && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), !datos.porVerificar && cuidar.filaInvitar(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
+      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && !datos.primera && tarjetaResumen(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), !datos.porVerificar && cuidar.filaInvitar(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
   function verTurnos() {

@@ -42,9 +42,6 @@
 .vas { padding: 6px 4px 0; } .vas h2 { color: var(--texto-2); font-weight: 500; } .vas .t-titulo { margin-top: 2px; font-size: 24px; line-height: 1.14; letter-spacing: -.032em; } .vas > .t-sec, .vas > .nota-aviso { margin-top: 5px; font-size: 16px; } .vas .btn { margin-top: 14px; } .vas .consejo { padding-top: 0; border: 0; font-size: 15px; }
 
 /* Lucía ya te está hablando */
-.lucia:is(section) { padding: 8px 0 2px; } .dice { display: flex; align-items: flex-end; gap: 10px; } .dice img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; } .dice p { padding: 14px 17px; border-radius: 22px 22px 22px 6px; background: #fff; box-shadow: 0 0 0 1px #D6E0EB; font-size: 17px; line-height: 1.36; }
-.ideas { display: grid; gap: 8px; margin-top: 12px; } .ideas button { justify-self: end; min-height: 46px; padding: 9px 17px; border-radius: 23px 23px 6px 23px; background: var(--tinte); font-weight: 500; text-align: left; } .ideas button:active { background: var(--celeste); }
-.escribile { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 54px; margin-top: 12px; padding: 5px 5px 5px 19px; border-radius: 27px; background: #fff; box-shadow: 0 0 0 1.5px var(--alambre); color: var(--texto-2); text-align: left; } .escribile i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--marca); color: #fff; } .escribile svg { width: 20px; height: 20px; } .lucia .t-nota { margin-top: 10px; }
 
 /* ---------- Cuidarme ---------- */
 .tit-accion { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 4px; } .tit-accion .enlace { font-size: 15px; font-weight: 500; } .cuidar .bloque > h2 { margin-bottom: 10px; } .cuidar .pila { gap: 16px; } .cuidar .bloque { margin-top: 6px; }
@@ -97,7 +94,7 @@ dialog.crono[open] { display: flex; flex-direction: column; align-items: center;
 @media (min-width: 900px) {
   .en-inicio #app { padding-top: 24px; } .cielo { margin: 0; border-radius: 30px; min-height: 260px; padding: 18px 30px 70px; } .pieza { right: 40px; } .saludo h1 { font-size: 46px; } .cielo .gente { max-width: none; } .consejo-dia { margin: 0; border-radius: 28px; } .doble > .pila { align-content: start; } .barra button { font-size: 15px; } .cepillo { padding: 24px; }
 }
-@media (max-width: 350px) { .escribile { padding-left: 15px; } .saludo h1 { font-size: 27px; } .pieza { right: -74px; } .pieles { grid-template-columns: repeat(3, 1fr); } .t-grande { font-size: 30px; } }
+@media (max-width: 350px) { .saludo h1 { font-size: 27px; } .pieza { right: -74px; } .pieles { grid-template-columns: repeat(3, 1fr); } .t-grande { font-size: 30px; } }
 @media (prefers-contrast: more) { :root { --texto-2: #2B3A50; --tinta-2: var(--tinta); } }
 .pendiente { grid-template-columns: minmax(0, 1fr); } .dos-b { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dos-b .btn { padding: 0 8px; font-size: 15px; } @media (max-width: 350px) { .dos-b { grid-template-columns: 1fr; } }
 
@@ -139,3 +136,8 @@ dialog.al { width: 100%; max-width: none; height: 100dvh; max-height: none; marg
 /* Gracias por recomendarnos */
 .gracias { display: grid; gap: 6px; padding: 20px 18px 18px; border-radius: 28px; background: #F8DDE0; color: #14243A; } .gracias h2 { font-size: 24px; font-weight: 600; line-height: 1.1; letter-spacing: -.035em; } .gracias p { margin-bottom: 8px; font-size: 16px; line-height: 1.4; color: #33465F; } .gracias .btn { margin: 0; }
 .pieles.seis { grid-template-columns: repeat(3, 1fr); }
+
+/* Lucía, en su círculo al lado de la barra */
+@media (max-width: 899px) { .barra { left: calc(50% - 34px); width: min(100% - 96px, 350px); } .barra .con-lu { position: absolute; left: calc(100% + 8px); top: 0; width: 60px; height: 60px; background: rgba(250,252,254,.93); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), 0 10px 28px -10px rgba(20,36,58,.4), 0 0 0 .5px rgba(20,36,58,.12); color: var(--marca); font-weight: 600; } }
+.con-lu img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; } .barra .con-lu:active img { scale: .94; }
+@media (min-width: 900px) { .barra .con-lu { margin-top: 10px; } .barra .con-lu img { width: 24px; height: 24px; margin-left: -3px; } }

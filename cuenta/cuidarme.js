@@ -81,19 +81,20 @@ window.Cuidarme = ({ h, boton, I, hoja, cerrar, toast, redibujar, lucia, sacar, 
     const pintar = () => l.replaceChildren(...[...PREMIOS, ...(E.inv || puedeInvitar() ? [['rubi', 'Rubí', E.inv ? 0 : 1e9]] : [])].map(([k, t, d]) => { const ok = d <= m, b = boton(`piel p-${k}`, [h('i', {}, !ok && I('candado')), h('b', {}, t), h('span', {}, ok ? (E.piel || 'perla') === k ? 'En uso' : 'Tuya' : k === 'rubi' ? 'Por invitar' : `${d} días`)], () => { E.piel = k; guardar(); vestir(); pintar(); }, { 'aria-pressed': String(ok && (E.piel || 'perla') === k) }); b.disabled = !ok; return b; }));
     hoja('Tu colección', 'Cada racha de cepillados te da una muela nueva. Si un día no podés, no pasa nada: perdona uno por semana, y lo que ganaste es tuyo.', x, l); pintar(); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => redibujar(), { once: true });
   }
-  // ---------- Gracias por recomendarnos: un link propio. Se sabe cuántos vinieron, nunca quiénes. ----------
+  // ---------- Gracias por recomendarnos: un link propio. El nombre de quien vino llega solo si esa persona lo aceptó. ----------
   const puedeInvitar = () => yo() && !chico() && !soloMira;
-  function invitados(n) { if (!puedeInvitar() || !(n > (E.inv || 0))) return false; E.inv = n; guardar(); return true; }
+  function invitados(n, nombres = []) { if (!puedeInvitar() || !(n > (E.inv || 0))) return false; E.inv = n; E.invN = nombres.slice(0, n - (E.invV || 0)); guardar(); return true; }
+  const quienVino = () => { const l = (E.invN || []).filter(Boolean).slice(0, 3); return !l.length ? 'Alguien vino' : l.length === 1 ? `${l[0]} vino` : `${l.slice(0, -1).join(', ')} y ${l.at(-1)} vinieron`; };
   function tarjetaGracias() {
     if (!puedeInvitar() || !(E.inv > (E.invV || 0))) return null;
-    return h('section', { cls: 'gracias' }, h('h2', {}, 'Gracias por recomendarnos'), h('p', {}, `Alguien vino al consultorio por tu invitación. ${E.invV ? 'Nos pone muy contentos.' : 'Te ganaste la muela Rubí.'}`), boton('btn ancho', E.invV ? 'Qué bueno' : 'Ver mi muela', () => { const primera = !E.invV; E.invV = E.inv; if (primera) E.piel = 'rubi'; guardar(); vestir(); if (primera) coleccion(); else redibujar(); }));
+    return h('section', { cls: 'gracias' }, h('h2', {}, 'Gracias por recomendarnos'), h('p', {}, `${quienVino()} al consultorio por tu recomendación. ${E.invV ? 'Nos pone muy contentos.' : 'Te ganaste la muela Rubí.'}`), boton('btn ancho', E.invV ? 'Qué bueno' : 'Ver mi muela', () => { const primera = !E.invV; E.invV = E.inv; if (primera) E.piel = 'rubi'; guardar(); vestir(); if (primera) coleccion(); else redibujar(); }));
   }
   function invitar() {
     const x = h('div', { cls: 'pr-pieza' }), b = boton('btn ancho', 'Un momento…', async () => {
       const texto = 'Te recomiendo a mi odontólogo, Franco Vinzón. Podés sacar el turno online acá:';
       if (navigator.share) { try { await navigator.share({ text: texto, url }); } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo. Probá de nuevo.'); } } else { try { await navigator.clipboard.writeText(`${texto} ${url}`); toast('Invitación copiada'); } catch { toast(url); } }
     }); let url = ''; b.disabled = true;
-    hoja('Recomendá el consultorio', E.inv ? 'Mandá tu link a quien quieras. ¡Gracias!' : 'Mandá tu link a alguien que no nos conozca. Cuando venga, la muela Rubí es tuya.', x, b, h('p', { cls: 't-nota' }, 'No te vamos a decir quién vino.'));
+    hoja('Recomendá el consultorio', E.inv ? 'Mandá tu link a quien quieras. ¡Gracias!' : 'Mandá tu link a alguien que no nos conozca. Cuando venga, la muela Rubí es tuya.', x, b, h('p', { cls: 't-nota' }, 'Te decimos quién vino si esa persona quiere.'));
     window.Esmalte.vestir('rubi'); window.Esmalte.mostrar(x, true); document.getElementById('dlg').addEventListener('close', () => { vestir(); redibujar(); }, { once: true });
     pedir('invitar', {}).then((r) => { if (!r?.codigo) { b.textContent = 'Ahora no se puede. Probá más tarde'; return; } url = `${location.origin}/turnos/?i=${r.codigo}`; b.disabled = false; b.replaceChildren(I('compartir'), navigator.share ? 'Mandar la invitación' : 'Copiar la invitación'); });
   }

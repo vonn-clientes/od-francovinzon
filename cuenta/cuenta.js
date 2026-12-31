@@ -302,11 +302,11 @@
     leido = Date.now(); datos = r; if (r.ok) guardados.set(id, r); if (vista !== 'cuenta') dibujar();
     if (r.ok) mirarInvitados();
   }
-  // Una vez por apertura, después de mostrar todo: ¿vino alguien que invitó? (solo la cantidad)
+  // Una vez por apertura, después de mostrar todo: ¿vino alguien que invitó?
   let mirado = false;
   async function mirarInvitados() {
     if (mirado || VER || sel !== 'yo' || datos.porVerificar) return; mirado = true; const i = await pedir('invitar'); if (!yo || sel !== 'yo' || !i?.vinieron) return;
-    if (cuidar.invitados(i.vinieron) && vista === 'inicio' && !dlg.open && !document.querySelector('dialog[open]')) { const y = scrollY; dibujar(); scrollTo(0, y); }
+    if (cuidar.invitados(i.vinieron, i.nombres) && vista === 'inicio' && !dlg.open && !document.querySelector('dialog[open]')) { const y = scrollY; dibujar(); scrollTo(0, y); }
   }
   // El próximo turno de cada uno, para que el de un hijo se vea sin tener que elegirlo. Si falla, Inicio se ve igual.
   async function leerFamilia() { if (familia || VER || yo.personas.length < 2) return; const r = await pedir('familia'); if (r.ok) familia = r.turnos; }

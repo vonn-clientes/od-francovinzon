@@ -85,8 +85,8 @@ async function handler(req, res) {
     const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), nombre: String(req.body.nombre || '').slice(0, 60), apellido: String(req.body.apellido || '').slice(0, 60), voz: 'guia', deps });
     // Con cuenta y sin ficha: se crea sola con el primer turno. Si falla, el turno queda igual.
     if (r.turno && req.body.cuenta && !r.turno.prueba) await fichaTrasTurno(req, String(req.body.persona || 'yo')).catch((e) => avisarFallo({ endpoint: 'api/reservar.js', detalle: 'ficha automática', error: e }).catch(() => {}));
-    // Quién lo invitó. Si falla, el turno queda igual.
-    const invita = CODIGO_INVITA(req.body.invita); if (r.turno?.codigo && !r.turno.prueba && invita && !req.body.cuenta) await rpcAdmin('consultorio_invitar', { p: { accion: 'anotar', codigo: invita, turno: r.turno.codigo } }).catch((e) => console.error('invitación:', e?.message || e));
+    // Quién lo invitó. El nombre se cuenta solo si lo aceptó y el turno es para él. Si falla, el turno queda igual.
+    const invita = CODIGO_INVITA(req.body.invita); if (r.turno?.codigo && !r.turno.prueba && invita && !req.body.cuenta) await rpcAdmin('consultorio_invitar', { p: { accion: 'anotar', codigo: invita, turno: r.turno.codigo, nombrar: req.body.invitaNombre === true && !r.turno.otro } }).catch((e) => console.error('invitación:', e?.message || e));
     if (r.turno) r.turno.datos = req.body.cuenta ? '' : linkDatos(r.estado);
     return res.status(200).json({ ...r, estado: cerrarEstado(r.estado), vencido: Boolean(req.body.estado) && !estado });
   } catch (err) {

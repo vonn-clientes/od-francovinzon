@@ -7,7 +7,7 @@
 
 ## 2026-12-30 (2) — Gracias por recomendarnos
 - En Inicio, "Recomendar el consultorio": cada cuenta tiene su link (`/turnos/?i=`). Si alguien nuevo saca turno con él y viene, al día siguiente quien invitó ve el agradecimiento y gana la muela Rubí.
-- Nunca se dice quién vino. Quien abre el link ve quién lo invitó y puede elegir que no se cuente. Sin plata ni descuentos.
+- Se dice el primer nombre de quien vino solo si esa persona tocó "Sí, decile" al sacar su propio turno. Si no, el agradecimiento va sin nombre; y puede elegir que no se cuente nada. Sin plata ni descuentos.
 - Necesita `supabase/invitaciones.sql`. Sin eso, la app avisa que por ahora no se puede y los turnos salen igual.
 
 ## 2026-12-30 — Mi Consultorio: la app que acompaña

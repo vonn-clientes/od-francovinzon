@@ -5,6 +5,9 @@
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
 
+## 2026-12-30 (3) — Lucía, en su botón
+- El chat ya no aparece abierto en Inicio: Lucía está en un círculo al lado de la barra de abajo, en todas las secciones. En la compu, en el menú del costado. Las preguntas sugeridas según el momento siguen al abrir el chat.
+
 ## 2026-12-30 (2) — Gracias por recomendarnos
 - En Inicio, "Recomendar el consultorio": cada cuenta tiene su link (`/turnos/?i=`). Si alguien nuevo saca turno con él y viene, al día siguiente quien invitó ve el agradecimiento y gana la muela Rubí.
 - Se dice el primer nombre de quien vino solo si esa persona tocó "Sí, decile" al sacar su propio turno. Si no, el agradecimiento va sin nombre; y puede elegir que no se cuente nada. Sin plata ni descuentos.

@@ -300,6 +300,13 @@
     datos = guardados.get(id) || null; dibujar(true); if (datos) return;
     const [r] = await Promise.all([pedirAdentro('persona', { id }), leerFamilia()]); if (!r || !yo || sel !== id) return;
     leido = Date.now(); datos = r; if (r.ok) guardados.set(id, r); if (vista !== 'cuenta') dibujar();
+    if (r.ok) mirarInvitados();
+  }
+  // Una vez por apertura, después de mostrar todo: ¿vino alguien que invitó?
+  let mirado = false;
+  async function mirarInvitados() {
+    if (mirado || VER || sel !== 'yo' || datos.porVerificar) return; mirado = true; const i = await pedir('invitar'); if (!yo || sel !== 'yo' || !i?.vinieron) return;
+    if (cuidar.invitados(i.vinieron, i.nombres) && vista === 'inicio' && !dlg.open && !document.querySelector('dialog[open]')) { const y = scrollY; dibujar(); scrollTo(0, y); }
   }
   // El próximo turno de cada uno, para que el de un hijo se vea sin tener que elegirlo. Si falla, Inicio se ve igual.
   async function leerFamilia() { if (familia || VER || yo.personas.length < 2) return; const r = await pedir('familia'); if (r.ok) familia = r.turnos; }
@@ -554,8 +561,8 @@
   }
   function verInicio() {
     const [t, ...resto] = datos.proximos, sola = yo.personas.length === 1;
-    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && datos.primera && primeraVez(t), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
-      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && !datos.primera && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
+    return h('div', { cls: 'doble' }, h('div', { cls: 'pila' }, datos.porVerificar && tarjetaPendiente(), !t && turnosFamilia(), t ? pase(t) : tarjetaResumen() || sinTurno(), t && datos.primera && primeraVez(t), t && cuidar.avisoPreguntas(faltan(t.fecha)), cuidar.tarjetaAlineadores(), t && faltan(t.fecha) === 0 && cuidar.tarjetaFoto('Hoy, foto en el consultorio', 'Sacate una y le ponemos el marco para tu historia.'), t && turnosFamilia(), t && resto.length > 0 && h('div', { cls: 'grupo' }, resto.map(filaTurno)), cuidar.tarjetaGracias(), tarjetaOpinar(), !datos.porVerificar && tarjetaPendiente(), cuidar.tarjetaCepillo()),
+      h('div', { cls: 'pila' }, cuidar.tarjetaConsejo(), !cuidar.conPlan() && h('div', { cls: 'grupo' }, boton('fila marca', esYo() ? 'Armar mi plan de cuidado' : `Armar el plan de ${persona().nombre}`, () => cuidar.test())), t && !datos.primera && tarjetaResumen(), bloqueLucia(), tarjetaAvisos(), h('div', { cls: 'grupo' }, t && filaSacar(), filaConsultorio(), !datos.porVerificar && cuidar.filaInvitar(), sola && boton('fila marca', 'Agregar a un hijo u otra persona', () => agregar()))));
   }
   let todos = false;
   function verTurnos() {

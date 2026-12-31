@@ -30,6 +30,7 @@ function resolverCalendarId(calendarId) {
   return calendarId === SOBRETURNOS_CALENDAR_ID ? SOBRETURNOS_CALENDAR_ID : CALENDAR_ID;
 }
 
+const CODIGO_INVITA = (x) => (/^[a-f0-9]{10}$/.test(String(x || '')) ? String(x) : '');
 export default conModoPrueba(handler);
 async function handler(req, res) {
   // Link corto /t/CODIGO (rewrite en vercel.json, "/t/:codigo" -> "/api/reservar?codigo=:codigo")
@@ -59,6 +60,13 @@ async function handler(req, res) {
 
   if (accion === 'opciones-mover') return opcionesMover(req, res);
 
+  // Llegó con el link de alguien que recomienda el consultorio: solo el primer nombre, para mostrárselo antes de reservar.
+  if (accion === 'invitacion') {
+    res.setHeader('Cache-Control', 'no-store'); const codigo = CODIGO_INVITA(req.body.codigo); if (!codigo) return res.status(200).json({ ok: false });
+    if (frenar(ipDe(req), 'invitacion', 30, 10 * 60000)) return res.status(429).json({ ok: false });
+    return res.status(200).json(await rpcAdmin('consultorio_invitar', { p: { accion: 'quien', codigo } }).catch(() => ({ ok: false })));
+  }
+
   // Los turnos nuevos se sacan SOLO conversando (accion 'charla'): es el único camino que pasa por
   // las reglas de Ayelén. La pausa también se controla acá, no solo en la pantalla (auditoría B7).
   if (accion !== 'charla') return res.status(400).json({ success: false, message: 'Entrá a /turnos para sacar tu turno.' });
@@ -77,6 +85,8 @@ async function handler(req, res) {
     const r = await charlar({ estado, valor: String(req.body.valor || '').slice(0, 60), texto: String(req.body.texto || ''), nombre: String(req.body.nombre || '').slice(0, 60), apellido: String(req.body.apellido || '').slice(0, 60), voz: 'guia', deps });
     // Con cuenta y sin ficha: se crea sola con el primer turno. Si falla, el turno queda igual.
     if (r.turno && req.body.cuenta && !r.turno.prueba) await fichaTrasTurno(req, String(req.body.persona || 'yo')).catch((e) => avisarFallo({ endpoint: 'api/reservar.js', detalle: 'ficha automática', error: e }).catch(() => {}));
+    // Quién lo invitó. El nombre se cuenta solo si lo aceptó y el turno es para él. Si falla, el turno queda igual.
+    const invita = CODIGO_INVITA(req.body.invita); if (r.turno?.codigo && !r.turno.prueba && invita && !req.body.cuenta) await rpcAdmin('consultorio_invitar', { p: { accion: 'anotar', codigo: invita, turno: r.turno.codigo, nombrar: req.body.invitaNombre === true && !r.turno.otro } }).catch((e) => console.error('invitación:', e?.message || e));
     if (r.turno) r.turno.datos = req.body.cuenta ? '' : linkDatos(r.estado);
     return res.status(200).json({ ...r, estado: cerrarEstado(r.estado), vencido: Boolean(req.body.estado) && !estado });
   } catch (err) {

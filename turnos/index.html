@@ -109,6 +109,7 @@
     .ruta .hecha { color: var(--texto); } .ruta .hecha svg { background: var(--marca); color: #fff; box-shadow: none; }
     .donde { margin-top: auto; font-size: 15px; }
   }
+  .invita { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; width: min(100% - 32px, 560px); margin: 0 auto 8px; padding: 8px 8px 8px 14px; border-radius: 16px; background: #F9E7C2; color: #14243A; font-size: 15px; line-height: 1.35; } .invita p { flex: 1 1 100%; margin: 0; padding: 4px 6px 4px 0; } .invita div { display: flex; flex-wrap: wrap; gap: 4px; } .invita .si { background: #1E3A5F; color: #fff; border-radius: 12px; } .invita button { min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; font-weight: 600; color: #14243A; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -175,6 +176,14 @@
   const deCuenta = q.get('cuenta') ? { cuenta: true, persona: q.get('p') || 'yo', fecha: q.get('d') || '', motivo: q.get('m') || '', elegido: q.get('ya') === '1' } : {};
   // Desde la página de un tratamiento: su motivo se elige solo, una vez. Volver atrás deja cambiarlo.
   let motivoWeb = deCuenta.cuenta ? '' : q.get('m') || '';
+  // Llegó con el link de alguien que recomienda el consultorio (?i=). Elige si le contamos que vino: sin su sí, quien invitó no ve el nombre.
+  let invita = !deCuenta.cuenta && /^[a-f0-9]{10}$/.test(q.get('i') || '') ? q.get('i') : '';
+  let conNombre = false;
+  if (invita) fetch('/api/reservar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'invitacion', codigo: invita }) }).then((x) => x.json()).then((r) => {
+    if (!r.ok || !invita) { invita = ''; return; }
+    const d = el('div', 'invita'), t = el('p', '', `Te invitó ${r.nombre}. Cuando vengas, le damos las gracias. ¿Le decimos que fuiste vos?`), g = el('div'), fin = (x) => { t.textContent = x; g.remove(); };
+    g.append(boton('si', 'Sí, decile', () => { conNombre = true; fin(`Le vamos a contar a ${r.nombre} que viniste.`); }), boton('', 'No', () => fin(`Le damos las gracias a ${r.nombre} sin decir tu nombre.`)), boton('', 'Mejor nada', () => { invita = ''; d.remove(); })); d.append(t, g); charla.before(d);
+  }).catch(() => { invita = ''; });
   const cab = (x) => ({ ...x, ...(kPrueba ? { 'X-Prueba-Key': kPrueba } : {}), ...(VER ? { 'X-Ver-Ficha': VER } : {}) });
   if (VER) $('micuenta').href = CUENTA;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -333,7 +342,7 @@
     pasos.push(paso); charla.append(paso.el); alInicio(); $('atras').hidden = true;
     const t0 = Date.now(); let r;
     try {
-      const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...deCuenta, ...datos }) });
+      const x = await fetch('/api/reservar', { method: 'POST', headers: cab({ 'Content-Type': 'application/json' }), body: JSON.stringify({ accion: 'charla', estado, ...deCuenta, ...(invita ? { invita, invitaNombre: conNombre } : {}), ...datos }) });
       r = x.status === 429 ? { mensajes: ['Fueron muchos intentos seguidos. Probá en un rato o escribile a Ayelén.'], enlaces: ['whatsapp'] } : await x.json();
       if (r.sesion === false) { location.replace(CUENTA); return; }
       if (x.status === 429) paso.falla = true;

@@ -5,6 +5,9 @@
 - El código vence en 1 hora y es distinto del link de "Mis datos" que recibe quien saca turno por la web: con ese no se crea una cuenta.
 
 
+## 2026-12-30 (4) — El botón de Lucía se entiende mejor
+- La cara llena el círculo y lleva un globo con un destello que avisa que es un chat con inteligencia artificial (`assets/lucia-boton.webp`).
+
 ## 2026-12-30 (3) — Lucía, en su botón
 - El chat ya no aparece abierto en Inicio: Lucía está en un círculo al lado de la barra de abajo, en todas las secciones. En la compu, en el menú del costado. Las preguntas sugeridas según el momento siguen al abrir el chat.
 

@@ -283,7 +283,7 @@
     nav.replaceChildren(h('a', { cls: 'logo', href: '/', 'aria-label': 'Ir al sitio del consultorio' }, h('img', { src: '/assets/logo-horizontal.png', alt: 'Franco Vinzón Odontólogo' })),
       ...VISTAS.map(([v, t, i]) => boton('', [I(i), h('span', {}, t)], () => irA(v), { 'data-v': v })),
       // Lucía va aparte, en su círculo: está siempre a mano sin ocupar lugar en Inicio.
-      boton('con-lu', [h('img', { src: '/assets/lucia.jpg', alt: '', width: 34, height: 34 }), h('span', {}, 'Lucía')], () => abrirLucia(), { 'aria-label': 'Hablar con Lucía' }), h('a', { cls: 'ayuda', href: WA, ...afuera }, I('mensaje'), 'Escribir al consultorio'));
+      boton('con-lu', [h('img', { src: '/assets/lucia-boton.webp', alt: '', width: 60, height: 60 }), h('i', { cls: 'chispa', 'aria-hidden': 'true' }), h('span', {}, 'Lucía')], () => abrirLucia(), { 'aria-label': 'Hablar con Lucía' }), h('a', { cls: 'ayuda', href: WA, ...afuera }, I('mensaje'), 'Escribir al consultorio'));
   }
   function irA(v) {
     if (v === vista) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
